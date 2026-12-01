@@ -1,0 +1,27 @@
+:root {
+  /* Kargo Isometric Clay/Paper Diorama Palette */
+  --paper-bg: #f4f2ed;
+  --paper-light: #fafaf8;
+  --paper-panel: rgba(255, 255, 255, 0.88); /* Opaque translucent white, NO backdrop-filter */
+  --paper-solid: #ffffff;
+  --paper-border: rgba(24, 34, 48, 0.11);
+  --paper-border-strong: rgba(24, 34, 48, 0.24);
+
+  /* Neutral ink & single brand accent (Kargo Cobalt — distinct, never Emons red) */
+  --ink: #182230;
+  --ink-muted: #526071;
+  --accent: #1e5eff;
+  --accent-hover: #154de0;
+  --accent-active: #0f3ec2;
+  --accent-soft: rgba(30, 94, 255, 0.11);
+
+  /* Typography */
+  --font-display: "Newsreader", Georgia, serif;
+  --font-body: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+
+  /* Geometry */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --header-h: 60px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}

@@ -16,6 +16,33 @@ Dự án gồm **20 chức năng nghiệp vụ (FR)** chia cho **4 thành viên*
 | Triển khai | Docker, docker-compose (app + PostgreSQL + Redis), CI bằng GitHub Actions |
 | Kiểm thử | Unit test cho các service nghiệp vụ quan trọng |
 
+## Build và chạy
+
+Yêu cầu: **JDK 25 trở lên**. Không cần cài Maven, dự án dùng Maven Wrapper (`mvnw` / `mvnw.cmd`). Lần chạy đầu sẽ tải thư viện nên mất vài phút.
+
+Chạy ở chế độ dev (Windows dùng `.\mvnw.cmd`, macOS/Linux dùng `./mvnw`):
+
+```bash
+./mvnw spring-boot:run
+```
+
+Khi log hiện `Tomcat started on port 8080`, mở http://localhost:8080. Dừng bằng `Ctrl+C`.
+
+Build file jar rồi chạy:
+
+```bash
+./mvnw clean package
+java -jar target/logistics-0.0.1-SNAPSHOT.jar
+```
+
+Chạy test:
+
+```bash
+./mvnw test
+```
+
+Có thể chạy trực tiếp trong IDE bằng hàm `main` của `LogisticsApplication`.
+
 ## Tác nhân (vai trò)
 
 | Tác nhân | Mã vai trò | Việc chính |
