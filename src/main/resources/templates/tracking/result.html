@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<!--
+  Kết quả tra cứu công khai GET /tracking?code=... (EXE-5).
+  Model controller cần đặt:
+    code         String         mã người dùng nhập (có thể rỗng)
+    tracking     TrackingView   null khi không tìm thấy; các field:
+                   waybillCode, statusCode (enum OrderStatus), statusLabel,
+                   originArea, destinationArea (chỉ tỉnh và xã/phường),
+                   receiverPhoneMasked (ví dụ 09•• ••• 421), updatedAt (LocalDateTime),
+                   events: List<TrackingEventView> mới nhất trước, mỗi phần tử có time, title, place
+    rateLimited  Boolean        true khi vượt giới hạn tra cứu theo IP
+-->
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/public :: page(${tracking != null ? 'Vận đơn ' + tracking.waybillCode + ' | KARGO' : 'Tra cứu vận đơn | KARGO'}, 'Tra cứu hành trình đơn hàng KARGO bằng mã vận đơn.', ~{::#content})}">
+<body>
+<div id="content">
+<header th:replace="~{layout/public :: siteHeader}"></header>
+<main id="main">
+
+  <section class="track-band on-dark" aria-labelledby="track-title">
+    <div class="container">
+      <h1 id="track-title">Tra cứu vận đơn</h1>
+      <form class="track-search" th:action="@{/tracking}" method="get" role="search">
+        <label class="visually-hidden" for="tracking-code">Mã vận đơn</label>
+        <input class="input" id="tracking-code" name="code" type="text" required maxlength="30"
+               autocomplete="off" autocapitalize="characters" spellcheck="false"
+               placeholder="Nhập mã vận đơn" th:value="${code}">
+        <button class="btn btn--primary btn--lg" type="submit">Tra cứu</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="track-main">
+    <div class="container" aria-live="polite">
+
+      <div class="alert alert--warning" th:if="${rateLimited}" role="alert">
+        <svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>
+        <div><div class="alert__title">Bạn tra cứu quá nhiều lần.</div>Thử lại sau vài phút.</div>
+      </div>
+
+      <div class="alert alert--danger" th:if="${rateLimited != true and tracking == null and !#strings.isEmpty(code)}" role="alert">
+        <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+        <div>
+          <div class="alert__title">Không tìm thấy mã <span class="code" th:text="${code}">KG0000000000</span>.</div>
+          Kiểm tra lại mã in ngay dưới mã QR trên nhãn kiện hàng.
+        </div>
+      </div>
+
+      <th:block th:if="${tracking != null}" th:object="${tracking}">
+        <article class="ticket" aria-labelledby="ticket-code">
+          <div class="ticket__head">
+            <div>
+              <div class="ticket__caption">Mã vận đơn</div>
+              <div class="ticket__code" id="ticket-code" th:text="*{waybillCode}">KG0000000000</div>
+            </div>
+            <span th:replace="~{fragments/status-badge :: status(*{statusCode}, *{statusLabel})}"></span>
+          </div>
+          <div class="ticket__route">
+            <div><span class="ticket__caption">Từ</span><b th:text="*{originArea}">Hà Nội</b></div>
+            <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+            <div><span class="ticket__caption">Đến</span><b th:text="*{destinationArea}">TP. Hồ Chí Minh</b></div>
+          </div>
+          <div class="ticket__meta">
+            <span>Người nhận <b th:text="*{receiverPhoneMasked}">09•• ••• 421</b></span>
+            <span>Cập nhật <b th:text="*{#temporals.format(updatedAt, 'HH:mm dd/MM/yyyy')}">09:40 06/12/2026</b></span>
+          </div>
+          <div class="ticket__body">
+            <ol class="timeline">
+              <li class="timeline__item" th:each="event : *{events}">
+                <span class="timeline__time">
+                  <th:block th:text="${#temporals.format(event.time, 'dd/MM')}">06/12</th:block><br>
+                  <th:block th:text="${#temporals.format(event.time, 'HH:mm')}">09:40</th:block>
+                </span>
+                <div class="timeline__body">
+                  <div class="timeline__title" th:text="${event.title}">Đang giao</div>
+                  <div class="timeline__place" th:text="${event.place}">Bưu cục giao hàng</div>
+                </div>
+              </li>
+            </ol>
+          </div>
+        </article>
+        <p class="track-note">Số điện thoại và địa chỉ được che để bảo vệ người nhận. Cần hỗ trợ về đơn này, hãy liên hệ người gửi hàng.</p>
+      </th:block>
+
+    </div>
+  </section>
+
+</main>
+</div>
+</body>
+</html>

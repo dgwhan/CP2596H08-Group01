@@ -1,8 +1,8 @@
-# Logistics Management System
+# KARGO – Logistics Management System
 
-Hệ thống quản lý vận chuyển và giao nhận hàng hóa, bao phủ toàn bộ vòng đời một đơn hàng: tạo đơn, lấy hàng, gom chuyến, điều phối tài xế, trung chuyển qua bưu cục, giao hàng, thu hộ COD, đối soát với shop và tính thù lao tài xế.
+KARGO là hệ thống quản lý vận chuyển cho **khách hàng doanh nghiệp (Sender)**. Sender tạo đơn trên cổng riêng; KARGO xác nhận đơn, gom chuyến, giao hàng, thu hộ COD, đối soát và lập công nợ.
 
-Dự án gồm **20 chức năng nghiệp vụ (FR)** chia cho **4 thành viên**, cùng một phần nền tảng chung (đăng nhập, phân quyền, nhật ký hoạt động).
+Tài liệu nghiệp vụ gốc: *Quy trình nghiệp vụ Logistics V3*, gồm **21 quy trình** và **4 dashboard**. Mỗi quy trình có mã theo vai trò (`ACC`, `SND`, `DSP`, `ADM`, `EXE`), dùng trong tên nhánh, commit và issue.
 
 ## Công nghệ
 
@@ -43,124 +43,170 @@ Chạy test:
 
 Có thể chạy trực tiếp trong IDE bằng hàm `main` của `LogisticsApplication`.
 
-## Tác nhân (vai trò)
+## Vai trò và người phụ trách
 
-| Tác nhân | Mã vai trò | Việc chính |
-|---|---|---|
-| Người gửi (shop hoặc cá nhân) | `SENDER` | Tạo đơn, yêu cầu lấy hàng, theo dõi đơn của mình |
-| Điều phối viên | `DISPATCHER` | Xác nhận lấy hàng, gom chuyến, phân công, quét mã tại bưu cục |
-| Tài xế | `DRIVER` | Nhận chuyến, cập nhật trạng thái giao, thu và nộp COD |
-| Kế toán | `ACCOUNTANT` | Bảng giá, COD, đối soát, thù lao tài xế |
-| Quản trị viên | `ADMIN` | Người dùng, tài xế, phương tiện, bưu cục, báo cáo |
-| Người nhận | không cần tài khoản | Tra cứu hành trình bằng mã vận đơn |
+| Vai trò | Mã vai trò | | Việc chính | Quy trình |
+|---|---|---|---|---|
+| Accountant | `ACCOUNTANT` |  | Bảng giá và phụ phí, thù lao, công nợ phải thu, COD và đối soát | ACC-1 đến ACC-4, ACC-D |
+| Sender | `SENDER` | | Hồ sơ và tài khoản, tạo đơn, đổi/hủy đơn, khiếu nại | SND-1 đến SND-4, SND-D |
+| Dispatcher | `DISPATCHER` | | Tài xế, shipper, phương tiện, lịch làm việc, điều phối chuyến, sự cố | DSP-1 đến DSP-4, DSP-D |
+| Admin | `ADMIN` |  | Mạng lưới bưu cục, hợp đồng, tài khoản và phân quyền, giải quyết khiếu nại | ADM-1 đến ADM-4, ADM-D |
+| Driver / Shipper | `DRIVER`, `SHIPPER` | | Nhận chuyến, lấy hàng, giao, thu và nộp COD, xin nghỉ phép | EXE-1 đến EXE-4 |
+| Người nhận | không có tài khoản | | Tra cứu hành trình bằng mã vận đơn | EXE-5 |
+
+Dashboard (`*-D`) chỉ đọc dữ liệu có sẵn, không có trạng thái riêng.
+
+## Thuật ngữ
+
+| Thuật ngữ | Nghĩa |
+|---|---|
+| Order (đơn hàng) | Bản ghi Sender tạo, có mã vận đơn; gọi là Order cho đến khi được xác nhận |
+| Shipment | Order đã được KARGO xác nhận, sẵn sàng điều phối (DSP-3) |
+| Trip (chuyến) | Một lượt vận tải gom nhiều Shipment; loại: Lấy hàng, Trung chuyển, Giao hàng |
+| Driver / Shipper | Driver lái xe tải, xe trung chuyển (cần bằng lái); Shipper giao chặng cuối theo khu vực bưu cục. Thù lao tính riêng (ACC-2) |
+| Vùng phục vụ | Các xã/phường một bưu cục phụ trách (ADM-1) |
+| Vùng giá | Nhóm tỉnh hoặc xã/phường dùng tra bảng giá: nội tỉnh, liên tỉnh, liên vùng, vùng xa (ADM-1 khai báo, ACC-1 dùng) |
+| Khiếu nại / Sự cố | Khiếu nại do Sender tạo (SND-4); sự cố do KARGO phát hiện hoặc nhân sự báo (DSP-4). Cả hai là bản ghi riêng gắn với đơn, không phải trạng thái đơn |
+
+Địa chỉ chỉ có **hai cấp: tỉnh và xã/phường** (bỏ cấp huyện từ 01/07/2025). Danh mục do Admin import ở ADM-1.
 
 ## Vòng đời đơn hàng
 
-Đơn hàng có **11 trạng thái**, trong đó **3 trạng thái kết thúc** (Đã giao, Đã hoàn, Đã hủy). Mỗi chức năng ở các phần sau là một bước chuyển trên vòng đời này.
+Đơn hàng có **13 trạng thái**, trong đó **4 trạng thái kết thúc** (Đã giao, Đã hoàn, Đã hủy, Bị từ chối). Mọi bước chuyển phải theo sơ đồ này; nhảy bước hoặc đổi trạng thái từ trạng thái kết thúc đều bị từ chối.
 
 ```mermaid
 stateDiagram-v2
-    [*] --> DaTao: FR-1.2
-    DaTao: Đã tạo
-    DaHenLay: Đã hẹn lấy
-    DaGomChuyen: Đã gom chuyến
+    Nhap: Nháp
+    ChoXacNhan: Chờ xác nhận
+    DaXacNhan: Đã xác nhận
+    BiTuChoi: Bị từ chối
+    DaPhanChuyen: Đã phân chuyến
     DaLayHang: Đã lấy hàng
     TaiBuuCuc: Tại bưu cục
     DangGiao: Đang giao
     ChoGiaoLai: Chờ giao lại
-    DangHoan: Đang hoàn
     DaGiao: Đã giao
+    DangHoan: Đang hoàn
     DaHoan: Đã hoàn
     DaHuy: Đã hủy
 
-    DaTao --> DaHenLay: FR-1.4
-    DaHenLay --> DaGomChuyen: FR-2.3
-    DaGomChuyen --> DaLayHang: FR-3.3
-    DaLayHang --> DangGiao: đi thẳng
-    DaLayHang --> TaiBuuCuc: qua bưu cục (FR-3.2)
-    TaiBuuCuc --> DangGiao
-    DangGiao --> DaGiao: FR-3.3
-    DangGiao --> ChoGiaoLai: thất bại lần 1-2 (FR-3.4)
+    [*] --> Nhap: SND-2
+    Nhap --> ChoXacNhan: gửi đơn, sinh mã vận đơn (SND-2)
+    ChoXacNhan --> DaXacNhan: DSP-3
+    ChoXacNhan --> BiTuChoi: DSP-3, bắt buộc lý do
+    DaXacNhan --> DaPhanChuyen: gom chuyến (DSP-3)
+    DaPhanChuyen --> DaLayHang: quét QR nhận kiện (EXE-1)
+    DaLayHang --> TaiBuuCuc: quét nhập (EXE-2)
+    TaiBuuCuc --> TaiBuuCuc: trung chuyển nhiều chặng
+    DaLayHang --> DangGiao: EXE-3
+    TaiBuuCuc --> DangGiao: EXE-3
+    DangGiao --> DaGiao: có bằng chứng, sinh COD (EXE-3)
+    DangGiao --> ChoGiaoLai: thất bại lần 1-2 (EXE-4)
     ChoGiaoLai --> DangGiao: giao lại
-    DangGiao --> DangHoan: thất bại lần 3 (FR-3.4)
-    DangHoan --> DaHoan: FR-3.4
+    DangGiao --> DangHoan: thất bại lần 3 (EXE-4)
+    DangHoan --> DaHoan: Sender nhận lại kiện
 
-    DaTao --> DaHuy: hủy trước Đã lấy hàng (FR-1.5)
-    DaHenLay --> DaHuy
-    DaGomChuyen --> DaHuy
+    Nhap --> DaHuy: Sender tự hủy
+    ChoXacNhan --> DaHuy: Sender tự hủy
+    DaXacNhan --> DaHuy: SND-3, Dispatcher duyệt
+    DaPhanChuyen --> DaHuy: SND-3, Dispatcher duyệt
 
     DaGiao --> [*]
     DaHoan --> [*]
     DaHuy --> [*]
+    BiTuChoi --> [*]
 ```
 
-## Chức năng theo thành viên
+Từ Đã lấy hàng đến Đang giao, Sender chỉ được đổi thông tin người nhận hoặc COD, hoặc hủy kèm hoàn hàng (tính phí chặng hoàn); Dispatcher quyết định (SND-3). Đơn hoàn không phát sinh COD.
 
-### Member 1: Đơn hàng và khách hàng
+## Quy trình theo vai trò
 
-Tạo ra đầu vào của cả hệ thống (khách hàng, đơn, phí, yêu cầu lấy hàng); mọi module khác đều đọc dữ liệu do nhóm này sinh ra.
+### Accountant: tài chính
 
-| Mã | Chức năng | Điểm chính |
+| Mã | Quy trình | Điểm chính |
 |---|---|---|
-| FR-1.1 | Quản lý khách hàng và sổ địa chỉ (CRUD) | Kiểm tra trùng số điện thoại, nhiều địa chỉ và một địa chỉ mặc định; khách đã có đơn chỉ chuyển sang Ngừng hoạt động. Đề xuất dùng API tỉnh/huyện/xã: `https://provinces.open-api.vn/api` |
-| FR-1.2 | Tạo đơn, import Excel, in nhãn QR | Sinh mã vận đơn duy nhất từ sequence trong cùng transaction; nhãn PDF chứa mã QR; import Excel trả về danh sách dòng lỗi kèm số dòng |
-| FR-1.3 | Tính phí vận chuyển tự động | Trọng lượng tính phí = max(thực, quy đổi dài × rộng × cao / hệ số); khoảng cách đường bộ có cache; dự phòng bằng đường chim bay (đánh dấu Ước tính); tra bảng giá hiệu lực tại ngày tạo đơn |
-| FR-1.4 | Yêu cầu lấy hàng và hẹn giờ | Người gửi tạo yêu cầu, điều phối viên xác nhận hoặc đề xuất khung giờ khác; quá giờ hẹn thì đánh dấu Trễ lấy |
-| FR-1.5 | Hủy hoặc sửa đơn theo trạng thái | Chỉ cho phép khi đơn chưa Đã lấy hàng; hủy bắt buộc có lý do; ghi nhật ký giá trị cũ và mới |
+| ACC-1 | Quản lý bảng giá và phụ phí | Nháp, chạy thử, phát hành rồi khóa; bậc cân liên tục, không chồng; thiếu cặp vùng thì chặn phát hành. Phí = giá theo (vùng đi, vùng đến, dịch vụ, bậc cân) + phụ phí − chiết khấu hợp đồng; trọng lượng tính phí = max(thực, D × R × C / hệ số). **Không tính theo km** |
+| ACC-2 | Thù lao tài xế và shipper | Chính sách riêng cho Driver và Shipper; tiền đơn + tiền chuyến + thưởng + phụ cấp − phạt − nợ COD; miễn phạt khi DSP-4 đánh dấu khách quan; chốt kỳ thì chỉ điều chỉnh ở kỳ sau |
+| ACC-3 | Công nợ phải thu doanh nghiệp | Chốt kỳ cước, lập hóa đơn, ghi nhận thanh toán một phần, nhắc và đánh dấu quá hạn, bảng đối chiếu, báo cáo tuổi nợ 0-30/31-60/61-90/>90 |
+| ACC-4 | Thu hộ COD và đối soát với Sender | A: nhân sự nộp COD, lập phiếu nộp, chênh lệch thành nợ nhân sự. B: đối soát theo kỳ, chốt thì không sửa, chuyển khoản kèm mã giao dịch |
+| ACC-D | Dashboard tài chính | Doanh thu, công nợ, COD theo trạng thái, chi phí (thù lao + bồi thường), xuất Excel |
 
-### Member 2: Đội xe và điều phối
+Quy tắc **mỗi đơn thanh toán phí đúng một lần**: đơn có COD đã nộp thì trừ phí vào COD; COD không đủ thì phần thiếu thành phải thu (ACC-3); đơn không COD của hợp đồng trả sau thì lập hóa đơn.
 
-Biến các đơn đã hẹn lấy thành những chuyến xe thực hiện được, với tài xế và phương tiện hợp lệ.
+### Sender: khách hàng doanh nghiệp
 
-| Mã | Chức năng | Điểm chính |
+| Mã | Quy trình | Điểm chính |
 |---|---|---|
-| FR-2.1 | Quản lý tài xế và phương tiện (CRUD) | Quản lý giấy phép lái xe, đăng kiểm, bảo hiểm; biển số và số giấy phép là duy nhất; không xóa nguồn lực đã có chuyến |
-| FR-2.2 | Cảnh báo hết hạn giấy tờ và chặn phân công | Job chạy hằng ngày; sắp hết hạn trong N ngày (mặc định 30) thì cảnh báo qua dashboard và email; hết hạn thì đặt cờ Không hợp lệ |
-| FR-2.3 | Gom đơn thành chuyến theo khu vực và tải trọng | Nhóm đơn theo khu vực giao; chặn khi vượt tải trọng xe; chuyến mới ở trạng thái Nháp |
-| FR-2.4 | Phân công tài xế, phương tiện và tái phân công | Kiểm tra trùng lịch, tải trọng, hạng giấy phép; tài xế xác nhận nhận chuyến; tái phân công có lý do và lưu lịch sử |
-| FR-2.5 | Gợi ý thứ tự giao tối ưu | Ma trận khoảng cách, heuristic nearest neighbour (có thể cải thiện bằng 2-opt hoặc dùng jsprit); điều phối viên kéo thả chỉnh sửa |
+| SND-1 | Hồ sơ và tài khoản | Tài khoản tự tạo khi hợp đồng kích hoạt (ADM-2), không đăng ký tự do; sổ địa chỉ lấy hàng; thay đổi pháp lý và tài khoản ngân hàng phải qua xác minh, tài khoản mới áp dụng từ kỳ đối soát kế tiếp |
+| SND-2 | Tạo đơn và theo dõi | Nhập tay hoặc import Excel (trả dòng lỗi kèm số dòng); chọn ngày, khung giờ lấy hàng; tính phí dự kiến theo ACC-1; mã vận đơn sinh từ sequence trong cùng transaction; in nhãn PDF có QR sau khi được xác nhận |
+| SND-3 | Yêu cầu đổi hoặc hủy đơn | Dispatcher duyệt; tính lại phí và hiển thị chênh lệch; mỗi đơn chỉ một yêu cầu chờ duyệt |
+| SND-4 | Khiếu nại và bồi thường | Loại: giao chậm, thất lạc, hư hỏng, sai hàng, sai COD; kèm chứng từ; Admin xử lý ở ADM-4; khiếu nại sai COD tạm giữ đơn khỏi kỳ đối soát |
+| SND-D | Dashboard Sender | Chỉ dữ liệu của chính Sender: đơn theo trạng thái, COD chờ và đã thanh toán, xuất Excel |
 
-### Member 3: Hành trình và giao nhận
+### Dispatcher: điều phối
 
-Theo dõi kiện hàng suốt hành trình và kiểm soát mọi thay đổi trạng thái.
-
-| Mã | Chức năng | Điểm chính |
+| Mã | Quy trình | Điểm chính |
 |---|---|---|
-| FR-3.1 | Quản lý bưu cục và tuyến trung chuyển (CRUD) | Bưu cục có loại (nhận hàng, trung chuyển, giao hàng), tọa độ, giờ làm việc; không xóa bưu cục đang có hàng tồn |
-| FR-3.2 | Quét mã nhập, xuất bưu cục và chuyển tiếp | Quét QR bằng camera (html5-qrcode) hoặc nhập tay; chặn quét nhập trùng, cảnh báo xuất khi chưa nhập |
-| FR-3.3 | Cập nhật trạng thái giao hàng kèm bằng chứng | Bằng chứng là ảnh hoặc OTP; xác nhận số tiền COD đã thu; kiểm tra bước chuyển hợp lệ theo máy trạng thái |
-| FR-3.4 | Giao thất bại và giao lại | Tối đa 3 lần thử; lần 3 thất bại thì chuyển sang Đang hoàn và trả kiện về người gửi |
-| FR-3.5 | Tra cứu công khai và thông báo email | Không cần đăng nhập; che số điện thoại, không hiện địa chỉ đầy đủ; giới hạn số lần tra cứu theo IP; email có hàng đợi và thử lại |
+| DSP-1 | Tài xế, shipper, phương tiện | Hồ sơ nghiệp vụ (bằng lái, năng lực, khu vực); biển số và số bằng lái duy nhất; job hằng ngày cảnh báo giấy tờ sắp hết hạn (mặc định 30 ngày), hết hạn thì gắn cờ Không đủ điều kiện; không xóa nguồn lực đã có chuyến |
+| DSP-2 | Lịch làm việc | Lập lịch tuần/tháng theo bưu cục, kiểm tra trùng ca và số người tối thiểu; nghỉ phép, đổi ca; sửa sau công bố tạo phiên bản mới |
+| DSP-3 | Tiếp nhận, gom chuyến, phân công | Xác nhận hoặc từ chối đơn; gom Shipment thành Trip; kiểm tra lịch, giấy tờ, tải trọng, trùng lịch; Trip: Nháp, Đã phân công, Sẵn sàng, Đang chạy, Hoàn thành, Hủy |
+| DSP-4 | Giám sát và xử lý sự cố | Cảnh báo quá hạn, đứng yên, quét sai; phân loại và mức độ; đóng sự cố kèm nguyên nhân gốc và cờ khách quan/chủ quan (căn cứ miễn phạt ở ACC-2) |
+| DSP-D | Dashboard vận hành | Số chuyến, hiệu suất xe và nhân sự, chuyến trễ, sự cố, xuất Excel |
 
-### Member 4: Tài chính và vận hành
+### Admin: quản trị
 
-Biến các đơn đã giao thành tiền: bảng giá, COD, đối soát, thù lao tài xế và báo cáo.
-
-| Mã | Chức năng | Điểm chính |
+| Mã | Quy trình | Điểm chính |
 |---|---|---|
-| FR-4.1 | Quản lý bảng giá và phụ phí (CRUD, hiệu lực theo thời gian) | Bậc trọng lượng liên tục và không chồng nhau; bảng giá mới tự kết thúc bảng cũ; không sửa bảng giá đã có đơn dùng |
-| FR-4.2 | Quản lý COD: ghi nhận tiền thu hộ và nộp về kho | Đánh dấu chênh lệch thu; thu ngân lập phiếu nộp tiền; chênh lệch ghi vào công nợ tài xế |
-| FR-4.3 | Đối soát COD với khách hàng | Tiền trả shop = tổng COD trừ tổng phí; chốt kỳ thì không sửa, chỉ điều chỉnh bằng bút toán ở kỳ sau; xuất sao kê PDF |
-| FR-4.4 | Tính thù lao tài xế | Đơn giá mỗi đơn thành công, thưởng theo khoảng cách, phạt giao thất bại (có thể miễn phạt); trừ công nợ COD |
-| FR-4.5 | Dashboard và báo cáo vận hành | Doanh thu phí, đơn theo trạng thái, tỷ lệ giao thành công, thời gian giao trung bình, xếp hạng tài xế; xuất Excel |
+| ADM-1 | Mạng lưới bưu cục và vùng phục vụ | Bưu cục, danh mục tỉnh và xã/phường, gán vùng phục vụ, vùng giá, tuyến trung chuyển; công bố theo phiên bản có ngày hiệu lực; không xóa bưu cục còn hàng hoặc còn tuyến |
+| ADM-2 | Hợp đồng và khách hàng doanh nghiệp | Xác minh pháp lý, chọn bảng giá, chiết khấu, điều khoản thanh toán; duyệt hai cấp (Accountant thẩm định, Admin phê duyệt); kích hoạt thì tạo tài khoản Sender |
+| ADM-3 | Nhân viên và phân quyền | Tài khoản cho mọi vai trò, phạm vi dữ liệu theo chi nhánh; khóa/mở bắt buộc lý do; luôn còn ít nhất một Admin hoạt động |
+| ADM-4 | Giải quyết khiếu nại và bồi thường | Thu thập chứng cứ (trạng thái, lần quét, bằng chứng giao, sự cố, COD); duyệt theo ngưỡng; chuyển Accountant hạch toán |
+| ADM-D | Dashboard quản trị | Bưu cục, tài khoản, hợp đồng, khiếu nại theo trạng thái, xuất Excel |
+
+### Hiện trường (EXE)
+
+| Mã | Quy trình | Điểm chính |
+|---|---|---|
+| EXE-1 | Lấy hàng tại Sender | Quét QR từng kiện, đơn sang Đã lấy hàng; không lấy được thì tạo sự cố DSP-4; quá giờ hẹn thì đánh dấu Trễ lấy |
+| EXE-2 | Quét nhập và xuất bưu cục | Nhân viên bưu cục là tài khoản Dispatcher gắn với một bưu cục; chặn quét nhập trùng, quét xuất khi chưa nhập, mã đã hủy; lỗi quét thành cảnh báo DSP-4 |
+| EXE-3 | Giao thành công và thu COD | Bắt buộc bằng chứng (ảnh hoặc OTP); xác nhận số COD đã thu, sinh bản ghi COD cho ACC-4 |
+| EXE-4 | Giao thất bại, giao lại, hoàn hàng | Tối đa 3 lần thử; lần 3 thì Đang hoàn và tạo sự cố DSP-4 |
+| EXE-5 | Tra cứu công khai và thông báo | Không cần đăng nhập; che số điện thoại và địa chỉ đầy đủ; giới hạn tra cứu theo IP; email có thử lại, không làm dừng xử lý đơn |
+
+## Quan hệ giữa các quy trình
+
+Dùng để xếp thứ tự làm và thống nhất giao diện giữa các thành viên.
+
+| Quy trình nguồn | Quy trình dùng | Dữ liệu chuyển giao |
+|---|---|---|
+| ADM-1 | ACC-1, SND-1, SND-2, DSP-3 | Vùng giá, danh mục xã/phường, vùng phục vụ, tuyến trung chuyển |
+| ACC-1 | ADM-2, SND-2, SND-3 | Bảng giá đã phát hành, công thức tính phí dự kiến |
+| ADM-2 | SND-1, SND-2, ACC-3, ACC-4 | Tài khoản Sender, hợp đồng hiệu lực, điều khoản thanh toán, chu kỳ chốt cước và đối soát, chiết khấu |
+| SND-2, SND-3 | DSP-3 | Đơn Chờ xác nhận, yêu cầu đổi hoặc hủy chờ duyệt |
+| DSP-1, DSP-2 | DSP-3, ACC-2 | Nhân sự và xe đủ điều kiện, lịch làm việc, số ca |
+| DSP-3 | EXE, SND-D | Chuyến đã phân công, danh sách điểm dừng |
+| EXE | ACC-4, ACC-2, SND-D, DSP-4 | Kết quả giao, bằng chứng, bản ghi COD, số lần thất bại, cảnh báo bất thường |
+| DSP-4 | ACC-2, ADM-4 | Đánh dấu lỗi khách quan, lịch sử sự cố |
+| SND-4 | ADM-4, ACC-3, ACC-4 | Khiếu nại, kết quả bồi thường được hạch toán |
+| ACC-4 | ACC-2, ACC-3 | Nợ COD của nhân sự; phần phí vượt COD chuyển thành phải thu |
 
 ## Nền tảng chung
 
-Không tính trong 20 chức năng nhưng mọi chức năng đều phụ thuộc vào nó (Member 1 xây dựng trong tuần 3 và 4).
+Không tính vào các quy trình nhưng mọi chức năng đều phụ thuộc; Duy làm cùng ADM-3.
 
-- **Đăng nhập:** form login của Spring Security, mật khẩu băm BCrypt, session và cookie, bảo vệ CSRF cho mọi form Thymeleaf. Sau đăng nhập chuyển tới trang chủ theo vai trò; truy cập sai quyền hiện trang 403.
-- **Nhật ký hoạt động:** mọi thay đổi trạng thái đơn, tiền và phân công ghi vào `audit_log` (người thực hiện, thời điểm, đối tượng, giá trị cũ, giá trị mới). Nhật ký chỉ thêm, không sửa, không xóa.
+- **Đăng nhập:** form login của Spring Security, mật khẩu băm BCrypt, session và cookie, bảo vệ CSRF cho mọi form Thymeleaf. Sau đăng nhập chuyển tới trang chủ theo vai trò; truy cập sai quyền hiện trang 403. Trang tra cứu công khai (EXE-5) là ngoại lệ duy nhất.
+- **Nhật ký hoạt động:** mọi thay đổi trạng thái đơn, tiền, phân công, hợp đồng, quyền hạn ghi vào `audit_log` (người làm, thời điểm, đối tượng, giá trị cũ, giá trị mới). Chỉ thêm, không sửa, không xóa.
 
 ### Phân quyền
 
 | Vai trò | Được dùng |
 |---|---|
-| `ADMIN` | Quản lý người dùng, FR-2.1, FR-3.1, FR-4.5 |
-| `DISPATCHER` | Xác nhận FR-1.4, toàn bộ nhóm FR-2.x, FR-3.2, điều phối giao lại ở FR-3.4 |
-| `DRIVER` | Xem chuyến của mình, FR-3.3, FR-3.4, nộp COD ở FR-4.2, xem thù lao ở FR-4.4 |
-| `ACCOUNTANT` | Toàn bộ nhóm FR-4.x |
-| `SENDER` | FR-1.1 đến FR-1.5 cho đơn của mình |
-| Công khai (không đăng nhập) | FR-3.5 |
+| `ADMIN` | ADM-1 đến ADM-4, ADM-D; xem ACC-1 và DSP-1 ở chế độ đọc |
+| `DISPATCHER` | DSP-1 đến DSP-4, DSP-D; EXE-2 tại bưu cục được gán; duyệt SND-2 và SND-3 |
+| `DRIVER`, `SHIPPER` | Chuyến của mình (DSP-3), EXE-1 đến EXE-4, nộp COD (ACC-4 giai đoạn A), phiếu lương của mình (ACC-2), nghỉ phép và đổi ca (DSP-2) |
+| `ACCOUNTANT` | ACC-1 đến ACC-4, ACC-D; thẩm định ADM-2; xác minh ngân hàng ở SND-1; hạch toán bồi thường ở ADM-4 |
+| `SENDER` | SND-1 đến SND-4, SND-D, chỉ trên dữ liệu của chính Sender |
+| Công khai | EXE-5 |
 
 ## Cấu trúc thư mục
 
@@ -267,20 +313,66 @@ Ví dụ: người gửi mở form tạo đơn rồi lưu.
 6. Thymeleaf ghép template với layout và fragments, render thành HTML trả về trình duyệt.
 7. Khi người dùng bấm Lưu, form `POST /orders` được gán vào `OrderForm` và kiểm tra bằng `@Valid`. Nếu lỗi, trả lại form kèm thông báo lỗi; nếu thành công, redirect sang trang chi tiết đơn (Post/Redirect/Get) và hiện thông báo thành công.
 
+## Quy ước đặt tên
+
+| Thành phần | Quy ước | Ví dụ |
+|---|---|---|
+| Biến, tham số, field | `camelCase` | `waybillCode`, `codAmount`, `pickupDate` |
+| Hàm (method) | `camelCase`, bắt đầu bằng động từ | `calculateFee()`, `confirmOrder()`, `findByStatus()` |
+| Class | `PascalCase`, danh từ | `ShipmentOrder`, `PriceTableService`, `OrderController` |
+| Interface | `PascalCase`, không thêm tiền tố `I` | `OrderRepository`, `FeeCalculator` |
+| Enum | Tên enum `PascalCase`, giá trị `UPPER_SNAKE_CASE` | `OrderStatus.WAITING_CONFIRMATION` |
+| Hằng số (`static final`) | `UPPER_SNAKE_CASE` | `MAX_DELIVERY_ATTEMPTS`, `DEFAULT_EXPIRY_WARNING_DAYS` |
+| Package | chữ thường hết, không gạch dưới, không viết hoa | `com.example.logistics.order.service` |
+
+Ví dụ:
+
+```java
+package com.example.logistics.delivery.service;
+
+public class DeliveryService {
+
+    private static final int MAX_DELIVERY_ATTEMPTS = 3;
+
+    private final DeliveryAttemptRepository deliveryAttemptRepository;
+
+    public void recordFailedAttempt(Long orderId, String failureReason) {
+        int attemptCount = deliveryAttemptRepository.countByOrderId(orderId);
+        if (attemptCount >= MAX_DELIVERY_ATTEMPTS) {
+            // chuyển đơn sang Đang hoàn (EXE-4)
+        }
+    }
+}
+```
+
+Hậu tố class theo tầng: `*Controller`, `*Service`, `*Repository`, `*Form` (dữ liệu form gửi lên), `*View` (dữ liệu hiển thị), `*Job` (tác vụ định kỳ), `*Test` (unit test).
+
 ## Quy ước code chung
 
 - Controller chỉ nhận request, kiểm tra dữ liệu và gọi service; không chứa logic nghiệp vụ.
-- Logic quan trọng (tính phí, máy trạng thái, đối soát, thù lao) nằm trong service riêng và có unit test.
+- Logic quan trọng (tính phí, máy trạng thái đơn, đối soát COD, thù lao, công nợ) nằm trong service riêng và có unit test.
 - Không đưa entity ra view, luôn dùng DTO.
 - URL theo tài nguyên: `/orders`, `/orders/new`, `/orders/{id}`; hành động đặt sau tài nguyên, ví dụ `POST /orders/{id}/cancel`.
 - Tiền dùng `BigDecimal`, thời gian dùng `java.time`.
-- Mỗi thành viên dùng dải version Flyway riêng (V10, V20, V30, V40) để file migration không xung đột.
+- Dữ liệu đã chốt (bảng giá đã phát hành, kỳ đối soát, kỳ lương, hóa đơn) không sửa trực tiếp, chỉ tạo phiên bản mới hoặc bút toán điều chỉnh.
+- Mỗi thành viên dùng dải version Flyway riêng để file migration không xung đột.
 
 ## Phân công thư mục
 
-| Thành viên | Package Java | Thư mục template | Migration |
-|---|---|---|---|
-| Member 1 | `order`, cộng nền tảng `user`, `security`, `common`, layout | `order/`, `auth/`, `layout/`, `fragments/` | V10 |
-| Member 2 | `fleet` | `fleet/` | V20 |
-| Member 3 | `delivery` | `delivery/`, `tracking/` | V30 |
-| Member 4 | `finance` | `finance/` | V40 |
+Cấu trúc package giữ nguyên; các quy trình v3 được đặt vào package như sau.
+
+| Package | Quy trình |  | Thư mục template | Migration |
+|---|---|---|---|---|
+| `order` | SND-1 đến SND-4, SND-D |  | `order/` | V10 |
+| `fleet` | DSP-1 đến DSP-4, DSP-D | | `fleet/` | V20 |
+| `delivery` | EXE-1 đến EXE-5 |  | `delivery/`, `tracking/` | V30 |
+| `finance` | ACC-1 đến ACC-4, ACC-D | | `finance/` | V40 |
+| `user`, `security`, `common`, layout | ADM-1 đến ADM-4, ADM-D, nền tảng chung || `auth/`, `layout/`, `fragments/`, `error/` | V50 |
+
+ADM-1 dùng entity `Hub`, `TransitRoute` trong `delivery`; ADM-2 dùng `Customer` trong `order`. Khi sửa file thuộc package của người khác, mở pull request và nhờ người đó review.
+
+## Quy ước Git
+
+- Tên nhánh: `feature/<mã-quy-trình>-<mô-tả-ngắn>`, ví dụ `feature/snd-2-create-order`, `fix/acc-4-cod-rounding`.
+- Commit theo dạng `type: mô tả`, `type` là `feat`, `fix`, `refactor`, `test`, `docs`, `chore`; ghi mã quy trình khi có, ví dụ `feat(SND-2): import đơn từ Excel`.
+- Không push thẳng lên `main`; mọi thay đổi qua pull request có ít nhất một người review.

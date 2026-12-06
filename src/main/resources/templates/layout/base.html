@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<!--
+  Khung trang làm việc (sau đăng nhập): sidebar + header + nội dung.
+  Dùng trong một trang:
+    <html th:replace="~{layout/base :: page('Đơn hàng', 'snd-orders', ~{::section})}" xmlns:th="http://www.thymeleaf.org">
+    <body><section> ...nội dung... </section></body></html>
+  Tham số active là khóa menu trong layout/sidebar.html, dùng để tô mục đang chọn.
+-->
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, active, content)">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="|${title} · KARGO|">KARGO</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}">
+  <!-- shortcut: font tải từ Google Fonts; tự host woff2 trong static/vendor/fonts trước khi demo không có mạng -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap">
+  <link rel="stylesheet" th:href="@{/css/tokens.css}">
+  <link rel="stylesheet" th:href="@{/css/base.css}">
+  <link rel="stylesheet" th:href="@{/css/components.css}">
+  <link rel="stylesheet" th:href="@{/css/layout.css}">
+</head>
+<body>
+<th:block th:replace="~{fragments/icons :: sprite}"></th:block>
+<div class="app">
+  <a class="skip-link" href="#main">Bỏ qua đến nội dung chính</a>
+  <aside th:replace="~{layout/sidebar :: sidebar}"></aside>
+  <div class="sidebar-overlay" aria-hidden="true"></div>
+  <div class="app-main">
+    <header th:replace="~{layout/header :: header(${title})}"></header>
+    <main id="main" class="app-content" th:insert="${content}"></main>
+  </div>
+</div>
+<script th:src="@{/js/app.js}" defer></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+  Badge trạng thái đơn, nguồn duy nhất cho 13 trạng thái.
+  code: tên enum OrderStatus (WAITING_CONFIRMATION), label: chữ hiển thị (Chờ xác nhận).
+  Dùng: <span th:replace="~{fragments/status-badge :: status(${order.statusCode}, ${order.statusLabel})}"></span>
+-->
+<span th:fragment="status(code, label)"
+      th:class="|badge badge--${#strings.replace(#strings.toLowerCase(code), '_', '-')}|"
+      th:text="${label}">Đã giao</span>
+</body>
+</html>

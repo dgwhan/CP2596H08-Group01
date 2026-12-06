@@ -1,441 +1,347 @@
-# Đặc tả giao diện: Logistics Management System (Meridian)
+# Quy ước giao diện KARGO
 
-Tài liệu này dành cho Agent thực hiện giao diện của dự án **Spring Boot MVC + Thymeleaf + PostgreSQL**. Đọc hết các phần 1 đến 4 trước khi viết bất kỳ template nào. Phần 5 trở đi dùng như tài liệu tra cứu khi làm từng màn hình.
+Tài liệu này là nguồn duy nhất về giao diện của dự án (Spring Boot MVC + Thymeleaf). Đọc hết mục 1 đến 4 trước khi viết template đầu tiên; mục 5 trở đi dùng để tra cứu khi làm từng màn hình.
 
-Tham chiếu trực quan: file `index.html` (landing page Meridian) đã được duyệt. Mọi màu, font, giọng văn trong tài liệu này lấy từ đó.
+Code tham chiếu đã có sẵn trong repo, mọi ví dụ ở đây lấy từ đó:
+
+| File | Nội dung |
+| --- | --- |
+| `static/css/tokens.css` | Toàn bộ biến màu, chữ, khoảng cách, bo góc, chuyển động |
+| `static/css/base.css` | Reset, thang chữ, focus, tiện ích (`.num`, `.code`, `.visually-hidden`, `.icon`) |
+| `static/css/components.css` | Logo, nút, form, thẻ, bảng, badge trạng thái, alert, menu thả |
+| `static/css/layout.css` | Khung trang làm việc: sidebar, header, nội dung |
+| `static/css/public.css` | Riêng trang công khai: landing, tra cứu |
+| `static/js/app.js` | Mở/đóng sidebar trên màn hình nhỏ, đóng menu thả |
+| `templates/layout/base.html`, `header.html`, `sidebar.html` | Khung dùng chung cho mọi dashboard |
+| `templates/layout/public.html` | Khung trang công khai (head, header, footer) |
+| `templates/fragments/icons.html` | Bộ icon SVG và logo |
+| `templates/fragments/status-badge.html` | Badge 13 trạng thái đơn |
+| `templates/index.html` | Landing `/` |
+| `templates/tracking/result.html` | Kết quả tra cứu `/tracking?code=` |
 
 ---
 
-## 1. Định hướng thiết kế
+## 1. Định hướng
 
-**Ý tưởng cốt lõi:** logistics là hành trình có điểm đi và điểm đến. Giao diện có hai "chế độ" cùng một bảng màu:
+**Ý tưởng:** KARGO là hành trình của một kiện hàng, và thứ đi theo kiện hàng suốt hành trình là **nhãn vận đơn**. Họa tiết lặp lại trong giao diện lấy từ nhãn: viền răng cưa, mã vạch, đường kẻ đứt nét chia ô Từ/Đến, mã vận đơn in chữ đơn cách (monospace).
 
 | Chế độ | Dùng cho | Nền | Cảm giác |
 | --- | --- | --- | --- |
-| Công khai (tối, điện ảnh) | Landing `/`, đăng nhập, tra cứu vận đơn `/tracking` | Mực đêm `#050a12` | Sang trọng, tối giản, nhiều khoảng thở |
-| Làm việc (sáng, rõ ràng) | Mọi màn hình sau đăng nhập | Xám trắng `#f4f5f7`, sidebar mực đêm | Dễ đọc số liệu, thao tác nhanh, ít trang trí |
+| Công khai | `/`, `/tracking`, `/login`, trang lỗi | Navy mực `--ink-900` xen giấy nhãn `--paper` | Tự tin, chữ lớn, nhiều khoảng thở |
+| Làm việc | Mọi màn hình sau đăng nhập | `--surface-page`, sidebar navy mực | Dày thông tin, đọc số nhanh, ít trang trí |
 
 **Nguyên tắc:**
 
-1. Màu vàng đồng (brass) là dấu nhận diện. Chỉ dùng cho **một hành động chính mỗi màn hình** và các điểm nhấn nhỏ. Không tô vàng nhiều chỗ.
-2. Cấu trúc (đường kẻ, viền, nhãn) phải mang thông tin. Không thêm đường kẻ, số thứ tự, nhãn nhỏ phía trên tiêu đề chỉ để trang trí.
-3. Màn hình làm việc ưu tiên mật độ thông tin và tốc độ. Hiệu ứng điện ảnh (3D, blur, grain) **chỉ** dành cho nhóm công khai.
-4. Màu không bao giờ là cách duy nhất truyền đạt ý nghĩa. Trạng thái luôn có chữ.
-5. Không dùng emoji trong giao diện.
+1. Màu cobalt `--accent` dùng cho **một hành động chính mỗi màn hình** và mục đang chọn. Không tô cobalt nhiều chỗ.
+2. Đường kẻ, viền, nhãn phải mang thông tin. Không thêm số thứ tự, nhãn nhỏ phía trên tiêu đề hay đường kẻ chỉ để trang trí.
+3. Hiệu ứng (nghiêng phiếu, vệt quét mã vạch, đường tuyến nền hero) chỉ có ở trang công khai.
+4. Màu không bao giờ là cách duy nhất để truyền đạt: trạng thái luôn có chữ, lỗi luôn có câu giải thích.
+5. Không emoji. Icon chỉ lấy từ `fragments/icons.html`.
 
 ---
 
-## 2. Token thiết kế
+## 2. Token (`static/css/tokens.css`)
 
-### 2.1 Bảng màu thương hiệu
+**Không viết mã màu hex ngoài `tokens.css`.** Ngoại lệ duy nhất: `#fff` cho chữ trên nền màu đậm và `rgba()` cho bóng, lớp phủ. Cần màu mới thì thêm biến vào `tokens.css` qua pull request.
 
-| Tên | Hex | Dùng cho |
+### 2.1 Màu
+
+| Biến | Giá trị | Dùng cho |
 | --- | --- | --- |
-| `ink` | `#050a12` | Nền trang công khai, sidebar, chữ chính trên nền sáng |
-| `deep` | `#0a1623` | Nền thẻ, topbar tối, hover sidebar |
-| `harbor` | `#12303a` | Nền phụ xanh biển, mục sidebar đang chọn |
-| `brass` | `#c9a45c` | Nút chính, điểm nhấn, FR code |
-| `champagne` | `#e9d3a2` | Hover nút chính trên nền tối, link trên nền tối |
-| `pearl` | `#f1ece1` | Chữ chính trên nền tối |
-| `mist` | `#9aa7b4` | Chữ phụ trên nền tối |
-| `oxblood` | `#8a2433` | Nguy hiểm, hủy, lỗi, trạng thái ngoại lệ |
+| `--ink-900` | `#0b1626` | Chữ chính, nền sidebar, nền hero công khai |
+| `--ink-800` / `--ink-700` | `#13233a` / `#1d3352` | Hover / mục đang chọn trên nền tối |
+| `--ink-500` | `#51627a` | Chữ phụ trên nền sáng (`--text-muted`) |
+| `--ink-300` / `--ink-100` | `#a9b4c3` / `#e6ebf2` | Chữ phụ / chữ chính trên nền tối |
+| `--paper`, `--paper-deep`, `--paper-line` | `#f6f4ef`, `#ece8df`, `#d9d4c8` | Giấy nhãn: nền công khai, vé tra cứu, đường kẻ đứt |
+| `--accent` | `#1f5bff` | Nút chính, link, mục đang chọn (chữ trắng trên nền này đạt 5.2:1) |
+| `--accent-on-dark` | `#8eaaff` | Điểm nhấn, link trên nền tối |
+| `--surface-page` / `--surface-card` / `--surface-subtle` | `#f3f5f8` / `#fff` / `#eef1f5` | Nền trang / thẻ / header bảng |
+| `--border` / `--border-strong` | `#dfe4ea` / `#c3cbd6` | Viền thẻ, kẻ bảng / viền input, nút phụ |
+| `--success`, `--warning`, `--danger` | `#1e7a52`, `#9a5404`, `#b42318` | Chữ ngữ nghĩa, mỗi màu có bản `-soft` làm nền |
 
-### 2.2 Màu ngữ nghĩa cho màn hình làm việc
+Tương phản tối thiểu: chữ thường 4.5:1, chữ lớn và viền thành phần 3:1. Không dùng `--accent-on-dark` làm chữ trên nền sáng.
 
-| Token | Hex | Ghi chú |
-| --- | --- | --- |
-| `--surface-page` | `#f4f5f7` | Nền trang |
-| `--surface-card` | `#ffffff` | Thẻ, bảng, form |
-| `--surface-subtle` | `#eef0f3` | Header bảng, vùng phụ |
-| `--border` | `#e2e5ea` | Viền thẻ, đường kẻ bảng |
-| `--border-strong` | `#c4cad3` | Viền input, nút phụ |
-| `--text` | `#0f1722` | Chữ chính |
-| `--text-muted` | `#5b6675` | Chữ phụ, chú thích |
-| `--success` | `#2f6b57` | Thành công |
-| `--warning` | `#a8650f` | Cảnh báo, sắp hết hạn |
-| `--danger` | `#8a2433` | Lỗi, hủy, xóa |
-| `--info` | `#1d4f6e` | Thông tin, link trên nền sáng |
-
-Tỷ lệ tương phản tối thiểu: chữ thường 4.5:1, chữ lớn và thành phần giao diện 3:1. Chữ `ink` trên nền `brass` đạt khoảng 8:1.
-
-### 2.3 Chữ
+### 2.2 Chữ
 
 | Vai trò | Font | Dùng cho |
 | --- | --- | --- |
-| Display | **Newsreader** (300 đến 500) | Tiêu đề trang, tiêu đề phần, con số lớn |
-| Body | **Be Vietnam Pro** (300, 400, 500, 600) | Mọi thứ còn lại: bảng, form, nút, menu |
+| Display | **Archivo** (dãn ngang 105 đến 125%, đậm 600 đến 800) | Tiêu đề trang, tiêu đề khối, con số lớn, logo |
+| Body | **Be Vietnam Pro** (400, 500, 600) | Mọi thứ còn lại |
+| Mono | `--font-mono` (font hệ thống) | Mã vận đơn, mã chuyến, biển số |
 
-Cả hai đều hỗ trợ đầy đủ dấu tiếng Việt. **Phải tự host** file `woff2` (subset `latin` + `vietnamese`) trong `static/vendor/fonts/` thay vì gọi Google Fonts, để chạy được khi mất mạng.
+Cả Archivo và Be Vietnam Pro đều có đủ dấu tiếng Việt. Hiện font tải từ Google Fonts (đã ghi `shortcut:` trong `layout/base.html` và `layout/public.html`); trước buổi demo không có mạng, tự host `woff2` trong `static/vendor/fonts/`.
 
-Thang chữ (rem, gốc 16px):
-
-| Bậc | Cỡ | Font | Dùng cho |
+| Bậc | Biến | Cỡ | Dùng cho |
 | --- | --- | --- | --- |
-| `display` | `clamp(2.5rem, 7vw, 6rem)` | Newsreader 200 | Chỉ ở landing |
-| `h1` | `2rem` | Newsreader 400 | Tiêu đề trang làm việc |
-| `h2` | `1.5rem` | Newsreader 400 | Tiêu đề khối, tiêu đề modal |
-| `h3` | `1.125rem` | Be Vietnam Pro 600 | Tiêu đề thẻ nhỏ |
-| `body` | `0.9375rem` (15px) | Be Vietnam Pro 400 | Nội dung chính, dòng bảng |
-| `small` | `0.8125rem` | Be Vietnam Pro 400 | Chú thích, helper text |
-| `label` | `0.875rem` | Be Vietnam Pro 500 | Nhãn form |
+| display | `--fs-display` | `clamp(2.5rem, 6vw, 4.75rem)` | Chỉ tiêu đề hero landing |
+| h1 | `--fs-h1` | 28px | Tiêu đề trang làm việc |
+| h2 | `--fs-h2` | 20px | Tiêu đề khối, modal |
+| h3 | `--fs-h3` | 17px | Tiêu đề thẻ nhỏ |
+| body | `--fs-body` | 15px | Nội dung, dòng bảng |
+| small | `--fs-small` | 13px | Chú thích, helper text |
+| caption | `--fs-caption` | 12px | Nhãn nhóm menu, badge |
 
-Quy tắc: chiều cao dòng 1.6 cho nội dung, 1.2 cho tiêu đề. Độ dài dòng văn bản tối đa 70 ký tự. **Không dùng chữ IN HOA** cho nhãn, nút, tiêu đề. Mọi chuỗi dùng sentence case. Số tiền và số lượng trong bảng dùng `font-variant-numeric: tabular-nums` và căn phải.
+Chiều cao dòng 1.6 cho nội dung, 1.2 cho tiêu đề; một dòng văn bản tối đa khoảng 70 ký tự. Chữ viết hoa đầu câu (sentence case), **không viết IN HOA** cho tiêu đề, nút, nhãn; ngoại lệ duy nhất là nhãn ô trên phiếu vận đơn ở landing (`.waybill__label`), vì nó mô phỏng nhãn in thật. Số tiền, số lượng trong bảng dùng class `.num` (căn phải, `tabular-nums`).
 
-### 2.4 Khoảng cách, bo góc, đổ bóng
+### 2.3 Khoảng cách, bo góc, bóng, chuyển động
 
-- Đơn vị cơ sở 4px: `4, 8, 12, 16, 24, 32, 48, 64`.
-- Bo góc: nút và input `2px`, thẻ và modal `4px`, badge `999px`. **Không** dùng bo góc lớn (8px trở lên).
-- Đổ bóng: thẻ không đổ bóng, chỉ dùng viền `--border`. Chỉ modal và dropdown có `0 8px 32px rgba(5,10,18,.18)`.
-- Gradient chỉ dùng ở nhóm công khai.
-
-### 2.5 File token (`static/css/tokens.css`)
-
-Agent tạo file này đầu tiên. Mọi CSS khác chỉ được tham chiếu biến, không viết hex trực tiếp.
-
-```css
-:root {
-  /* thương hiệu */
-  --ink: #050a12; --deep: #0a1623; --harbor: #12303a;
-  --brass: #c9a45c; --champagne: #e9d3a2; --pearl: #f1ece1;
-  --mist: #9aa7b4; --oxblood: #8a2433;
-
-  /* màn hình làm việc */
-  --surface-page: #f4f5f7; --surface-card: #ffffff; --surface-subtle: #eef0f3;
-  --border: #e2e5ea; --border-strong: #c4cad3;
-  --text: #0f1722; --text-muted: #5b6675;
-  --success: #2f6b57; --warning: #a8650f; --danger: #8a2433; --info: #1d4f6e;
-
-  /* nút */
-  --btn-primary-bg: var(--brass);   --btn-primary-bg-hover: #d4b26c; --btn-primary-bg-active: #b38d47;
-  --btn-primary-text: var(--ink);
-  --btn-danger-bg: var(--danger);   --btn-danger-bg-hover: #a12c3f;  --btn-danger-text: #ffffff;
-
-  /* chữ, hình khối */
-  --font-display: "Newsreader", Georgia, serif;
-  --font-body: "Be Vietnam Pro", system-ui, sans-serif;
-  --radius-control: 2px; --radius-card: 4px; --radius-pill: 999px;
-  --focus-ring-light: 0 0 0 2px #fff, 0 0 0 4px var(--info);
-  --focus-ring-dark: 0 0 0 2px var(--ink), 0 0 0 4px var(--champagne);
-
-  /* kích thước bố cục */
-  --sidebar-w: 264px; --topbar-h: 64px; --content-max: 1280px;
-}
-```
-
-**Nếu dự án dùng Bootstrap 5.3** (đang có trong `static/vendor/`): ghi đè biến để Bootstrap ăn theo token, không sửa file Bootstrap gốc:
-
-```css
-:root {
-  --bs-body-font-family: var(--font-body); --bs-body-color: var(--text);
-  --bs-body-bg: var(--surface-page); --bs-border-color: var(--border);
-  --bs-primary: var(--brass); --bs-danger: var(--danger);
-  --bs-success: var(--success); --bs-warning: var(--warning); --bs-info: var(--info);
-  --bs-link-color: var(--info); --bs-border-radius: var(--radius-control);
-}
-```
+- Khoảng cách bậc 4px: `--space-1` (4) đến `--space-9` (96). Không dùng số lẻ như 10px, 18px.
+- Bo góc: nút và input `--radius-control` (4px), thẻ và modal `--radius-card` (6px), badge `--radius-pill`. Không bo lớn hơn.
+- Bóng: thẻ không có bóng, chỉ viền `--border`. Chỉ menu thả, modal, ngăn kéo sidebar dùng `--shadow-pop`.
+- Chuyển động: `--dur-fast` (150ms) cho hover, `--dur-base` (220ms) cho mở/đóng, đường cong `--ease-out`. Mọi chuyển động tự tắt khi người dùng bật `prefers-reduced-motion` (đã xử lý trong `base.css`).
 
 ---
 
-## 3. Bộ nút và hành động
+## 3. Quy ước đặt tên
 
-Quy tắc chung: **mỗi màn hình tối đa một `btn-primary`.** Nhãn nút là động từ cụ thể, sentence case, không có dấu mũi tên: "Lưu khách hàng", "Tạo đơn", "Chốt kỳ đối soát", không dùng "Submit" hay "OK". Cùng một hành động giữ nguyên tên từ nút đến thông báo kết quả: nút "Hủy đơn" cho thông báo "Đã hủy đơn".
+### 3.1 CSS
 
-| Class | Khi dùng | Nền sáng | Nền tối |
-| --- | --- | --- | --- |
-| `btn-primary` | Hành động chính duy nhất | nền `brass`, chữ `ink`; hover `#d4b26c`; active `#b38d47` | giống nền sáng; hover `champagne` |
-| `btn-secondary` | Hành động phụ, cạnh nút chính | nền trắng, viền `--border-strong`, chữ `--text`; hover nền `--surface-subtle`, viền `--text` | trong suốt, viền `pearl` 35%, chữ `pearl`; hover viền `brass`, chữ `champagne` |
-| `btn-ghost` | Hành động bậc ba trong bảng: "Xem", "Sửa" | không viền, chữ `--info`; hover nền `--surface-subtle` | không viền, chữ `champagne` |
-| `btn-danger` | Hành động không hoàn tác: xóa, hủy đơn | nền `--danger`, chữ trắng | giống nền sáng |
-| `btn-link` | Điều hướng trong đoạn văn | chữ `--info`, gạch chân | chữ `champagne`, gạch chân |
-| `btn-icon` | Nút chỉ có icon (đóng, menu) | bắt buộc có `aria-label` | giống |
-
-**Kích thước:** `sm` cao 32px, `md` cao 40px (mặc định), `lg` cao 48px. Màn hình tài xế dùng điện thoại (quét mã, cập nhật giao hàng) **bắt buộc `lg`** và vùng chạm tối thiểu 44x44px.
-
-**Trạng thái bắt buộc:** hover, active, `:focus-visible` (dùng `--focus-ring-light` hoặc `--focus-ring-dark`), `disabled` (opacity .45, không con trỏ), `loading` (thay nhãn bằng spinner nhỏ, giữ nguyên chiều rộng, khóa nút để chống bấm đúp khi POST).
-
-**Bố cục nhóm nút:**
-
-- Cuối form: nút chính bên **trái**, nút phụ ngay sau nó, khoảng cách 12px. Thứ tự: `btn-primary`, `btn-secondary` ("Hủy bỏ" quay lại danh sách).
-- Đầu trang (`page-header`): nhóm hành động căn phải, nút chính ở **ngoài cùng bên phải**.
-- Hành động nguy hiểm tách riêng khỏi nhóm nút chính, luôn qua modal xác nhận.
-
-Mẫu CSS:
-
-```css
-.btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; height:40px; padding:0 20px;
-  font:500 .9375rem var(--font-body); border:1px solid transparent; border-radius:var(--radius-control);
-  cursor:pointer; transition:background .2s, border-color .2s, color .2s; }
-.btn:focus-visible { outline:none; box-shadow:var(--focus-ring-light); }
-.btn-primary { background:var(--btn-primary-bg); color:var(--btn-primary-text); }
-.btn-primary:hover { background:var(--btn-primary-bg-hover); }
-.btn-primary:active { background:var(--btn-primary-bg-active); }
-.btn-secondary { background:#fff; border-color:var(--border-strong); color:var(--text); }
-.btn-secondary:hover { background:var(--surface-subtle); border-color:var(--text); }
-.btn-danger { background:var(--btn-danger-bg); color:var(--btn-danger-text); }
-.btn[disabled], .btn.is-loading { opacity:.45; pointer-events:none; }
-.btn-sm { height:32px; padding:0 12px; font-size:.8125rem; } .btn-lg { height:48px; padding:0 28px; }
-.on-dark .btn:focus-visible { box-shadow:var(--focus-ring-dark); }
-.on-dark .btn-secondary { background:transparent; border-color:rgba(241,236,225,.35); color:var(--pearl); }
-.on-dark .btn-secondary:hover { border-color:var(--brass); color:var(--champagne); }
-```
-
----
-
-## 4. Bố cục khung ứng dụng
-
-### 4.1 Cấu trúc thư mục (theo tài liệu nghiệp vụ)
-
-```
-src/main/resources/
-├── static/
-│   ├── css/    tokens.css  base.css  layout.css  components.css  public.css
-│   ├── js/     app.js  scan.js
-│   ├── img/
-│   └── vendor/ bootstrap  chart.js  html5-qrcode  leaflet  fonts
-└── templates/
-    ├── layout/     base.html  header.html  sidebar.html  footer.html
-    ├── fragments/  pagination.html  form-fields.html  alerts.html  status-badge.html  empty-state.html  confirm-modal.html
-    ├── auth/       login.html
-    ├── error/      403.html  404.html  500.html
-    ├── order/  fleet/  delivery/  tracking/  finance/
-```
-
-Phần dùng chung (`layout/`, `fragments/`, `static/css/*`) **chỉ thay đổi qua pull request có người review**. Module nào chỉ sửa thư mục template cùng tên.
-
-`public.css` chỉ nạp ở trang công khai (`/`, `auth/login`, `tracking/*`). Trang làm việc không nạp.
-
-### 4.2 Khung trang làm việc
-
-```
-┌───────────┬──────────────────────────────────────────────┐
-│           │ topbar 64px: tên bưu cục/vai trò · thông báo · user │
-│  sidebar  ├──────────────────────────────────────────────┤
-│  264px    │ page-header: breadcrumb, h1, [Hành động]     │
-│  nền ink  │ ─────────────────────────────────────────────│
-│           │ nội dung (tối đa 1280px, padding 32px)       │
-└───────────┴──────────────────────────────────────────────┘
-```
-
-- **Sidebar** nền `ink`, chữ `pearl` 80%. Mục đang chọn: nền `harbor`, vạch trái 3px `brass`, chữ `pearl` đầy đủ. Logo Meridian (SVG kinh tuyến) và chữ "MERIDIAN" ở đầu. Cuối sidebar là tên người dùng và nút "Đăng xuất".
-- **Topbar** nền trắng, đường kẻ dưới `--border`. Bên trái hiển thị vai trò và bưu cục đang làm việc (với điều phối viên). Bên phải: chuông thông báo (cảnh báo giấy tờ, FR-2.2), menu người dùng.
-- **Dưới 992px:** sidebar thu thành ngăn kéo mở bằng nút menu. Dưới 768px: bảng chuyển sang dạng thẻ dọc (mỗi dòng một thẻ, nhãn cột đặt cạnh giá trị).
-- **Màn hình tài xế** (`DRIVER`) và **quét mã** (`scan/`): thiết kế mobile-first, không sidebar, thanh điều hướng dưới đáy 3 mục, nút `lg`.
-
-### 4.3 Menu sidebar theo vai trò
-
-| Vai trò | Các mục (theo thứ tự) |
-| --- | --- |
-| ADMIN | Tổng quan, Người dùng, Tài xế, Phương tiện, Bưu cục và tuyến, Báo cáo |
-| DISPATCHER | Yêu cầu lấy hàng, Điều phối chuyến, Quét mã bưu cục, Đơn chờ giao lại, Cảnh báo giấy tờ |
-| DRIVER | Chuyến của tôi, Quét nhận kiện, COD cần nộp, Thù lao |
-| ACCOUNTANT | Bảng giá và phụ phí, COD, Đối soát, Thù lao tài xế, Dashboard |
-| SENDER | Đơn của tôi, Tạo đơn, Nhập Excel, Yêu cầu lấy hàng, Khách hàng và địa chỉ |
-
-Menu dựng bằng `sec:authorize="hasRole('...')"` (Thymeleaf Spring Security extras). Không ẩn mục bằng CSS. Quyền thật vẫn do Spring Security kiểm tra ở server.
-
----
-
-## 5. Thành phần dùng chung
-
-### 5.1 Bảng danh sách
-
-- Header bảng nền `--surface-subtle`, chữ `--text-muted` cỡ `small`, đậm 500, **không** viết hoa.
-- Dòng cao 48px, đường kẻ ngang `--border`, hover nền `#f7f8fa`. Không kẻ dọc, không zebra.
-- Cột số tiền, số lượng, trọng lượng: **căn phải**, `tabular-nums`. Cột trạng thái: badge. Cột hành động cuối cùng: tối đa 2 `btn-ghost sm`, còn lại gom vào menu "Thêm".
-- Phía trên bảng: ô tìm kiếm (theo tên, số điện thoại hoặc mã vận đơn) và bộ lọc trạng thái. Phía dưới: phân trang (`fragments/pagination`), hiển thị "Hiển thị 21 đến 40 trong 138 đơn".
-- Trạng thái rỗng dùng `fragments/empty-state`: một câu giải thích và một nút hành động. Ví dụ: "Chưa có đơn nào trong khoảng thời gian này." kèm nút "Tạo đơn".
-
-### 5.2 Form
-
-- Nhãn đặt **trên** ô nhập, cỡ `label`. Trường bắt buộc thêm dấu `*` màu `--danger` kèm `aria-required`.
-- Helper text dưới ô, cỡ `small`, màu `--text-muted`.
-- Ô nhập cao 40px, viền `--border-strong`, nền trắng. Focus: viền `--info` và `--focus-ring-light`. Lỗi: viền `--danger`, thông báo lỗi dưới ô.
-- Form dài chia thành các khối `form-section` có `h2` và đường kẻ trên (ví dụ: "Người nhận", "Kiện hàng", "Dịch vụ").
-- Luồng bắt buộc **Post/Redirect/Get**: `POST` thành công thì `redirect:`, hiện alert thành công bằng `RedirectAttributes.addFlashAttribute`. Lỗi `@Valid` thì trả lại chính form kèm thông báo từng trường (`th:errors`) và một alert tổng ở đầu form.
-- Mọi form dùng `th:action` để Thymeleaf tự chèn token CSRF.
-- Số tiền nhập bằng `type="text" inputmode="numeric"`, tự thêm dấu chấm ngăn cách nghìn bằng JS, server nhận `BigDecimal`.
-
-### 5.3 Thông báo
-
-| Loại | Dùng khi | Màu viền trái 4px và icon |
+| Thành phần | Quy ước | Ví dụ |
 | --- | --- | --- |
-| `alert-success` | Lưu, tạo, xác nhận thành công | `--success` |
-| `alert-info` | Gợi ý, ước tính (ví dụ phí "Ước tính") | `--info` |
-| `alert-warning` | Sắp hết hạn giấy tờ, chênh lệch COD | `--warning` |
-| `alert-danger` | Lỗi nghiệp vụ, thao tác bị từ chối | `--danger` |
+| Class | `kebab-case`, theo BEM: `khoi__phan-tu--bien-the` | `.sidebar__link`, `.btn--primary`, `.badge--out-for-delivery` |
+| Trạng thái do JS hoặc server bật | tiền tố `is-` | `.is-active`, `.is-nav-open`, `.is-invalid`, `.is-loading` |
+| Nền tối | class `on-dark` trên khối cha | `<section class="hero on-dark">` |
+| Biến CSS | `--nhom-ten` | `--ink-900`, `--space-4`, `--radius-card` |
+| Hook cho JS | thuộc tính `data-*`, không dùng class để JS bám vào | `data-nav-toggle` |
+| Id | `kebab-case`, chỉ dùng cho `label for`, `aria-*`, anchor | `tracking-code`, `nav-sender` |
 
-Nội dung lỗi nêu **chuyện gì xảy ra và cách sửa**, không xin lỗi, không mơ hồ. Ví dụ đúng: "Tổng trọng lượng 1.240 kg vượt tải trọng xe 1.000 kg. Bỏ bớt đơn hoặc chọn xe lớn hơn." Ví dụ sai: "Có lỗi xảy ra, vui lòng thử lại."
+Không viết `style=""` inline trong template. Cần kiểu mới thì thêm class vào file CSS của module hoặc vào `components.css` qua pull request.
 
-### 5.4 Modal xác nhận
+### 3.2 Template và Java (nhắc lại từ README)
 
-Bắt buộc cho: hủy đơn (có ô nhập **lý do**, FR-1.5), xóa, chốt kỳ đối soát (FR-4.3), chốt kỳ thù lao (FR-4.4), tái phân công (có ô lý do, FR-2.4). Nội dung modal nói rõ hậu quả ("Sau khi chốt, kỳ này không thể sửa."). Nút xác nhận mang đúng tên hành động (`btn-danger` hoặc `btn-primary`), nút phụ là "Giữ nguyên".
-
-### 5.5 Badge trạng thái đơn hàng (`fragments/status-badge.html`)
-
-Một nguồn duy nhất cho 11 trạng thái. Badge có chấm tròn và chữ. Trạng thái **kết thúc** (Đã giao, Đã hoàn, Đã hủy) thêm đường viền 1px cùng màu chữ để phân biệt.
-
-| Trạng thái | Nhóm | Nền | Chữ |
-| --- | --- | --- | --- |
-| Đã tạo | trung tính | `#e8ebef` | `#3b4654` |
-| Đã hẹn lấy | thông tin | `#dfeaf2` | `#1d4f6e` |
-| Đã gom chuyến | thông tin | `#dfeaf2` | `#1d4f6e` |
-| Đã lấy hàng | đang chạy | `#f5ecd6` | `#6b4d12` |
-| Tại bưu cục | đang chạy | `#f5ecd6` | `#6b4d12` |
-| Đang giao | đang chạy | `#f5ecd6` | `#6b4d12` |
-| Đã giao (kết thúc) | thành công | `#dcefe7` | `#1f5a47` |
-| Chờ giao lại | cảnh báo | `#fbe8cf` | `#8a4f0a` |
-| Đang hoàn | nguy hiểm | `#f6dde1` | `#7a1d2b` |
-| Đã hoàn (kết thúc) | nguy hiểm | `#ece7e8` | `#5a2b34` |
-| Đã hủy (kết thúc) | mờ | `#e8ebef` | `#5b6675` |
-
-Mã trạng thái trong enum Java (ví dụ `DELIVERED`) ánh xạ sang class CSS `badge--delivered`. Văn bản hiển thị lấy từ `messages_vi.properties`, không viết cứng trong template.
-
-```html
-<!-- fragments/status-badge.html -->
-<span th:fragment="status(code)"
-      th:class="|badge badge--${#strings.toLowerCase(code)}|"
-      th:text="#{${'order.status.' + code}}">Đã tạo</span>
-```
+- Template, thư mục template: chữ thường, `kebab-case` (`order/change-requests/list.html`).
+- Khóa menu sidebar: `<mã vai trò>-<tài nguyên>` (`snd-orders`, `dsp-trips`, `acc-cod`).
+- Model attribute và field DTO: `camelCase` (`currentUser`, `statusLabel`). Enum trạng thái: `UPPER_SNAKE_CASE` (`OUT_FOR_DELIVERY`), class badge tương ứng `badge--out-for-delivery`.
 
 ---
 
-## 6. Quy ước Thymeleaf
+## 4. Khung trang làm việc
 
-**Layout** bằng fragment có tham số, không cần thêm thư viện layout dialect:
-
-```html
-<!-- layout/base.html -->
-<!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head th:fragment="head(title)">
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title th:text="${title} + ' | Meridian'">Meridian</title>
-  <link rel="stylesheet" th:href="@{/vendor/bootstrap/bootstrap.min.css}">
-  <link rel="stylesheet" th:href="@{/css/tokens.css}">
-  <link rel="stylesheet" th:href="@{/css/base.css}">
-  <link rel="stylesheet" th:href="@{/css/layout.css}">
-  <link rel="stylesheet" th:href="@{/css/components.css}">
-</head>
-<body>
-  <div th:fragment="shell(title, content)">
-    <div th:replace="~{layout/sidebar :: sidebar}"></div>
-    <div class="app-main">
-      <div th:replace="~{layout/header :: topbar}"></div>
-      <main class="app-content" th:insert="${content}"></main>
-    </div>
-  </div>
-</body>
-</html>
+```
+┌───────────┬──────────────────────────────────────────────────────┐
+│ KARGO     │ [≡] Tiêu đề trang   [Tìm mã vận đơn]   (chuông) (user) │  header 60px
+│           ├──────────────────────────────────────────────────────┤
+│ nhóm menu │ page-header: h1, mô tả        [Phụ] [Hành động chính] │
+│ theo vai  │                                                      │
+│ trò       │ nội dung (tối đa 1280px, padding 32px)               │
+│ 256px     │                                                      │
+└───────────┴──────────────────────────────────────────────────────┘
 ```
 
+### 4.1 Dùng layout
+
+Mỗi trang làm việc chỉ viết phần nội dung, đặt trong `<section>`:
+
 ```html
-<!-- order/orders/list.html: cách một trang dùng layout -->
-<html th:replace="~{layout/base :: page('Đơn hàng', ~{::section})}" xmlns:th="http://www.thymeleaf.org">
+<html th:replace="~{layout/base :: page('Đơn hàng', 'snd-orders', ~{::section})}" xmlns:th="http://www.thymeleaf.org">
 <body>
 <section>
   <header class="page-header">
-    <h1>Đơn hàng</h1>
-    <div class="page-actions">
-      <a class="btn btn-secondary" th:href="@{/orders/import}">Nhập Excel</a>
-      <a class="btn btn-primary" th:href="@{/orders/new}">Tạo đơn</a>
+    <div>
+      <h1>Đơn hàng</h1>
+      <p class="page-header__meta">Đơn của bạn trong 30 ngày gần nhất</p>
+    </div>
+    <div class="btn-group">
+      <a class="btn btn--secondary" th:href="@{/orders/import}">Nhập Excel</a>
+      <a class="btn btn--primary" th:href="@{/orders/new}">Tạo đơn</a>
     </div>
   </header>
-  <div th:replace="~{fragments/alerts :: flash}"></div>
-  <!-- bảng danh sách -->
+  <!-- nội dung -->
 </section>
 </body>
 </html>
 ```
 
-**Quy ước:**
+Tham số của `page(title, active, content)`:
 
-- Không đưa entity ra view, luôn dùng DTO (`OrderView`, `TrackingView`...).
-- Mọi chuỗi giao diện qua `#{...}` trong `messages_vi.properties`. Không viết cứng tiếng Việt trong template, trừ nội dung ví dụ trong comment.
-- Tiền: `${#numbers.formatDecimal(amount, 0, 'POINT', 0, 'COMMA')} ₫` cho ra `12.450.000 ₫`. Thời gian: `${#temporals.format(time, 'dd/MM/yyyy HH:mm')}`.
-- URL luôn `@{...}`. Không nối chuỗi URL.
-- JavaScript nằm trong `static/js`. **Không** viết JS inline có mảng lồng `[[` trong template Thymeleaf, vì `[[...]]` bị hiểu là biểu thức inline. Cần truyền dữ liệu từ server thì dùng `data-*` attribute.
-- Chart.js dùng màu theo bảng ở mục 7.5, không dùng biểu đồ tròn.
+- `title`: tiêu đề tab trình duyệt và tiêu đề trên header.
+- `active`: khóa menu đang chọn, phải trùng với khóa trong `layout/sidebar.html`.
+- `content`: phần nội dung, thường là `~{::section}`.
 
----
+### 4.2 Sidebar (`layout/sidebar.html`)
 
-## 7. Đặc tả từng nhóm màn hình
+- Mỗi vai trò một nhóm, bọc bằng `sec:authorize="hasRole('...')"`. **Không** ẩn menu bằng CSS; quyền thật vẫn do Spring Security kiểm tra ở server. Khi dự án chưa thêm `spring-boot-starter-security` và `thymeleaf-extras-springsecurity6`, mọi nhóm đều hiện.
+- Thêm mục menu bằng một dòng: `<li th:replace="~{layout/sidebar :: item('khoa', '/duong-dan', 'i-icon', 'Nhãn')}"></li>`.
+- Mục đang chọn: nền `--ink-700`, vạch trái `--accent-on-dark`, có `aria-current="page"`.
+- Dưới 992px sidebar thành ngăn kéo, mở bằng nút menu trên header, đóng bằng `Esc` hoặc bấm ra ngoài (`app.js`).
 
-### 7.1 Landing `/` (công khai)
+| Vai trò | Nhóm menu (khóa) |
+| --- | --- |
+| `SENDER` | Tổng quan `snd-dashboard`, Đơn hàng `snd-orders`, Tạo đơn `snd-order-new`, Yêu cầu đổi, hủy `snd-change`, Khiếu nại `snd-complaints`, Hồ sơ và địa chỉ `snd-profile` |
+| `DISPATCHER` | Điều phối: Tổng quan `dsp-dashboard`, Đơn chờ xác nhận `dsp-orders`, Chuyến `dsp-trips`, Duyệt đổi, hủy đơn `dsp-change`, Sự cố `dsp-incidents`, Quét nhập, xuất bưu cục `exe-scan`. Nguồn lực: Tài xế và shipper `dsp-staff`, Phương tiện `dsp-vehicles`, Lịch làm việc `dsp-schedules` |
+| `DRIVER`, `SHIPPER` | Chuyến của tôi `exe-trips`, COD cần nộp `exe-cod`, Lịch và nghỉ phép `exe-schedule`, Phiếu lương `exe-payslips` |
+| `ACCOUNTANT` | Tổng quan `acc-dashboard`, Bảng giá và phụ phí `acc-pricing`, COD và đối soát `acc-cod`, Công nợ phải thu `acc-receivables`, Thù lao `acc-payroll`, Xác minh ngân hàng `acc-bank` |
+| `ADMIN` | Tổng quan `adm-dashboard`, Bưu cục và vùng `adm-hubs`, Hợp đồng `adm-contracts`, Khiếu nại `adm-complaints`, Tài khoản và phân quyền `adm-users` |
 
-Dùng nguyên file `index.html` đã duyệt. **Đặt tại `src/main/resources/static/index.html`** (Spring Boot tự phục vụ làm trang chào). **Không** đưa vào `templates/` vì Thymeleaf sẽ làm hỏng các mảng JavaScript `[[...]]` trong file. Không tạo `@GetMapping("/")` khác để tránh xung đột.
+Đường dẫn trong sidebar là dự kiến. Ai làm controller nào thì sửa `href` của mục đó cho khớp.
 
-Chuỗi nội dung đã được viết sẵn. Nếu cần sửa, giữ nguyên giọng văn: câu ngắn, động từ rõ, không quảng cáo. Nút "Đặt lịch demo" cuối trang hiện chỉ là mô phỏng, nối vào `POST /demo-request` khi có backend. Nút "Tra cứu vận đơn" đổi thành liên kết tới `/tracking`.
+### 4.3 Header (`layout/header.html`)
 
-### 7.2 Đăng nhập `auth/login.html` (công khai)
+Header đọc các model attribute sau. Nên đặt chung cho mọi trang bằng một `@ControllerAdvice` (phần nền tảng chung); thiếu attribute nào thì header hiện giá trị mặc định:
 
-Nền tối `ink` toàn màn hình, logo Meridian phía trên, một khối form rộng 400px ở giữa, nền `deep`, viền `rgba(201,164,92,.22)`. Hai trường: tên đăng nhập, mật khẩu. Một nút `btn-primary btn-lg` "Đăng nhập" rộng hết khối. Lỗi đăng nhập là `alert-danger` trong khối: "Sai tên đăng nhập hoặc mật khẩu." Không có "Quên mật khẩu" nếu backend chưa có. Truy cập trái quyền hiển thị `error/403.html` cùng phong cách tối.
+| Attribute | Kiểu | Hiển thị |
+| --- | --- | --- |
+| `currentUser` | có `fullName`, `initials`, `roleLabel` | Ô người dùng góc phải |
+| `currentHubName` | `String` | Dòng phụ dưới tiêu đề (Dispatcher, nhân viên bưu cục) |
+| `unreadNotificationCount` | `Integer` | Chấm đỏ trên chuông thông báo |
 
-### 7.3 Tra cứu công khai `tracking/` (FR-3.5)
+Ô tìm mã vận đơn gửi `GET /orders/search?code=`. Menu người dùng gồm Thông tin tài khoản, Đổi mật khẩu, Đăng xuất (`POST /logout`, `th:action` tự chèn CSRF).
 
-- `tracking/index.html`: nền tối, một ô nhập mã vận đơn lớn và nút "Tra cứu". Không đăng nhập.
-- `tracking/result.html`: nền tối, mã vận đơn bằng chữ Newsreader cỡ `h1`, badge trạng thái hiện tại, rồi **timeline dọc** (các mốc trạng thái, bưu cục đã qua, thời gian). Chấm tròn `brass`, đường nối dọc `rgba(201,164,92,.4)`.
-- Bảo mật hiển thị: **che số điện thoại** (`09•• ••• 421`), **không** hiện địa chỉ đầy đủ, chỉ hiện quận hoặc huyện.
-- Mã không tồn tại: "Không tìm thấy mã này. Kiểm tra lại mã in trên nhãn QR." Có giới hạn số lần tra cứu theo IP; khi vượt giới hạn hiện: "Bạn tra cứu quá nhiều lần. Thử lại sau vài phút."
+### 4.4 Màn hình điện thoại
 
-### 7.4 Nhóm đơn hàng, đội xe, giao nhận (trang làm việc)
-
-- **Danh sách, form, chi tiết, nhập Excel** theo khuôn ở mục 5. Trang chi tiết đơn có hai cột: trái là thông tin đơn và bảng phí chi tiết; phải là timeline hành trình và nhật ký (`audit_log`). Timeline giống trang tra cứu nhưng nền sáng.
-- **Điều phối chuyến (FR-2.3, 2.4):** hai cột. Trái là danh sách đơn sẵn sàng nhóm theo khu vực, có checkbox. Phải là khối "Chuyến đang gom" hiển thị tổng trọng lượng so với tải trọng xe bằng **thanh tiến độ**. Vượt tải: thanh đổi sang `--danger` kèm chữ cảnh báo.
-- **Danh sách chọn tài xế, xe (FR-2.2):** mục không hợp lệ hiện mờ (opacity .5), không chọn được, kèm lý do ngay dưới ("Giấy phép hết hạn 12/11/2026").
-- **Quét mã bưu cục (FR-3.2):** mobile-first. Khung camera (`html5-qrcode`) chiếm nửa trên. Kết quả quét phủ **toàn dải màu**: nền `--success` khi hợp lệ, `--danger` khi lỗi, cao 96px, chữ trắng cỡ lớn kèm mã vận đơn. Có ô nhập tay dự phòng. Chế độ Nhập và Xuất là hai nút chọn đối xứng ở đầu trang.
-- **Cập nhật giao hàng (FR-3.3, 3.4):** mỗi điểm giao là một thẻ dọc, nút `btn-primary btn-lg` "Giao thành công" và `btn-secondary btn-lg` "Giao thất bại". Yêu cầu bằng chứng (ảnh hoặc OTP) hiện ngay trong thẻ. Đơn COD thêm ô xác nhận số tiền đã thu.
-
-### 7.5 Nhóm tài chính và dashboard
-
-- Bảng giá, COD, đối soát, thù lao theo khuôn bảng ở mục 5.1. Cột tiền căn phải, tổng cộng ở dòng cuối **in đậm** với đường kẻ trên 2px `--text`.
-- **Sao kê đối soát (FR-4.3):** trình bày như một sao kê: Tổng COD, trừ Phí vận chuyển, trừ Phụ phí, kết quả "Chuyển cho shop" bằng chữ Newsreader cỡ `h2`. Nút "Chốt kỳ" là `btn-primary` đi kèm modal xác nhận. Sau khi chốt: ẩn nút sửa, hiện nhãn "Đã chốt" và nút "Tải sao kê PDF".
-- **Dashboard (FR-4.5):** hàng đầu 4 chỉ số: Doanh thu phí vận chuyển, Số đơn, Tỷ lệ giao thành công, Thời gian giao trung bình. Mỗi chỉ số một dòng nhãn nhỏ, một con số Newsreader cỡ lớn, không icon, không gradient. Bên dưới: biểu đồ doanh thu theo ngày (đường), đơn theo trạng thái (cột ngang, có nhãn trực tiếp), bảng xếp hạng tài xế. Nút "Xuất Excel" là `btn-secondary` ở góc phải.
-- **Màu biểu đồ** (theo thứ tự dùng): `#1d4f6e`, `#c9a45c`, `#2f6b57`, `#8a2433`, `#6b7a8c`. Không dùng quá 5 màu. Không dùng biểu đồ tròn. Trục và lưới màu `--border`. Luôn có nhãn đơn vị cho trục.
+Màn hình tài xế, shipper và quét mã (`EXE-1` đến `EXE-4`) thiết kế mobile-first: nút `btn--lg`, vùng chạm tối thiểu 44x44px, thao tác được bằng một tay. Dưới 640px header ẩn ô tìm kiếm và tên người dùng.
 
 ---
 
-## 8. Chuyển động và khả năng truy cập
+## 5. Thành phần
 
-**Chuyển động (màn hình làm việc):** chỉ có hiệu ứng đáp lại thao tác của người dùng: hover nút (`.2s`), mở modal (fade `.2s`), thanh tiến độ tải trọng đổi màu, toast xuất hiện. **Không** có hiệu ứng tự chạy khi vào trang. Mọi chuyển động tôn trọng `prefers-reduced-motion: reduce` (tắt hoặc giảm còn đổi mờ).
+### 5.1 Nút
 
-**Chuyển động (công khai):** chỉ landing có hiệu ứng điện ảnh, và đã được làm sẵn trong `index.html`.
+Mỗi màn hình **tối đa một `btn--primary`**. Nhãn nút là động từ cụ thể, không mũi tên, không "OK", "Submit": "Tạo đơn", "Xác nhận đơn", "Chốt kỳ đối soát". Thông báo kết quả dùng lại đúng động từ đó: nút "Hủy đơn" thì thông báo là "Đã hủy đơn".
 
-**Truy cập (bắt buộc cho mọi màn hình):**
+| Class | Khi dùng |
+| --- | --- |
+| `btn btn--primary` | Hành động chính duy nhất |
+| `btn btn--secondary` | Hành động phụ, nút "Quay lại" cuối form |
+| `btn btn--ghost` | Hành động trong dòng bảng: "Xem", "Sửa" |
+| `btn btn--danger` | Hành động không hoàn tác: xóa, hủy, luôn qua modal xác nhận |
+| `btn btn--icon` | Nút chỉ có icon, **bắt buộc** có `aria-label` |
+| `btn--sm` / `btn--lg` / `btn--block` | Cao 32px / 48px / rộng hết khối |
 
-- Dùng đủ phần tử ngữ nghĩa: `header`, `nav`, `main`, `table` thật cho dữ liệu bảng, `button` cho hành động, `a` cho điều hướng.
-- Mọi phần tử tương tác có `:focus-visible` rõ (mục 2.5). Thứ tự Tab theo thứ tự đọc.
-- Mọi input có `label` gắn qua `for`/`id`. Thông báo lỗi liên kết bằng `aria-describedby`. Vùng thông báo động dùng `role="status"` hoặc `aria-live="polite"`.
-- Modal bẫy focus, đóng bằng phím `Esc`, trả focus về nút đã mở nó.
-- Không truyền nghĩa chỉ bằng màu: badge, thanh tải trọng, kết quả quét đều có chữ.
-- Hỗ trợ trình duyệt từ 360px chiều rộng. Cỡ chữ cơ sở không nhỏ hơn 15px trên điện thoại.
+Trạng thái: hover, active, `:focus-visible` (vòng focus cobalt), `disabled` và `.is-loading` (mờ 45%, khóa bấm). Khi submit form POST, thêm `.is-loading` để chống bấm đúp.
+
+Vị trí: trong `page-header`, nhóm nút căn phải, nút chính ở ngoài cùng bên phải. Cuối form: nút chính bên trái, nút phụ ngay sau nó (`.form-actions`).
+
+### 5.2 Form
+
+```html
+<div class="field">
+  <label class="field__label" for="receiver-phone">Số điện thoại người nhận<span class="field__required" aria-hidden="true">*</span></label>
+  <input class="input" th:classappend="${#fields.hasErrors('receiverPhone')} ? 'is-invalid'"
+         id="receiver-phone" th:field="*{receiverPhone}" required aria-describedby="receiver-phone-error">
+  <p class="field__error" id="receiver-phone-error" th:errors="*{receiverPhone}"></p>
+</div>
+```
+
+- Nhãn nằm **trên** ô nhập. Trường bắt buộc có `*` màu `--danger` và thuộc tính `required`.
+- Form dài chia `.form-section`, mỗi phần có `h2` ("Người nhận", "Hàng hóa", "Dịch vụ"); trường đặt trong `.form-grid`.
+- Luồng **Post/Redirect/Get**: thành công thì `redirect:` kèm flash message; lỗi `@Valid` thì trả lại form, lỗi hiện dưới từng ô, thêm một `alert--danger` tổng ở đầu form.
+- Luôn dùng `th:action` để Thymeleaf tự chèn token CSRF.
+- Số tiền nhập bằng `inputmode="numeric"`, server nhận `BigDecimal`.
+
+### 5.3 Bảng
+
+- `.card > .table-wrap > table.table`. Header bảng nền `--surface-subtle`, chữ nhỏ, không in hoa. Không kẻ dọc, không tô xen kẽ dòng.
+- Cột tiền, số lượng, trọng lượng dùng `.num`. Mã vận đơn dùng `.code`. Dòng tổng nằm trong `tfoot` (tự in đậm, có kẻ trên 2px).
+- Cột hành động cuối cùng tối đa hai `btn--ghost btn--sm`; nhiều hơn thì gom vào menu thả `.dropdown`.
+- Trên bảng: ô tìm kiếm và bộ lọc. Dưới bảng: phân trang "Hiển thị 21 đến 40 trong 138 đơn".
+- Không có dữ liệu thì dùng `.empty-state`: một câu giải thích và một nút hành động ("Chưa có đơn nào trong khoảng thời gian này." kèm nút "Tạo đơn").
+
+### 5.4 Badge trạng thái đơn
+
+Luôn dùng fragment, không tự viết class badge:
+
+```html
+<span th:replace="~{fragments/status-badge :: status(${order.statusCode}, ${order.statusLabel})}"></span>
+```
+
+| Enum `OrderStatus` | Chữ hiển thị | Nhóm màu |
+| --- | --- | --- |
+| `DRAFT`, `WAITING_CONFIRMATION` | Nháp, Chờ xác nhận | Trung tính |
+| `CONFIRMED`, `ASSIGNED_TO_TRIP` | Đã xác nhận, Đã phân chuyến | Cobalt nhạt |
+| `PICKED_UP`, `AT_HUB`, `OUT_FOR_DELIVERY` | Đã lấy hàng, Tại bưu cục, Đang giao | Giấy nhãn |
+| `AWAITING_REDELIVERY` | Chờ giao lại | Cảnh báo |
+| `RETURNING` | Đang hoàn | Nguy hiểm |
+| `DELIVERED` | Đã giao | Thành công, có viền (kết thúc) |
+| `RETURNED`, `REJECTED` | Đã hoàn, Bị từ chối | Nguy hiểm, có viền (kết thúc) |
+| `CANCELLED` | Đã hủy | Mờ, có viền (kết thúc) |
+
+Bốn trạng thái kết thúc có viền để phân biệt với trạng thái còn chạy. Dùng tên enum đúng như bảng thì CSS tự khớp.
+
+### 5.5 Thông báo
+
+`alert` + một trong `alert--success`, `alert--warning`, `alert--danger` (mặc định là thông tin). Nội dung nói **chuyện gì xảy ra và cách sửa**, không xin lỗi chung chung:
+
+- Đúng: "Tổng trọng lượng 1.240 kg vượt tải trọng xe 1.000 kg. Bỏ bớt đơn hoặc chọn xe lớn hơn."
+- Sai: "Có lỗi xảy ra, vui lòng thử lại."
+
+Vùng thông báo xuất hiện sau thao tác dùng `role="status"` (thành công) hoặc `role="alert"` (lỗi).
+
+### 5.6 Modal xác nhận
+
+Bắt buộc cho thao tác không hoàn tác hoặc khóa dữ liệu: hủy đơn (có ô lý do), từ chối đơn (có ô lý do), chốt kỳ đối soát, chốt kỳ lương, phát hành bảng giá, tái phân công (có ô lý do), khóa tài khoản (có ô lý do). Nội dung nói rõ hậu quả ("Sau khi chốt, kỳ này không sửa được."). Nút xác nhận mang đúng tên hành động, nút còn lại là "Giữ nguyên". Modal giữ focus bên trong, đóng bằng `Esc`, trả focus về nút đã mở nó.
+
+### 5.7 Chỉ số và biểu đồ (dashboard `*-D`)
+
+- Hàng chỉ số dùng `.stat` (`.stat__label` và `.stat__value`), không icon, không gradient.
+- Màu biểu đồ Chart.js theo thứ tự: `--accent`, `--ink-900`, `--success`, `--warning`, `--danger`. Tối đa 5 màu, không dùng biểu đồ tròn, trục và lưới màu `--border`, trục luôn có đơn vị.
+- Nút "Xuất Excel" là `btn--secondary` ở `page-header`.
 
 ---
 
-## 9. Danh sách việc cho Agent (theo thứ tự)
+## 6. Trang công khai
 
-1. Tạo `static/css/tokens.css` (mục 2.5), `base.css` (reset, font-face tự host, thang chữ), `components.css` (nút, form, bảng, badge, alert, modal theo mục 3 và 5).
-2. Tạo `layout/` (`base`, `header`, `sidebar`, `footer`) và `fragments/` (`pagination`, `form-fields`, `alerts`, `status-badge`, `empty-state`, `confirm-modal`) theo mục 4 và 6. Thêm trang mẫu `order/orders/list.html` để kiểm tra khung.
-3. Thêm `auth/login.html`, `error/403|404|500.html`, rồi cấu hình `SecurityConfig` cho phép công khai: `/`, `/index.html`, `/css/**`, `/js/**`, `/img/**`, `/vendor/**`, `/login`, `/tracking/**`.
-4. Chép `index.html` vào `static/index.html` (mục 7.1).
-5. Làm từng module theo thứ tự `order`, `fleet`, `delivery` (kèm `tracking`), `finance`, mỗi module theo mục 7.4 hoặc 7.5. Mỗi thành viên chỉ sửa thư mục template của mình.
-6. Kiểm tra trước khi nộp (Definition of Done):
-   - Mỗi màn hình có tối đa một `btn-primary`.
-   - Không có hex màu nào ngoài `tokens.css`.
-   - Không còn chuỗi tiếng Việt cứng trong template (trừ comment).
-   - Bảng có trạng thái rỗng, phân trang, tìm kiếm.
-   - Form có thông báo lỗi từng trường và PRG.
-   - Duyệt được bằng bàn phím, độ tương phản đạt mục 2.2.
-   - Đã xem ở 360px, 768px, 1280px. Màn hình tài xế và quét mã dùng được bằng một tay.
+### 6.1 Landing `/` (`templates/index.html`)
+
+Spring Boot tự phục vụ `templates/index.html` làm trang chào, **không** tạo thêm `@GetMapping("/")`. Bố cục:
+
+1. Header navy: logo, neo tới các khối, nút "Đăng nhập".
+2. Hero: tiêu đề lớn bên trái; bên phải là **phiếu vận đơn**, cũng chính là form tra cứu (`GET /tracking?code=`). Phiếu nghiêng 1.5 độ, thẳng lại khi rê chuột hoặc focus; khi focus ô nhập, một vệt quét chạy qua mã vạch. Đây là điểm nhấn duy nhất của trang.
+3. Hành trình năm chặng (đường đứt nét nối các điểm dừng).
+4. Dành cho doanh nghiệp (danh sách hai cột, tiêu đề dính khi cuộn).
+5. Dành cho người nhận (vé tra cứu minh họa, có nhãn "Minh họa").
+6. Liên hệ: các ô `[Điền ...]` màu cảnh báo là **chỗ trống cần điền thông tin thật**, không bịa số liệu.
+
+Giọng văn: câu ngắn, động từ rõ, nói sự thật về quy trình (quét mã mỗi chặng, giao tối đa ba lần, đối soát theo kỳ). Không dùng số liệu, logo khách hàng hay lời chứng thực không có thật.
+
+### 6.2 Tra cứu `/tracking` (`templates/tracking/result.html`, EXE-5)
+
+Controller cần đặt các model attribute ghi ở đầu file template (`code`, `tracking`, `rateLimited`). Trang có ba trạng thái:
+
+| Trạng thái | Điều kiện | Hiển thị |
+| --- | --- | --- |
+| Có kết quả | `tracking != null` | Vé: mã vận đơn, badge, Từ/Đến, số điện thoại đã che, timeline mới nhất trước |
+| Không thấy | `tracking == null`, `code` không rỗng | "Không tìm thấy mã ... Kiểm tra lại mã in ngay dưới mã QR trên nhãn kiện hàng." |
+| Quá giới hạn | `rateLimited == true` | "Bạn tra cứu quá nhiều lần. Thử lại sau vài phút." |
+
+Bảo mật hiển thị: số điện thoại dạng `09•• ••• 421`, địa chỉ chỉ tới tỉnh và xã/phường. `GET /tracking` không có `code` thì redirect về `/#tracking-code`.
+
+### 6.3 Đăng nhập và trang lỗi
+
+Dùng `layout/public :: page`. Đăng nhập: một khối giấy nhãn rộng 400px trên nền navy, hai trường, một nút `btn--primary btn--lg btn--block` "Đăng nhập"; sai thông tin thì hiện `alert--danger` "Sai tên đăng nhập hoặc mật khẩu.". Trang `403`, `404`, `500` cùng phong cách, mỗi trang một câu giải thích và một liên kết quay lại.
 
 ---
 
-## 10. Không làm
+## 7. Quy ước Thymeleaf
 
-- Không dùng nhiều hơn một nút `btn-primary` trên cùng màn hình.
-- Không dùng chữ in hoa cho nhãn, tiêu đề, nút.
-- Không đưa hiệu ứng 3D, blur nặng, grain vào màn hình làm việc.
-- Không dùng màu vàng đồng làm nền cho vùng lớn hoặc cho chữ nhỏ trên nền trắng (độ tương phản thấp). Trên nền sáng chỉ dùng `brass` làm nền nút hoặc vạch trang trí.
-- Không dùng bo góc lớn, đổ bóng dày, gradient trên màn hình làm việc.
-- Không gọi font hoặc thư viện từ CDN bên ngoài trong màn hình làm việc. Mọi thứ nằm trong `static/vendor/`.
-- Không viết JS có `[[` trong template Thymeleaf.
-- Không sửa `layout/`, `fragments/`, `static/css/*` nếu chưa qua pull request.
+- Không đưa entity ra view, luôn dùng DTO (`OrderView`, `TrackingView`).
+- Chuỗi giao diện viết tiếng Việt trực tiếp trong template (dự án chỉ có một ngôn ngữ). Nhãn trạng thái lấy từ DTO hoặc enum, không lặp lại trong nhiều template.
+- Tiền: `${#numbers.formatDecimal(amount, 0, 'POINT', 0, 'COMMA')} + ' ₫'` cho ra `12.450.000 ₫`. Thời gian: `${#temporals.format(time, 'HH:mm dd/MM/yyyy')}`.
+- URL luôn qua `@{...}`, không nối chuỗi.
+- Icon: `<svg class="icon" aria-hidden="true"><use href="#i-box"/></svg>`. Danh sách icon xem `fragments/icons.html`; thêm icon mới vào đó, nét 1.75px, khung 24px.
+- JavaScript nằm trong `static/js`, nạp bằng `defer`. Không viết JS inline có `[[` trong template (Thymeleaf hiểu là biểu thức). Dữ liệu từ server truyền qua `data-*`.
+
+---
+
+## 8. Truy cập (bắt buộc mọi màn hình)
+
+- Dùng đúng phần tử: `header`, `nav`, `main`, `table` cho dữ liệu bảng, `button` cho hành động, `a` cho điều hướng.
+- Mỗi trang có link "Bỏ qua đến nội dung chính" (đã có trong layout) và một `h1`.
+- Mọi input có `label` (`for` khớp `id`); lỗi gắn bằng `aria-describedby`.
+- Mọi phần tử tương tác có focus nhìn thấy được; thứ tự Tab theo thứ tự đọc.
+- Hỗ trợ từ 360px chiều rộng; chữ không nhỏ hơn 12px.
+
+---
+
+## 9. Kiểm tra trước khi mở pull request
+
+- [ ] Tối đa một `btn--primary` trên màn hình.
+- [ ] Không có mã hex ngoài `tokens.css`, không có `style=""` inline.
+- [ ] Trang dùng `layout/base :: page` với khóa `active` đúng.
+- [ ] Badge trạng thái dùng `fragments/status-badge`.
+- [ ] Bảng có trạng thái rỗng, phân trang, tìm kiếm; cột tiền dùng `.num`.
+- [ ] Form có lỗi từng trường và đi theo PRG.
+- [ ] Thao tác được hoàn toàn bằng bàn phím.
+- [ ] Đã xem ở 360px, 768px và 1280px.
+
+Phần dùng chung (`static/css/*`, `static/js/app.js`, `templates/layout/*`, `templates/fragments/*`) chỉ thay đổi qua pull request có người review.

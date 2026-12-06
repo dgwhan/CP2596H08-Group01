@@ -1,0 +1,170 @@
+/* Trang công khai: landing (/) và tra cứu (/tracking). Không nạp ở trang làm việc. */
+.public { background: var(--paper); }
+
+.container { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 var(--space-6); }
+
+/* ---------- header công khai (nằm trên nền tối) ---------- */
+.site-header { position: relative; z-index: 2; background: var(--ink-900); color: var(--on-dark); }
+.site-header__bar { display: flex; align-items: center; gap: var(--space-6); height: 72px; }
+.site-nav { display: flex; gap: var(--space-5); margin-left: auto; }
+.site-nav a { color: var(--on-dark-muted); text-decoration: none; font-size: 0.875rem; font-weight: 500; padding: var(--space-1) 0; }
+.site-nav a:hover { color: #fff; }
+.site-header__login { margin-left: var(--space-2); }
+
+/* ---------- hero ---------- */
+.hero { position: relative; overflow: hidden; background: var(--ink-900); color: var(--on-dark); }
+.hero__routes { position: absolute; inset: auto 0 0 0; width: 100%; height: 70%; color: var(--ink-700); pointer-events: none; }
+.hero__grid {
+  position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: var(--space-8); align-items: center; padding-top: var(--space-8); padding-bottom: var(--space-9);
+}
+.hero__title {
+  font-family: var(--font-display); font-size: var(--fs-display); font-weight: 750; font-stretch: 112%;
+  line-height: 1.02; letter-spacing: -0.025em; color: #fff; max-width: 13ch;
+}
+.hero__title em { font-style: normal; color: var(--accent-on-dark); }
+.hero__lead { margin-top: var(--space-5); max-width: 54ch; font-size: 1.0625rem; color: var(--on-dark-muted); }
+.hero__facts { list-style: none; margin: var(--space-6) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); font-size: var(--fs-small); color: var(--on-dark); }
+.hero__facts li { display: inline-flex; align-items: center; gap: var(--space-2); }
+.hero__facts .icon { color: var(--accent-on-dark); }
+
+/* ---------- phiếu vận đơn: họa tiết thương hiệu, cũng là form tra cứu ---------- */
+.waybill {
+  --perf: radial-gradient(circle at 8px 0, transparent 5px, #000 5.5px);
+  position: relative; display: grid; gap: var(--space-4); padding: var(--space-6) var(--space-6) var(--space-5);
+  background: var(--paper); color: var(--ink-900); border-radius: 0 0 var(--radius-card) var(--radius-card);
+  -webkit-mask: var(--perf) 0 0 / 16px 100% repeat-x; mask: var(--perf) 0 0 / 16px 100% repeat-x;
+  transform: rotate(-1.5deg); transition: transform 420ms var(--ease-out);
+  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.35);
+}
+.waybill:focus-within, .waybill:hover { transform: rotate(0deg); }
+.waybill__top { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--fs-caption); color: var(--ink-500); border-bottom: 1px dashed var(--paper-line); padding-bottom: var(--space-3); }
+.waybill__top strong { font-family: var(--font-display); font-stretch: 125%; font-weight: 800; letter-spacing: 0.06em; color: var(--ink-900); font-size: 0.875rem; }
+.waybill__barcode {
+  position: relative; height: 44px; overflow: hidden;
+  background: repeating-linear-gradient(90deg, var(--ink-900) 0 2px, transparent 2px 4px, var(--ink-900) 4px 5px, transparent 5px 8px, var(--ink-900) 8px 11px, transparent 11px 13px);
+}
+.waybill__scan {
+  position: absolute; top: 0; bottom: 0; left: -10%; width: 3px; background: var(--accent);
+  box-shadow: 0 0 12px 2px rgba(31, 91, 255, 0.55); opacity: 0;
+}
+.waybill:focus-within .waybill__scan { opacity: 1; animation: scan 1.4s var(--ease-out) 1; }
+@keyframes scan { from { left: -2%; } to { left: 101%; } }
+.waybill__label { font-size: var(--fs-caption); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-500); }
+.waybill__input {
+  width: 100%; height: 56px; padding: 0 var(--space-4); margin-top: -8px;
+  font-size: 1.25rem; font-weight: 600; text-transform: uppercase;
+  background: #fff; border: 1.5px solid var(--ink-900); border-radius: var(--radius-control);
+}
+.waybill__input::placeholder { text-transform: none; font-family: var(--font-body); font-weight: 400; font-size: 0.9375rem; color: var(--ink-500); letter-spacing: 0; }
+.waybill__input:focus-visible { border-color: var(--accent); }
+.waybill__fields { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px dashed var(--paper-line); padding-top: var(--space-3); font-size: var(--fs-caption); color: var(--ink-500); }
+.waybill__fields div + div { border-left: 1px dashed var(--paper-line); padding-left: var(--space-3); }
+.waybill__fields b { display: block; color: var(--ink-900); font-weight: 600; font-size: var(--fs-small); }
+
+/* ---------- khối nội dung ---------- */
+.section { padding: var(--space-9) 0; }
+.section__title { font-family: var(--font-display); font-size: clamp(1.75rem, 3.4vw, 2.75rem); font-weight: 700; font-stretch: 110%; letter-spacing: -0.02em; line-height: 1.08; max-width: 18ch; }
+.section--flush-top { padding-top: 0; }
+.section__lead { margin-top: var(--space-4); max-width: 60ch; color: var(--ink-500); font-size: 1.0625rem; }
+
+/* hành trình 5 chặng */
+.route { list-style: none; margin: var(--space-8) 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); position: relative; }
+.route::before { content: ""; position: absolute; left: 0; right: 0; top: 11px; border-top: 2px dashed var(--ink-900); opacity: 0.25; }
+.route__stop { position: relative; padding-right: var(--space-5); }
+.route__dot { position: relative; width: 24px; height: 24px; border-radius: 50%; background: var(--paper); border: 2px solid var(--ink-900); }
+.route__stop:last-child .route__dot { background: var(--accent); border-color: var(--accent); }
+.route__name { margin-top: var(--space-4); font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; font-stretch: 108%; }
+.route__desc { margin-top: var(--space-2); font-size: 0.875rem; color: var(--ink-500); }
+
+/* doanh nghiệp */
+.biz { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-8); align-items: start; }
+.biz__intro { position: sticky; top: var(--space-6); display: grid; gap: var(--space-5); justify-items: start; }
+.biz__list { margin: 0; border-top: 2px solid var(--ink-900); }
+.biz__row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-5); padding: var(--space-5) 0; border-bottom: 1px solid var(--paper-line); }
+.biz__row dt { font-weight: 600; font-size: 1.0625rem; }
+.biz__row dd { margin: 0; color: var(--ink-500); }
+
+/* người nhận */
+.receiver { background: var(--ink-900); color: var(--on-dark); }
+.receiver__grid { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: var(--space-8); align-items: center; }
+.receiver .section__title { color: #fff; }
+.receiver .section__lead { color: var(--on-dark-muted); }
+.receiver__actions { margin-top: var(--space-6); }
+.checklist { list-style: none; margin: var(--space-6) 0 0; padding: 0; display: grid; gap: var(--space-4); }
+.checklist li { display: grid; grid-template-columns: 20px 1fr; gap: var(--space-3); }
+.checklist .icon { margin-top: 3px; color: var(--accent-on-dark); }
+.checklist b { color: #fff; font-weight: 600; }
+
+/* ---------- vé kết quả tra cứu (dùng chung cho minh họa và trang /tracking) ---------- */
+.ticket { background: var(--paper); color: var(--ink-900); border-radius: var(--radius-card); overflow: hidden; }
+.ticket__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-5) var(--space-6); border-bottom: 1px dashed var(--paper-line); }
+.ticket__code { font-family: var(--font-mono); font-size: 1.375rem; font-weight: 700; letter-spacing: 0.04em; }
+.ticket__caption { font-size: var(--fs-caption); color: var(--ink-500); }
+.ticket__route { display: grid; grid-template-columns: 1fr auto 1fr; gap: var(--space-4); align-items: center; padding: var(--space-5) var(--space-6); border-bottom: 1px dashed var(--paper-line); }
+.ticket__route b { display: block; font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; font-stretch: 108%; line-height: 1.2; }
+.ticket__route .icon { color: var(--ink-500); }
+.ticket__route > div:last-child { text-align: right; }
+.ticket__meta { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); padding: var(--space-4) var(--space-6); font-size: var(--fs-small); color: var(--ink-500); border-bottom: 1px dashed var(--paper-line); }
+.ticket__meta b { color: var(--ink-900); font-weight: 600; }
+.ticket__body { padding: var(--space-5) var(--space-6) var(--space-6); }
+.ticket__tag { font-size: var(--fs-caption); font-weight: 600; color: var(--ink-500); border: 1px solid var(--paper-line); border-radius: var(--radius-pill); padding: 2px 10px; }
+
+/* timeline hành trình */
+.timeline { list-style: none; margin: 0; padding: 0; }
+.timeline__item { position: relative; display: grid; grid-template-columns: 88px 1fr; gap: var(--space-4); padding-bottom: var(--space-5); }
+.timeline__item:last-child { padding-bottom: 0; }
+.timeline__time { font-size: var(--fs-caption); color: var(--ink-500); font-variant-numeric: tabular-nums; text-align: right; line-height: 1.5; padding-top: 1px; }
+.timeline__body { position: relative; padding-left: var(--space-5); }
+.timeline__body::before { content: ""; position: absolute; left: 4px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--paper); border: 2px solid var(--ink-500); }
+.timeline__body::after { content: ""; position: absolute; left: 8px; top: 20px; bottom: calc(-1 * var(--space-5) + 4px); width: 2px; background: var(--paper-line); }
+.timeline__item:last-child .timeline__body::after { display: none; }
+.timeline__item:first-child .timeline__body::before { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.timeline__title { font-weight: 600; }
+.timeline__place { font-size: var(--fs-small); color: var(--ink-500); }
+
+/* ---------- liên hệ và footer ---------- */
+.contact { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-8); align-items: end; }
+.contact__list { margin: 0; display: grid; gap: var(--space-4); }
+.contact__list dt { font-size: var(--fs-caption); color: var(--ink-500); }
+.contact__list dd { margin: 0; font-weight: 600; }
+.placeholder { color: var(--warning); font-weight: 500; }
+
+.site-footer { border-top: 1px solid var(--paper-line); padding: var(--space-6) 0; font-size: var(--fs-small); color: var(--ink-500); }
+.site-footer__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); }
+.site-footer a { color: var(--ink-900); }
+
+/* ---------- trang /tracking ---------- */
+.track-band { background: var(--ink-900); color: var(--on-dark); padding-bottom: var(--space-6); }
+.track-search { display: flex; gap: var(--space-3); max-width: 560px; }
+.track-search .input { height: 48px; font-family: var(--font-mono); font-size: 1.0625rem; text-transform: uppercase; background: var(--paper); border-color: transparent; }
+.track-search .input::placeholder { font-family: var(--font-body); text-transform: none; font-size: 0.9375rem; }
+.track-band h1 { color: #fff; margin: var(--space-5) 0 var(--space-4); }
+.track-main { padding: var(--space-7) 0 var(--space-9); }
+.track-main .ticket { max-width: 760px; border: 1px solid var(--paper-line); background: #fff; }
+.track-note { max-width: 760px; margin-top: var(--space-4); font-size: var(--fs-small); color: var(--ink-500); }
+
+/* ---------- responsive ---------- */
+@media (max-width: 991.98px) {
+  .hero__grid, .biz, .receiver__grid, .contact { grid-template-columns: 1fr; gap: var(--space-7); }
+  .biz__intro { position: static; }
+  .route { grid-template-columns: 1fr; gap: var(--space-5); }
+  .route::before { left: 11px; right: auto; top: 0; bottom: 0; border-top: 0; border-left: 2px dashed var(--ink-900); }
+  .route__stop { display: grid; grid-template-columns: 24px 1fr; column-gap: var(--space-4); }
+  .route__name { margin-top: 0; }
+  .route__desc { grid-column: 2; }
+  .waybill { transform: none; }
+}
+@media (max-width: 767.98px) {
+  .container { padding: 0 var(--space-4); }
+  .site-nav { display: none; }
+  .site-header__login { margin-left: auto; }
+  .section { padding: var(--space-8) 0; }
+  .hero__grid { padding-top: var(--space-5); padding-bottom: var(--space-8); }
+  .biz__row { grid-template-columns: 1fr; gap: var(--space-2); }
+  .waybill { padding: var(--space-5) var(--space-4) var(--space-4); }
+  .ticket__head, .ticket__route, .ticket__meta, .ticket__body { padding-left: var(--space-4); padding-right: var(--space-4); }
+  .timeline__item { grid-template-columns: 1fr; gap: 0; }
+  .timeline__time { text-align: left; padding-left: var(--space-5); order: 2; }
+  .track-search { flex-direction: column; }
+}

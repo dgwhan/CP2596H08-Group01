@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+  Header trang làm việc. Đọc các model attribute sau (đặt chung bằng @ControllerAdvice), thiếu thì hiện giá trị mặc định:
+    currentUser.fullName, currentUser.initials, currentUser.roleLabel
+    currentHubName            bưu cục đang làm việc (Dispatcher, nhân viên bưu cục)
+    unreadNotificationCount   số thông báo chưa đọc
+-->
+<header th:fragment="header(title)" class="app-header">
+  <button type="button" class="btn btn--icon app-header__menu" data-nav-toggle
+          aria-controls="sidebar" aria-expanded="false" aria-label="Mở menu">
+    <svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>
+  </button>
+
+  <div class="app-header__context">
+    <span class="app-header__title" th:text="${title}">Tổng quan</span>
+    <span class="app-header__sub" th:if="${currentHubName != null}" th:text="${currentHubName}">Bưu cục trung tâm</span>
+  </div>
+
+  <form class="app-header__search" role="search" th:action="@{/orders/search}" method="get">
+    <label class="visually-hidden" for="header-search">Tìm theo mã vận đơn</label>
+    <svg class="icon icon--sm" aria-hidden="true"><use href="#i-search"/></svg>
+    <input class="input code" id="header-search" name="code" type="search" placeholder="Tìm mã vận đơn"
+           autocomplete="off" spellcheck="false">
+  </form>
+
+  <div class="app-header__actions">
+    <a class="btn btn--icon notify" th:href="@{/notifications}"
+       th:aria-label="${unreadNotificationCount != null and unreadNotificationCount > 0} ? |Thông báo, ${unreadNotificationCount} chưa đọc| : 'Thông báo'">
+      <svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg>
+      <span class="notify__dot" th:if="${unreadNotificationCount != null and unreadNotificationCount > 0}"></span>
+    </a>
+
+    <details class="dropdown">
+      <summary class="user-chip" aria-label="Tài khoản">
+        <span class="user-chip__avatar" aria-hidden="true"
+              th:text="${currentUser != null ? currentUser.initials : 'K'}">K</span>
+        <span class="user-chip__text">
+          <span class="user-chip__name" th:text="${currentUser != null ? currentUser.fullName : 'Người dùng'}">Người dùng</span>
+          <span class="user-chip__role" th:text="${currentUser != null ? currentUser.roleLabel : ''}">Vai trò</span>
+        </span>
+        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+      </summary>
+      <div class="dropdown__menu">
+        <a class="dropdown__item" th:href="@{/account}"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-user"/></svg>Thông tin tài khoản</a>
+        <a class="dropdown__item" th:href="@{/account/password}"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-key"/></svg>Đổi mật khẩu</a>
+        <hr class="dropdown__divider">
+        <form th:action="@{/logout}" method="post">
+          <button class="dropdown__item" type="submit"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-logout"/></svg>Đăng xuất</button>
+        </form>
+      </div>
+    </details>
+  </div>
+</header>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<!--
+  Sidebar trang làm việc. Mỗi nhóm menu chỉ hiện cho vai trò tương ứng qua sec:authorize
+  (cần thymeleaf-extras-springsecurity6; khi chưa có Spring Security thì mọi nhóm đều hiện).
+  Khóa menu (tham số thứ nhất của item) là giá trị active truyền vào layout/base :: page.
+  Đường dẫn là dự kiến; khi làm controller thật, sửa href ở đây cho khớp.
+-->
+<aside th:fragment="sidebar" class="sidebar" id="sidebar" aria-label="Menu chính">
+  <a class="sidebar__brand" th:href="@{/}">
+    <svg class="brand__mark" width="28" height="28" aria-hidden="true"><use href="#kargo-mark"/></svg>
+    <span class="brand__word">KARGO</span>
+  </a>
+
+  <nav class="sidebar__nav">
+    <div class="sidebar__group" sec:authorize="hasRole('SENDER')">
+      <div class="sidebar__group-title" id="nav-sender">Khách hàng</div>
+      <ul class="sidebar__list" aria-labelledby="nav-sender">
+        <li th:replace="~{layout/sidebar :: item('snd-dashboard', '/sender', 'i-grid', 'Tổng quan')}"></li>
+        <li th:replace="~{layout/sidebar :: item('snd-orders', '/orders', 'i-box', 'Đơn hàng')}"></li>
+        <li th:replace="~{layout/sidebar :: item('snd-order-new', '/orders/new', 'i-plus', 'Tạo đơn')}"></li>
+        <li th:replace="~{layout/sidebar :: item('snd-change', '/change-requests', 'i-swap', 'Yêu cầu đổi, hủy')}"></li>
+        <li th:replace="~{layout/sidebar :: item('snd-complaints', '/complaints', 'i-flag', 'Khiếu nại')}"></li>
+        <li th:replace="~{layout/sidebar :: item('snd-profile', '/profile', 'i-id', 'Hồ sơ và địa chỉ')}"></li>
+      </ul>
+    </div>
+
+    <div class="sidebar__group" sec:authorize="hasRole('DISPATCHER')">
+      <div class="sidebar__group-title" id="nav-dispatch">Điều phối</div>
+      <ul class="sidebar__list" aria-labelledby="nav-dispatch">
+        <li th:replace="~{layout/sidebar :: item('dsp-dashboard', '/dispatch', 'i-grid', 'Tổng quan')}"></li>
+        <li th:replace="~{layout/sidebar :: item('dsp-orders', '/dispatch/orders', 'i-inbox', 'Đơn chờ xác nhận')}"></li>
+        <li th:replace="~{layout/sidebar :: item('dsp-trips', '/trips', 'i-route', 'Chuyến')}"></li>
+        <li th:replace="~{layout/sidebar :: item('dsp-change', '/dispatch/change-requests', 'i-swap', 'Duyệt đổi, hủy đơn')}"></li>
+        <li th:replace="~{layout/sidebar :: item('dsp-incidents', '/incidents', 'i-alert', 'Sự cố')}"></li>
+        <li th:replace="~{layout/sidebar :: item('exe-scan', '/scan', 'i-scan', 'Quét nhập, xuất bưu cục')}"></li>
+      </ul>
+    </div>
+    <div class="sidebar__group" sec:authorize="hasRole('DISPATCHER')">
+      <div class="sidebar__group-title" id="nav-resource">Nguồn lực</div>
+      <ul class="sidebar__list" aria-labelledby="nav-resource">
+        <li th:replace="~{layout/sidebar :: item('dsp-staff', '/staff', 'i-users', 'Tài xế và shipper')}"></li>
+        <li th:replace="~{layout/sidebar :: item('dsp-vehicles', '/vehicles', 'i-truck', 'Phương tiện')}"></li>
+        <li th:replace="~{layout/sidebar :: item('dsp-schedules', '/schedules', 'i-calendar', 'Lịch làm việc')}"></li>
+      </ul>
+    </div>
+
+    <div class="sidebar__group" sec:authorize="hasAnyRole('DRIVER', 'SHIPPER')">
+      <div class="sidebar__group-title" id="nav-field">Hiện trường</div>
+      <ul class="sidebar__list" aria-labelledby="nav-field">
+        <li th:replace="~{layout/sidebar :: item('exe-trips', '/my/trips', 'i-route', 'Chuyến của tôi')}"></li>
+        <li th:replace="~{layout/sidebar :: item('exe-cod', '/my/cod', 'i-wallet', 'COD cần nộp')}"></li>
+        <li th:replace="~{layout/sidebar :: item('exe-schedule', '/my/schedule', 'i-calendar', 'Lịch và nghỉ phép')}"></li>
+        <li th:replace="~{layout/sidebar :: item('exe-payslips', '/my/payslips', 'i-banknote', 'Phiếu lương')}"></li>
+      </ul>
+    </div>
+
+    <div class="sidebar__group" sec:authorize="hasRole('ACCOUNTANT')">
+      <div class="sidebar__group-title" id="nav-finance">Tài chính</div>
+      <ul class="sidebar__list" aria-labelledby="nav-finance">
+        <li th:replace="~{layout/sidebar :: item('acc-dashboard', '/finance', 'i-grid', 'Tổng quan')}"></li>
+        <li th:replace="~{layout/sidebar :: item('acc-pricing', '/price-tables', 'i-tag', 'Bảng giá và phụ phí')}"></li>
+        <li th:replace="~{layout/sidebar :: item('acc-cod', '/cod', 'i-wallet', 'COD và đối soát')}"></li>
+        <li th:replace="~{layout/sidebar :: item('acc-receivables', '/receivables', 'i-receipt', 'Công nợ phải thu')}"></li>
+        <li th:replace="~{layout/sidebar :: item('acc-payroll', '/payroll', 'i-banknote', 'Thù lao')}"></li>
+        <li th:replace="~{layout/sidebar :: item('acc-bank', '/bank-verifications', 'i-bank', 'Xác minh ngân hàng')}"></li>
+      </ul>
+    </div>
+
+    <div class="sidebar__group" sec:authorize="hasRole('ADMIN')">
+      <div class="sidebar__group-title" id="nav-admin">Quản trị</div>
+      <ul class="sidebar__list" aria-labelledby="nav-admin">
+        <li th:replace="~{layout/sidebar :: item('adm-dashboard', '/admin', 'i-grid', 'Tổng quan')}"></li>
+        <li th:replace="~{layout/sidebar :: item('adm-hubs', '/hubs', 'i-building', 'Bưu cục và vùng')}"></li>
+        <li th:replace="~{layout/sidebar :: item('adm-contracts', '/contracts', 'i-file', 'Hợp đồng')}"></li>
+        <li th:replace="~{layout/sidebar :: item('adm-complaints', '/admin/complaints', 'i-flag', 'Khiếu nại')}"></li>
+        <li th:replace="~{layout/sidebar :: item('adm-users', '/users', 'i-shield', 'Tài khoản và phân quyền')}"></li>
+      </ul>
+    </div>
+  </nav>
+</aside>
+
+<!-- Một mục menu. Biến active lấy từ layout/base :: page. -->
+<li th:fragment="item(key, href, icon, label)">
+  <a class="sidebar__link" th:href="@{${href}}"
+     th:classappend="${active == key} ? 'is-active'"
+     th:aria-current="${active == key} ? 'page'">
+    <svg class="icon" aria-hidden="true"><use th:href="${'#' + icon}"/></svg>
+    <span th:text="${label}">Mục menu</span>
+  </a>
+</li>
+</body>
+</html>

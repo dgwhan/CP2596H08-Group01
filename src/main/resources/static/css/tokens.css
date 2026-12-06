@@ -1,27 +1,77 @@
+/* KARGO design tokens. Mọi CSS khác chỉ dùng biến ở đây, không viết hex trực tiếp. */
 :root {
-  /* Kargo Isometric Clay/Paper Diorama Palette */
-  --paper-bg: #f4f2ed;
-  --paper-light: #fafaf8;
-  --paper-panel: rgba(255, 255, 255, 0.88); /* Opaque translucent white, NO backdrop-filter */
-  --paper-solid: #ffffff;
-  --paper-border: rgba(24, 34, 48, 0.11);
-  --paper-border-strong: rgba(24, 34, 48, 0.24);
+  /* thương hiệu */
+  --ink-900: #0b1626;   /* chữ chính, nền sidebar, nền hero công khai */
+  --ink-800: #13233a;   /* hover trên nền tối */
+  --ink-700: #1d3352;   /* mục đang chọn trên nền tối */
+  --ink-500: #51627a;   /* chữ phụ trên nền sáng */
+  --ink-300: #a9b4c3;   /* chữ phụ trên nền tối */
+  --ink-100: #e6ebf2;   /* chữ chính trên nền tối */
+  --paper: #f6f4ef;     /* giấy nhãn: nền trang công khai */
+  --paper-deep: #ece8df;
+  --paper-line: #d9d4c8;
+  --accent: #1f5bff;    /* cobalt: một hành động chính mỗi màn hình */
+  --accent-hover: #1747d6;
+  --accent-active: #123aae;
+  --accent-soft: #e3eaff;
+  --accent-on-dark: #8eaaff;
 
-  /* Neutral ink & single brand accent (Kargo Cobalt — distinct, never Emons red) */
-  --ink: #182230;
-  --ink-muted: #526071;
-  --accent: #1e5eff;
-  --accent-hover: #154de0;
-  --accent-active: #0f3ec2;
-  --accent-soft: rgba(30, 94, 255, 0.11);
+  /* màn hình làm việc */
+  --surface-page: #f3f5f8;
+  --surface-card: #ffffff;
+  --surface-subtle: #eef1f5;
+  --surface-hover: #f7f9fb;
+  --border: #dfe4ea;
+  --border-strong: #c3cbd6;
+  --text: var(--ink-900);
+  --text-muted: var(--ink-500);
+  --on-dark: var(--ink-100);
+  --on-dark-muted: var(--ink-300);
+  --on-dark-faint: #7c8aa0;  /* nhãn nhóm, chú thích trên nền tối */
+  --placeholder: #8692a3;
 
-  /* Typography */
-  --font-display: "Newsreader", Georgia, serif;
-  --font-body: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+  /* ngữ nghĩa: chữ màu đậm đạt 4.5:1 trên nền trắng, nền nhạt dùng cho badge và alert */
+  --success: #1e7a52;  --success-soft: #dcf1e6;
+  --warning: #9a5404;  --warning-soft: #fbeccf;
+  --danger: #b42318;   --danger-soft: #fbe3e0; --danger-hover: #941c13;
+  --info: var(--accent); --info-soft: var(--accent-soft);
+  --neutral: #3d4a5c;  --neutral-soft: #e8ecf1;
 
-  /* Geometry */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --header-h: 60px;
+  /* chữ */
+  --font-display: "Archivo", "Be Vietnam Pro", system-ui, sans-serif;
+  --font-body: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+  --fs-display: clamp(2.5rem, 6vw, 4.75rem);
+  --fs-h1: 1.75rem;
+  --fs-h2: 1.25rem;
+  --fs-h3: 1.0625rem;
+  --fs-body: 0.9375rem;
+  --fs-small: 0.8125rem;
+  --fs-caption: 0.75rem;
+
+  /* khoảng cách: bậc 4px */
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
+  --space-5: 24px; --space-6: 32px; --space-7: 48px; --space-8: 64px; --space-9: 96px;
+
+  /* hình khối */
+  --radius-control: 4px;
+  --radius-card: 6px;
+  --radius-pill: 999px;
+  --shadow-pop: 0 10px 30px rgba(11, 22, 38, 0.16);
+  --focus-ring: 0 0 0 2px var(--surface-card), 0 0 0 4px var(--accent);
+  --focus-ring-dark: 0 0 0 2px var(--ink-900), 0 0 0 4px var(--accent-on-dark);
+
+  /* chuyển động */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 150ms;
+  --dur-base: 220ms;
+
+  /* bố cục */
+  --sidebar-w: 256px;
+  --header-h: 60px;
+  --content-max: 1280px;
+  --z-header: 30;
+  --z-sidebar: 40;
+  --z-overlay: 35;
+  --z-modal: 60;
 }
