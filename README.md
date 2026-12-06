@@ -43,6 +43,26 @@ Chạy test:
 
 Có thể chạy trực tiếp trong IDE bằng hàm `main` của `LogisticsApplication`.
 
+App cần PostgreSQL đang chạy (mặc định `localhost:5432`, database `logistics`, user/mật khẩu `postgres`). Đổi user/mật khẩu bằng biến môi trường `DB_USERNAME`, `DB_PASSWORD`.
+
+### Chạy bằng Docker
+
+Cần bật Docker Desktop trước.
+
+Khi dev, chỉ chạy PostgreSQL và Redis bằng Docker, còn app chạy bằng `mvnw` như trên:
+
+```bash
+docker compose up -d db redis
+```
+
+Chạy toàn bộ (app + PostgreSQL + Redis):
+
+```bash
+docker compose up -d --build
+```
+
+Xem log app: `docker compose logs -f app`. Dừng: `docker compose down` (thêm `-v` để xóa luôn dữ liệu database).
+
 ## Vai trò và người phụ trách
 
 | Vai trò | Mã vai trò | | Việc chính | Quy trình |
