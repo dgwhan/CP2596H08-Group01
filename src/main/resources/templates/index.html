@@ -8,15 +8,12 @@
 <main id="main">
 
   <section class="hero" aria-labelledby="hero-title">
-    <svg class="hero__routes" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-      <g fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="2 10" stroke-linecap="round">
-        <path d="M-40 380 C 220 340 360 220 620 250 S 1010 390 1190 270 S 1400 130 1500 150"/>
-        <path d="M-40 260 C 180 290 430 420 760 380 S 1210 230 1500 300"/>
-      </g>
-      <g fill="currentColor">
-        <circle cx="620" cy="250" r="5"/><circle cx="1190" cy="270" r="5"/><circle cx="760" cy="380" r="5"/><circle cx="300" cy="300" r="5"/>
-      </g>
-    </svg>
+    <!-- video nền trang trí (trên cao nhìn xuống tuyến đường và kho), chữ nằm trên lớp phủ sáng; journey.js dừng video khi người dùng bật giảm chuyển động -->
+    <div class="hero__media" aria-hidden="true">
+      <video class="hero__video" autoplay muted loop playsinline preload="auto" th:poster="@{/video/hero.jpg}">
+        <source th:src="@{/video/hero.mp4}" type="video/mp4">
+      </video>
+    </div>
 
     <div class="container hero__grid">
       <div>
@@ -49,8 +46,11 @@
     </div>
   </section>
 
-  <section class="section section--white" id="journey" aria-labelledby="route-title">
-    <div class="container">
+  <!-- journey.js thêm lớp journey--live: cuộn để đổi video theo chặng; không có JS thì giữ bản tĩnh này -->
+  <section class="section section--white journey" id="journey" aria-labelledby="route-title">
+    <div class="journey__track"><div class="journey__stage">
+    <div class="container journey__grid">
+    <div class="journey__copy">
       <h2 class="section__title" id="route-title">Every order travels through five legs.</h2>
       <p class="section__lead">Each leg has one person accountable and leaves one scan behind. Wherever an order stalls, the dispatch team sees it right away.</p>
       <ol class="route">
@@ -81,6 +81,20 @@
         </li>
       </ol>
     </div>
+    <!-- video minh họa từng chặng, thẻ chặng đã mô tả nội dung nên ẩn khỏi trình đọc màn hình.
+         5 ảnh AVIF ở img/journey tạm không dùng, vẫn giữ file. -->
+    <figure class="journey__media" aria-hidden="true">
+      <div class="journey__frame">
+        <video muted loop playsinline preload="auto" th:poster="@{/video/journey/01-create.jpg}"><source th:src="@{/video/journey/01-create.mp4}" type="video/mp4"></video>
+        <video muted loop playsinline preload="none" th:poster="@{/video/journey/02-pickup.jpg}"><source th:src="@{/video/journey/02-pickup.mp4}" type="video/mp4"></video>
+        <video muted loop playsinline preload="none" th:poster="@{/video/journey/03-hub.jpg}"><source th:src="@{/video/journey/03-hub.mp4}" type="video/mp4"></video>
+        <video muted loop playsinline preload="none" th:poster="@{/video/journey/04-delivery.jpg}"><source th:src="@{/video/journey/04-delivery.mp4}" type="video/mp4"></video>
+        <video muted loop playsinline preload="none" th:poster="@{/video/journey/05-settlement.jpg}"><source th:src="@{/video/journey/05-settlement.mp4}" type="video/mp4"></video>
+      </div>
+      <div class="journey__progress"><span></span></div>
+    </figure>
+    </div>
+    </div></div>
   </section>
 
   <section class="section section--flush-top" id="business" aria-labelledby="biz-title">
@@ -188,6 +202,7 @@
   </section>
 
 </main>
+<script th:src="@{/js/journey.js}" defer></script>
 </div>
 </body>
 </html>

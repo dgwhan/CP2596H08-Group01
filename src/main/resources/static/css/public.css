@@ -34,7 +34,17 @@
 
 /* ---------- hero ---------- */
 .hero { position: relative; overflow: hidden; background: var(--mist); }
-.hero__routes { position: absolute; inset: auto 0 0 0; width: 100%; height: 72%; color: var(--border-strong); opacity: 0.7; pointer-events: none; }
+.hero { min-height: min(92vh, 860px); display: flex; align-items: center; }
+.hero > .container { width: 100%; }
+.hero__media { position: absolute; inset: 0; pointer-events: none; }
+.hero__video { width: 100%; height: 100%; object-fit: cover; object-position: 60% 50%; }
+/* lớp phủ sáng: đặc bên trái để chữ đậm đủ tương phản, mỏng dần sang phải để lộ video; mép dưới mờ vào mục kế */
+.hero__media::after {
+  content: ""; position: absolute; inset: 0;
+  background:
+    linear-gradient(90deg, var(--mist) 0%, color-mix(in srgb, var(--mist) 92%, transparent) 34%, color-mix(in srgb, var(--mist) 40%, transparent) 62%, transparent 82%),
+    linear-gradient(0deg, var(--surface-card) 0%, transparent 22%);
+}
 .hero__grid {
   position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   gap: var(--space-8); align-items: start; padding-top: var(--space-9); padding-bottom: var(--space-9);
@@ -210,6 +220,8 @@
   .hero__grid, .biz, .receiver__grid, .contact, .error-page__grid { grid-template-columns: 1fr; gap: var(--space-7); }
   .hero__grid { padding-top: var(--space-8); padding-bottom: var(--space-8); }
   .tag-hang { justify-self: start; --string: 56px; }
+  .hero { min-height: 0; }
+  .hero__media::after { background: color-mix(in srgb, var(--mist) 84%, transparent); } /* xếp dọc: chữ phủ cả bề ngang, video chỉ còn là nền mờ */
   .biz__intro { position: static; }
   .route { grid-template-columns: 1fr; gap: var(--space-6); }
   .route::before { left: 7px; right: auto; top: 0; bottom: 0; width: 1px; height: auto; }
@@ -233,4 +245,61 @@
   .track-search { flex-direction: column; }
   .contact__list > div { flex-direction: column; gap: 0; }
   .contact__list dd { text-align: left; }
+}
+
+/* ---------- hành trình theo video (journey.js thêm .journey--live) ----------
+   Mục cao 450vh, khung sticky 100vh: chữ và 5 thẻ chặng bên trái, khung video bên phải.
+   Mỗi 1/5 quãng cuộn đổi một video (mờ dần, chỉ video đang hiện được phát), video đang hiện thu nhẹ từ 1.08 về 1 theo cuộn.
+   Không có JS: giữ bản tĩnh, khung video ẩn. */
+.journey__media { display: none; }
+.journey--live { padding: 0; }
+.journey--live .journey__track { height: 450vh; }
+.journey--live .journey__stage { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; align-items: center; overflow: hidden; }
+.journey--live .journey__grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-8); align-items: center; }
+.journey--live .section__lead { font-size: 1rem; }
+.journey--live .journey__media { display: block; position: relative; margin: 0; }
+.journey__frame {
+  position: relative; aspect-ratio: 16 / 9; max-height: 76vh; overflow: hidden; background: var(--mist-deep);
+  border-radius: var(--radius-card); box-shadow: var(--shadow-pop);
+  clip-path: polygon(0 0, calc(100% - var(--chamfer) * 1.6) 0, 100% calc(var(--chamfer) * 1.6), 100% 100%, 0 100%); /* góc vát như thẻ hành lý */
+}
+.journey__frame video {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  opacity: 0; transform: scale(1.08); transition: opacity 700ms var(--ease-out); will-change: opacity, transform;
+}
+.journey__frame video.is-active { opacity: 1; }
+.journey__progress { height: 2px; margin-top: var(--space-4); background: var(--hairline); border-radius: var(--radius-pill); overflow: hidden; }
+.journey__progress span { display: block; height: 100%; background: var(--brass); transform: scaleX(0); transform-origin: left; }
+
+.journey--live .route { margin-top: var(--space-6); grid-template-columns: 1fr; gap: var(--space-2); }
+.journey--live .route::before { display: none; }
+.journey--live .route__stop {
+  display: grid; grid-template-columns: 15px 1fr; grid-template-rows: auto 0fr; column-gap: var(--space-4);
+  padding: var(--space-3) var(--space-4); border-radius: var(--radius-card); border: 1px solid transparent;
+  transition: grid-template-rows var(--dur-base) var(--ease-out), background-color var(--dur-base), box-shadow var(--dur-base), border-color var(--dur-base);
+}
+.journey--live .route__dot { align-self: center; transition: background-color var(--dur-base), border-color var(--dur-base); }
+.journey--live .route__name { margin: 0; font-size: 1.1875rem; color: var(--ink-500); transition: color var(--dur-base); display: flex; align-items: baseline; gap: var(--space-2); }
+.journey--live .route__name::before { display: inline; margin: 0; }
+.journey--live .route__desc { grid-column: 2; margin: 0; overflow: hidden; min-height: 0; opacity: 0; transition: opacity var(--dur-base); }
+.journey--live .route__stop:last-child .route__dot { background: #fff; border-color: var(--ink-900); box-shadow: none; } /* bỏ chấm đồng cố định của bản tĩnh */
+.journey--live .route__stop.is-done .route__dot { background: var(--brass); border-color: var(--brass); }
+.journey--live .route__stop.is-done .route__name { color: var(--ink-700); }
+.journey--live .route__stop.is-active { grid-template-rows: auto 1fr; background: var(--mist); border-color: var(--hairline); }
+.journey--live .route__stop.is-active .route__name { color: var(--ink-900); }
+.journey--live .route__stop.is-active .route__dot { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 5px var(--accent-soft); }
+.journey--live .route__stop.is-active .route__desc { padding-top: var(--space-2); opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) { .journey__frame video { transform: none; transition: none; } }
+@media (max-height: 720px) { .journey--live .section__lead { display: none; } }
+@media (max-width: 991.98px) {
+  /* màn nhỏ: tiêu đề, ảnh, rồi thẻ chặng hiện tại xếp dọc */
+  .journey--live .journey__grid { grid-template-columns: 1fr; gap: var(--space-5); }
+  .journey--live .journey__copy { display: contents; }
+  .journey--live .section__lead { display: none; }
+  .journey--live .journey__media { order: 1; }
+  .journey--live .route { order: 2; margin-top: 0; }
+  .journey__frame { aspect-ratio: 16 / 10; max-height: 42vh; }
+  /* không dùng display:none để counter số chặng vẫn đếm */
+  .journey--live .route__stop:not(.is-active) { position: absolute; visibility: hidden; }
 }
