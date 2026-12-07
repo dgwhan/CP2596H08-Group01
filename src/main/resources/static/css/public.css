@@ -303,3 +303,40 @@
   /* không dùng display:none để counter số chặng vẫn đếm */
   .journey--live .route__stop:not(.is-active) { position: absolute; visibility: hidden; }
 }
+
+/* ---------- màn chờ logo (chỉ landing, script trong index.html bật/tắt .is-loading trên <html>) ----------
+   Ô xanh hiện ra, nét chữ K tự vẽ như một tuyến đường, chữ KARGO giãn ra, vạch đồng chạy lặp đến khi tắt. */
+.loader {
+  position: fixed; inset: 0; z-index: calc(var(--z-modal) + 10); display: grid; place-items: center;
+  background: var(--mist); opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity 500ms var(--ease-out), visibility 0s 500ms;
+}
+.is-loading .loader { opacity: 1; visibility: visible; pointer-events: auto; transition: none; }
+.is-loading body { overflow: hidden; }
+.loader__inner { display: grid; justify-items: center; gap: var(--space-4); transition: transform 500ms var(--ease-out); }
+html:not(.is-loading) .loader__inner { transform: scale(1.06); }
+.is-loading .tag-hang { animation-play-state: paused; } /* để thẻ đung đưa sau khi màn chờ tắt, không chạy ngầm phía sau */
+.loader__mark { width: 64px; height: 64px; overflow: visible; }
+.loader__box { fill: var(--accent); transform-origin: center; animation: loader-box 420ms var(--ease-out) both; }
+.loader__k {
+  fill: none; stroke: var(--surface-card); stroke-width: 3; stroke-linecap: square;
+  stroke-dasharray: 1; stroke-dashoffset: 1; animation: loader-draw 700ms var(--ease-out) 220ms forwards;
+}
+.loader__word {
+  font-weight: 700; font-size: 0.9375rem; letter-spacing: 0.22em; color: var(--ink-900);
+  animation: loader-word 600ms var(--ease-out) 520ms both;
+}
+.loader__bar { position: relative; width: 120px; height: 2px; overflow: hidden; border-radius: var(--radius-pill); background: var(--hairline); }
+.loader__bar span {
+  position: absolute; inset: 0; background: var(--brass); transform: translateX(-100%);
+  animation: loader-bar 1.1s var(--ease-out) 700ms infinite;
+}
+@keyframes loader-box { from { opacity: 0; transform: scale(0.6); } }
+@keyframes loader-draw { to { stroke-dashoffset: 0; } }
+@keyframes loader-word { from { opacity: 0; letter-spacing: 0.6em; } }
+@keyframes loader-bar { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .loader__box, .loader__word, .loader__bar span { animation: none; }
+  .loader__k { animation: none; stroke-dashoffset: 0; }
+  .loader__inner { transition: none; }
+}
