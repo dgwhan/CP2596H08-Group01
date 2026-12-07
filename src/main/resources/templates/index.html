@@ -7,7 +7,7 @@
 <header th:replace="~{layout/public :: siteHeader}"></header>
 <main id="main">
 
-  <section class="hero on-dark" aria-labelledby="hero-title">
+  <section class="hero" aria-labelledby="hero-title">
     <svg class="hero__routes" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <g fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="2 10" stroke-linecap="round">
         <path d="M-40 380 C 220 340 360 220 620 250 S 1010 390 1190 270 S 1400 130 1500 150"/>
@@ -20,7 +20,7 @@
 
     <div class="container hero__grid">
       <div>
-        <h1 class="hero__title" id="hero-title">Wherever your parcel goes, <em>you see it.</em></h1>
+        <h1 class="display hero__title" id="hero-title">Wherever your parcel goes, you see it.</h1>
         <p class="hero__lead">KARGO ships for businesses: we pick up from your warehouse, move parcels through our hub network, hand them to the recipient and settle cash-on-delivery on a fixed cycle. Every leg is scanned, so every order has a clear journey.</p>
         <ul class="hero__facts">
           <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-scan"/></svg>Scanned at every leg</li>
@@ -29,26 +29,27 @@
         </ul>
       </div>
 
-      <form class="waybill" th:action="@{/tracking}" method="get" role="search" aria-labelledby="waybill-title">
-        <div class="waybill__top">
-          <strong>KARGO</strong>
-          <span id="waybill-title">Track a shipment</span>
-        </div>
-        <div class="waybill__barcode" aria-hidden="true"><span class="waybill__scan"></span></div>
-        <label class="waybill__label" for="tracking-code">Waybill number</label>
-        <input class="waybill__input code" id="tracking-code" name="code" type="text" required
-               maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false"
-               placeholder="Printed right below the QR code on the label" aria-describedby="waybill-help">
-        <button class="btn btn--primary btn--lg btn--block" type="submit">Track</button>
-        <div class="waybill__fields" id="waybill-help">
-          <div><b>No account needed</b>Recipients track directly</div>
-          <div><b>Private details hidden</b>Phone number, full address</div>
-        </div>
-      </form>
+      <div class="tag-hang">
+        <form class="tag" th:action="@{/tracking}" method="get" role="search" aria-labelledby="waybill-title">
+          <div class="tag__top">
+            <strong>KARGO</strong>
+            <span id="waybill-title">Track a shipment</span>
+          </div>
+          <label class="tag__label" for="tracking-code">Waybill number</label>
+          <input class="tag__input" id="tracking-code" name="code" type="text" required
+                 maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false"
+                 placeholder="Printed below the QR code" aria-describedby="waybill-help">
+          <button class="btn btn--primary btn--lg btn--block" type="submit">Track parcel</button>
+          <div class="tag__fields" id="waybill-help">
+            <div><b>No account needed</b>Recipients track directly</div>
+            <div><b>Private details hidden</b>Phone number, full address</div>
+          </div>
+        </form>
+      </div>
     </div>
   </section>
 
-  <section class="section" id="journey" aria-labelledby="route-title">
+  <section class="section section--white" id="journey" aria-labelledby="route-title">
     <div class="container">
       <h2 class="section__title" id="route-title">Every order travels through five legs.</h2>
       <p class="section__lead">Each leg has one person accountable and leaves one scan behind. Wherever an order stalls, the dispatch team sees it right away.</p>
@@ -114,7 +115,7 @@
     </div>
   </section>
 
-  <section class="section receiver on-dark" id="receivers" aria-labelledby="receiver-title">
+  <section class="section section--white receiver" id="receivers" aria-labelledby="receiver-title">
     <div class="container receiver__grid">
       <article class="ticket" aria-label="Sample tracking result">
         <div class="ticket__head">

@@ -10,7 +10,7 @@
 <body>
 <div id="content">
   <header th:replace="~{layout/public :: siteHeader}"></header>
-  <main id="main" class="error-page on-dark">
+  <main id="main" class="error-page">
     <div class="container error-page__grid">
       <div th:switch="${status}">
         <th:block th:case="400">
@@ -41,17 +41,18 @@
         </div>
       </div>
 
-      <aside class="waybill error-slip" aria-label="Error details">
-        <div class="waybill__top"><strong>KARGO</strong><span>Return to sender</span></div>
-        <div class="waybill__barcode" aria-hidden="true"></div>
-        <div class="error-slip__code" th:text="${status}">500</div>
-        <div class="waybill__fields">
-          <div>Status<b th:text="${error}">Internal Server Error</b></div>
-          <div>Path<b class="code" th:text="${path}">/abc</b></div>
-        </div>
-        <span class="error-slip__stamp" aria-hidden="true"
-              th:text="${status == 403} ? 'Restricted' : (${status >= 500} ? 'On hold' : 'Returned')">On hold</span>
-      </aside>
+      <div class="tag-hang">
+        <aside class="tag error-slip" aria-label="Error details">
+          <div class="tag__top"><strong>KARGO</strong><span>Return to sender</span></div>
+          <div class="error-slip__code" th:text="${status}">500</div>
+          <div class="tag__fields">
+            <div>Status<b th:text="${error}">Internal Server Error</b></div>
+            <div>Path<b class="code" th:text="${path}">/abc</b></div>
+          </div>
+          <span class="error-slip__stamp" aria-hidden="true"
+                th:text="${status == 403} ? 'Restricted' : (${status >= 500} ? 'On hold' : 'Returned')">On hold</span>
+        </aside>
+      </div>
     </div>
   </main>
 </div>
