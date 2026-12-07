@@ -46,7 +46,7 @@
       </ul>
     </div>
 
-    <div class="sidebar__group" sec:authorize="hasAnyRole('DRIVER', 'SHIPPER')">
+    <div class="sidebar__group" sec:authorize="hasAnyRole('DRIVER', 'DELIVERYPERSON')">
       <div class="sidebar__group-title" id="nav-field">Hiện trường</div>
       <ul class="sidebar__list" aria-labelledby="nav-field">
         <li th:replace="~{layout/sidebar :: item('exe-trips', '/my/trips', 'i-route', 'Chuyến của tôi')}"></li>
