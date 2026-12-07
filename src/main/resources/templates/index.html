@@ -4,6 +4,35 @@
       th:replace="~{layout/public :: page('KARGO | Business shipping, track any parcel by waybill number', 'KARGO picks up from your warehouse, moves parcels through our hub network, delivers to the door and settles COD on schedule. Track a parcel by waybill number, no account needed.', ~{::#content})}">
 <body>
 <div id="content">
+<!-- Màn chờ logo: chỉ bật khi có JS, tắt khi video hero phát được (tối thiểu 0.7s cho khỏi chớp, tối đa 4s) -->
+<div class="loader" id="loader" aria-hidden="true">
+  <div class="loader__inner">
+    <svg class="loader__mark" viewBox="0 0 32 32">
+      <rect class="loader__box" x="1" y="1" width="30" height="30" rx="6"/>
+      <path class="loader__k" pathLength="1" d="M10.5 8v16M22 8l-7.5 8L22 24"/>
+    </svg>
+    <span class="loader__word">KARGO</span>
+    <span class="loader__bar"><span></span></span>
+  </div>
+</div>
+<script>
+  (() => {
+    const root = document.documentElement, start = performance.now();
+    root.classList.add('is-loading');
+    let done = false;
+    const hide = () => {
+      if (done) return; done = true;
+      setTimeout(() => root.classList.remove('is-loading'), Math.max(0, 700 - (performance.now() - start)));
+    };
+    setTimeout(hide, 4000);
+    addEventListener('DOMContentLoaded', () => {
+      const v = document.querySelector('.hero__video');
+      if (!v || v.readyState >= 3) return hide();
+      v.addEventListener('canplay', hide, { once: true });
+      v.addEventListener('error', hide, { once: true, capture: true }); // capture: lỗi tải nằm ở <source>, không nổi bọt lên <video>
+    });
+  })();
+</script>
 <header th:replace="~{layout/public :: siteHeader}"></header>
 <main id="main">
 
