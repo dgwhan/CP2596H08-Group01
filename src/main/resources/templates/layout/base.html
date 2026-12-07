@@ -6,7 +6,7 @@
     <body><section> ...nội dung... </section></body></html>
   Tham số active là khóa menu trong layout/sidebar.html, dùng để tô mục đang chọn.
 -->
-<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, active, content)">
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, active, content)">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -24,7 +24,7 @@
 <body>
 <th:block th:replace="~{fragments/icons :: sprite}"></th:block>
 <div class="app">
-  <a class="skip-link" href="#main">Bỏ qua đến nội dung chính</a>
+  <a class="skip-link" href="#main">Skip to main content</a>
   <aside th:replace="~{layout/sidebar :: sidebar}"></aside>
   <div class="sidebar-overlay" aria-hidden="true"></div>
   <div class="app-main">

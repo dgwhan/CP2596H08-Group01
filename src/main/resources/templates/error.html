@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<!--
+  General error page for HTTP status codes without dedicated pages (403, 405, 500, etc.).
+  Spring Boot resolves this template as templates/error.html. 404 uses error/404.html.
+  Model attributes provided by Spring Boot (BasicErrorController): status (number), error (error name), path.
+  Do not expose ${message} or ${trace}: they may reveal internal server details.
+-->
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout/public :: page('Error ' + ${status} + ' | KARGO','An error has occurred.', ~{::#content})}">
+<body>
+<div id="content">
+  <header th:replace="~{layout/public :: siteHeader}"></header>
+  <main id="main" class="error-page on-dark">
+    <div class="container error-page__grid">
+      <div th:switch="${status}">
+        <th:block th:case="400">
+          <h1 class="error-page__title">Bad Request</h1>
+          <p class="error-page__lead">The submitted data is missing or incorrectly formatted. Please go back, check the information you entered, and try again.</p>
+        </th:block>
+
+        <th:block th:case="403">
+          <h1 class="error-page__title">You Don't Have Permission to Access This Page</h1>
+          <p class="error-page__lead">Your account does not have the required role to access this page. If you need access, please contact the administrator.</p>
+        </th:block>
+
+        <th:block th:case="405">
+          <h1 class="error-page__title">Method Not Allowed</h1>
+          <p class="error-page__lead">This page does not support the type of request you submitted. Please navigate to this page using the menu instead of entering its URL directly.</p>
+        </th:block>
+
+        <th:block th:case="*">
+          <h1 class="error-page__title" th:text="${status >= 500} ? 'Something Went Wrong' : 'Unable to Process Your Request'">Something Went Wrong</h1>
+          <p class="error-page__lead" th:text="${status >= 500} ? 'A server-side error occurred. This is not your fault. Please try again in a few minutes. If the problem persists, contact the administrator and provide the error code shown on this page.' : 'Your request could not be completed. Please go back and try again.'">
+            A server-side error occurred.
+          </p>
+        </th:block>
+
+        <div class="btn-group">
+          <a class="btn btn--primary btn--lg" sec:authorize="isAuthenticated()" th:href="@{/home}">Back to Dashboard</a>
+          <a class="btn btn--primary btn--lg" sec:authorize="!isAuthenticated()" th:href="@{/}">Back to Home</a>
+        </div>
+      </div>
+
+      <aside class="waybill error-slip" aria-label="Error details">
+        <div class="waybill__top"><strong>KARGO</strong><span>Return to sender</span></div>
+        <div class="waybill__barcode" aria-hidden="true"></div>
+        <div class="error-slip__code" th:text="${status}">500</div>
+        <div class="waybill__fields">
+          <div>Status<b th:text="${error}">Internal Server Error</b></div>
+          <div>Path<b class="code" th:text="${path}">/abc</b></div>
+        </div>
+        <span class="error-slip__stamp" aria-hidden="true"
+              th:text="${status == 403} ? 'Restricted' : (${status >= 500} ? 'On hold' : 'Returned')">On hold</span>
+      </aside>
+    </div>
+  </main>
+</div>
+</body>
+</html>
