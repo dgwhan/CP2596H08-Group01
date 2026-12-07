@@ -4,18 +4,18 @@
   Dùng: <html th:replace="~{layout/public :: page('Tiêu đề tab', 'Mô tả SEO', ~{::#content})}">
   Trang tự đặt <header th:replace="~{layout/public :: siteHeader}"> ở vị trí mình muốn (thường trong khối nền tối).
 -->
-<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, description, content)">
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, description, content)">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title th:text="${title}">KARGO</title>
   <meta name="description" th:content="${description}">
-  <meta name="theme-color" content="#0b1626">
+  <meta name="theme-color" content="#f3f5f8">
   <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}">
   <!-- shortcut: font tải từ Google Fonts; tự host woff2 trong static/vendor/fonts trước khi demo không có mạng -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400..600&amp;family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap">
   <link rel="stylesheet" th:href="@{/css/tokens.css}">
   <link rel="stylesheet" th:href="@{/css/base.css}">
   <link rel="stylesheet" th:href="@{/css/components.css}">
@@ -23,35 +23,35 @@
 </head>
 <body class="public">
 <th:block th:replace="~{fragments/icons :: sprite}"></th:block>
-<a class="skip-link" href="#main">Bỏ qua đến nội dung chính</a>
+<a class="skip-link" href="#main">Skip to main content</a>
 <th:block th:replace="${content}"></th:block>
 <th:block th:replace="~{layout/public :: siteFooter}"></th:block>
 </body>
 </html>
 
-<header th:fragment="siteHeader" class="site-header on-dark">
+<header th:fragment="siteHeader" class="site-header">
   <div class="container site-header__bar">
-    <a class="brand" th:href="@{/}" aria-label="KARGO, về trang chủ">
+    <a class="brand" th:href="@{/}" aria-label="KARGO, back to home">
       <svg class="brand__mark" aria-hidden="true"><use href="#kargo-mark"/></svg>
       <span class="brand__word">KARGO</span>
     </a>
-    <nav class="site-nav" aria-label="Điều hướng chính">
-      <a th:href="@{/#hanh-trinh}" href="#hanh-trinh">Hành trình đơn</a>
-      <a th:href="@{/#doanh-nghiep}" href="#doanh-nghiep">Doanh nghiệp</a>
-      <a th:href="@{/#nguoi-nhan}" href="#nguoi-nhan">Người nhận</a>
-      <a th:href="@{/#lien-he}" href="#lien-he">Liên hệ</a>
+    <nav class="site-nav" aria-label="Main navigation">
+      <a th:href="@{/#journey}" href="#journey">How it works</a>
+      <a th:href="@{/#business}" href="#business">Business</a>
+      <a th:href="@{/#receivers}" href="#receivers">Recipients</a>
+      <a th:href="@{/#contact}" href="#contact">Contact</a>
     </nav>
-    <a class="btn btn--secondary btn--sm site-header__login" th:href="@{/login}">Đăng nhập</a>
+    <a class="btn btn--secondary btn--sm site-header__login" th:href="@{/login}">Sign in</a>
   </div>
 </header>
 
 <footer th:fragment="siteFooter" class="site-footer">
   <div class="container site-footer__bar">
-    <a class="brand" th:href="@{/}" aria-label="KARGO, về trang chủ">
+    <a class="brand" th:href="@{/}" aria-label="KARGO, back to home">
       <svg class="brand__mark" aria-hidden="true"><use href="#kargo-mark"/></svg>
       <span class="brand__word">KARGO</span>
     </a>
-    <span>Vận chuyển cho doanh nghiệp. Tra cứu đơn không cần tài khoản.</span>
+    <span>Shipping for businesses. Track any parcel without an account.</span>
     <span>&copy; 2026 KARGO</span>
   </div>
 </footer>

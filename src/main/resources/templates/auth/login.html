@@ -1,25 +1,29 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout/public :: page('Đăng nhập | KARGO', 'Đăng nhập KARGO.', ~{::#content})}">
+<!-- Trang đăng nhập GET /login. POST /login do Spring Security xử lý (field username, password, _csrf). -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/public :: page('Sign in | KARGO', 'Sign in to KARGO.', ~{::#content})}">
 <body>
 <div id="content">
     <header th:replace="~{layout/public :: siteHeader}"></header>
-    <main id="main" class="track-band on-dark">
+    <main id="main" class="auth">
         <div class="container">
-            <form class="ticket" th:action="@{/login}" method="post" style="max-width:400px;margin:auto;padding:24px;display:grid;gap:16px">
-                <h1>Đăng nhập</h1>
-                <div class="alert alert--danger" th:if="${param.error}" role="alert">Sai tên đăng nhập hoặc mật khẩu.</div>
-                <div class="alert" th:if="${param.logout}" role="status">Bạn đã đăng xuất.</div>
-                <div class="field">
-                    <label class="field__label" for="username">Email</label>
-                    <input class="input" id="username" name="username" type="email" required autocomplete="username">
-                </div>
-                <div class="field">
-                    <label class="field__label" for="password">Mật khẩu</label>
-                    <input class="input" id="password" name="password" type="password" required autocomplete="current-password">
-                </div>
-                <button class="btn btn--primary btn--lg btn--block" type="submit">Đăng nhập</button>
-            </form>
+            <div class="tag-hang">
+                <form class="tag" th:action="@{/login}" method="post">
+                    <h1>Sign in</h1>
+                    <p class="auth__hint">For KARGO staff and business customers. Tracking a parcel needs no account.</p>
+                    <div class="alert alert--danger" th:if="${param.error}" role="alert">Incorrect email or password.</div>
+                    <div class="alert" th:if="${param.logout}" role="status">You have been signed out.</div>
+                    <div class="field">
+                        <label class="field__label" for="username">Email</label>
+                        <input class="input" id="username" name="username" type="email" required autocomplete="username">
+                    </div>
+                    <div class="field">
+                        <label class="field__label" for="password">Password</label>
+                        <input class="input" id="password" name="password" type="password" required autocomplete="current-password">
+                    </div>
+                    <button class="btn btn--primary btn--lg btn--block" type="submit">Sign in</button>
+                </form>
+            </div>
         </div>
     </main>
 </div>

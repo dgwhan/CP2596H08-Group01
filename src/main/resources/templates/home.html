@@ -1,10 +1,21 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>Title</title>
-</head>
+<!-- Trang chung sau đăng nhập (GET /home). Dùng khung làm việc layout/base. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout/base :: page('Overview', 'home', ~{::section})}">
 <body>
-<h1 th:text="${msg}">placeholder</h1>
+<section>
+  <div class="page-header">
+    <div>
+      <h1>Welcome back</h1>
+      <p class="page-header__meta">Signed in as <span sec:authentication="name">user@kargo.vn</span>. Choose a section from the menu to get started.</p>
+    </div>
+  </div>
+  <div class="card">
+    <div class="empty-state">
+      <svg class="icon" aria-hidden="true"><use href="#i-box"/></svg>
+      <p>Your dashboard will appear here once this module is built.</p>
+    </div>
+  </div>
+</section>
 </body>
 </html>

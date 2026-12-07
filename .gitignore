@@ -35,3 +35,6 @@ build/
 
 ### Docker ###
 .env
+
+### Video gốc (nặng, không commit) ###
+media-src/

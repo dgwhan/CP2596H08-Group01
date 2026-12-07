@@ -6,7 +6,7 @@
     <body><section> ...nội dung... </section></body></html>
   Tham số active là khóa menu trong layout/sidebar.html, dùng để tô mục đang chọn.
 -->
-<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, active, content)">
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, active, content)">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -15,7 +15,7 @@
   <!-- shortcut: font tải từ Google Fonts; tự host woff2 trong static/vendor/fonts trước khi demo không có mạng -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400..600&amp;family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap">
   <link rel="stylesheet" th:href="@{/css/tokens.css}">
   <link rel="stylesheet" th:href="@{/css/base.css}">
   <link rel="stylesheet" th:href="@{/css/components.css}">
@@ -24,7 +24,7 @@
 <body>
 <th:block th:replace="~{fragments/icons :: sprite}"></th:block>
 <div class="app">
-  <a class="skip-link" href="#main">Bỏ qua đến nội dung chính</a>
+  <a class="skip-link" href="#main">Skip to main content</a>
   <aside th:replace="~{layout/sidebar :: sidebar}"></aside>
   <div class="sidebar-overlay" aria-hidden="true"></div>
   <div class="app-main">

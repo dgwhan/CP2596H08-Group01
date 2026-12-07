@@ -7,7 +7,7 @@
     const setOpen = (open) => {
       app.classList.toggle('is-nav-open', open);
       toggle.setAttribute('aria-expanded', String(open));
-      toggle.setAttribute('aria-label', open ? 'Đóng menu' : 'Mở menu');
+      toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
       if (open) document.querySelector('#sidebar a')?.focus();
     };
     toggle.addEventListener('click', () => setOpen(!app.classList.contains('is-nav-open')));

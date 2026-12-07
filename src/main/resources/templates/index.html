@@ -1,155 +1,170 @@
 <!DOCTYPE html>
 <!-- Landing công khai tại "/". Spring Boot tự phục vụ templates/index.html làm trang chào, không cần controller. -->
-<html lang="vi" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout/public :: page('KARGO | Vận chuyển cho doanh nghiệp, tra cứu đơn theo mã vận đơn', 'KARGO lấy hàng tận kho, trung chuyển qua mạng lưới bưu cục, giao tận tay và đối soát COD theo kỳ. Tra cứu đơn bằng mã vận đơn, không cần tài khoản.', ~{::#content})}">
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/public :: page('KARGO | Business shipping, track any parcel by waybill number', 'KARGO picks up from your warehouse, moves parcels through our hub network, delivers to the door and settles COD on schedule. Track a parcel by waybill number, no account needed.', ~{::#content})}">
 <body>
 <div id="content">
 <header th:replace="~{layout/public :: siteHeader}"></header>
 <main id="main">
 
-  <section class="hero on-dark" aria-labelledby="hero-title">
-    <svg class="hero__routes" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-      <g fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="2 10" stroke-linecap="round">
-        <path d="M-40 380 C 220 340 360 220 620 250 S 1010 390 1190 270 S 1400 130 1500 150"/>
-        <path d="M-40 260 C 180 290 430 420 760 380 S 1210 230 1500 300"/>
-      </g>
-      <g fill="currentColor">
-        <circle cx="620" cy="250" r="5"/><circle cx="1190" cy="270" r="5"/><circle cx="760" cy="380" r="5"/><circle cx="300" cy="300" r="5"/>
-      </g>
-    </svg>
+  <section class="hero" aria-labelledby="hero-title">
+    <!-- video nền trang trí (trên cao nhìn xuống tuyến đường và kho), chữ nằm trên lớp phủ sáng; journey.js dừng video khi người dùng bật giảm chuyển động -->
+    <div class="hero__media" aria-hidden="true">
+      <video class="hero__video" autoplay muted loop playsinline preload="auto" th:poster="@{/video/hero.jpg}">
+        <source th:src="@{/video/hero.mp4}" type="video/mp4">
+      </video>
+    </div>
 
     <div class="container hero__grid">
       <div>
-        <h1 class="hero__title" id="hero-title">Kiện hàng đi tới đâu, bạn <em>thấy tới đó.</em></h1>
-        <p class="hero__lead">KARGO vận chuyển cho doanh nghiệp: lấy hàng tận kho, trung chuyển qua mạng lưới bưu cục, giao tận tay người nhận và đối soát tiền thu hộ theo kỳ. Mỗi chặng đều được quét mã, nên mỗi đơn đều có hành trình rõ ràng.</p>
+        <h1 class="display hero__title" id="hero-title">Wherever your parcel goes, you see it.</h1>
+        <p class="hero__lead">KARGO ships for businesses: we pick up from your warehouse, move parcels through our hub network, hand them to the recipient and settle cash-on-delivery on a fixed cycle. Every leg is scanned, so every order has a clear journey.</p>
         <ul class="hero__facts">
-          <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-scan"/></svg>Quét mã ở mọi chặng</li>
-          <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-camera"/></svg>Giao hàng có ảnh hoặc OTP</li>
-          <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-banknote"/></svg>COD đối soát theo kỳ</li>
+          <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-scan"/></svg>Scanned at every leg</li>
+          <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-camera"/></svg>Proof of delivery by photo or OTP</li>
+          <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-banknote"/></svg>COD settled every cycle</li>
         </ul>
       </div>
 
-      <form class="waybill" th:action="@{/tracking}" method="get" role="search" aria-labelledby="waybill-title">
-        <div class="waybill__top">
-          <strong>KARGO</strong>
-          <span id="waybill-title">Tra cứu vận đơn</span>
-        </div>
-        <div class="waybill__barcode" aria-hidden="true"><span class="waybill__scan"></span></div>
-        <label class="waybill__label" for="tracking-code">Mã vận đơn</label>
-        <input class="waybill__input code" id="tracking-code" name="code" type="text" required
-               maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false"
-               placeholder="Mã in ngay dưới mã QR trên nhãn" aria-describedby="waybill-help">
-        <button class="btn btn--primary btn--lg btn--block" type="submit">Tra cứu</button>
-        <div class="waybill__fields" id="waybill-help">
-          <div><b>Không cần tài khoản</b>Người nhận tra cứu trực tiếp</div>
-          <div><b>Thông tin được che</b>Số điện thoại, địa chỉ đầy đủ</div>
-        </div>
-      </form>
+      <div class="tag-hang">
+        <form class="tag" th:action="@{/tracking}" method="get" role="search" aria-labelledby="waybill-title">
+          <div class="tag__top">
+            <strong>KARGO</strong>
+            <span id="waybill-title">Track a shipment</span>
+          </div>
+          <label class="tag__label" for="tracking-code">Waybill number</label>
+          <input class="tag__input" id="tracking-code" name="code" type="text" required
+                 maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false"
+                 placeholder="Printed below the QR code" aria-describedby="waybill-help">
+          <button class="btn btn--primary btn--lg btn--block" type="submit">Track parcel</button>
+          <div class="tag__fields" id="waybill-help">
+            <div><b>No account needed</b>Recipients track directly</div>
+            <div><b>Private details hidden</b>Phone number, full address</div>
+          </div>
+        </form>
+      </div>
     </div>
   </section>
 
-  <section class="section" id="hanh-trinh" aria-labelledby="route-title">
-    <div class="container">
-      <h2 class="section__title" id="route-title">Một đơn hàng đi qua năm chặng.</h2>
-      <p class="section__lead">Mỗi chặng do một người cụ thể chịu trách nhiệm và để lại một lần quét mã. Đơn dừng lâu ở đâu, đội điều phối thấy ngay ở đó.</p>
+  <!-- journey.js thêm lớp journey--live: cuộn để đổi video theo chặng; không có JS thì giữ bản tĩnh này -->
+  <section class="section section--white journey" id="journey" aria-labelledby="route-title">
+    <div class="journey__track"><div class="journey__stage">
+    <div class="container journey__grid">
+    <div class="journey__copy">
+      <h2 class="section__title" id="route-title">Every order travels through five legs.</h2>
+      <p class="section__lead">Each leg has one person accountable and leaves one scan behind. Wherever an order stalls, the dispatch team sees it right away.</p>
       <ol class="route">
         <li class="route__stop">
           <div class="route__dot" aria-hidden="true"></div>
-          <h3 class="route__name">Tạo và xác nhận</h3>
-          <p class="route__desc">Doanh nghiệp tạo đơn trên cổng riêng hoặc nhập từ Excel. Điều phối viên kiểm tra rồi xác nhận đơn.</p>
+          <h3 class="route__name">Create and confirm</h3>
+          <p class="route__desc">Businesses create orders on their own portal or import them from Excel. A dispatcher reviews and confirms each order.</p>
         </li>
         <li class="route__stop">
           <div class="route__dot" aria-hidden="true"></div>
-          <h3 class="route__name">Lấy hàng</h3>
-          <p class="route__desc">Tài xế tới kho theo khung giờ đã hẹn, quét mã từng kiện khi nhận.</p>
+          <h3 class="route__name">Pickup</h3>
+          <p class="route__desc">A driver arrives at the warehouse in the agreed time slot and scans every parcel on collection.</p>
         </li>
         <li class="route__stop">
           <div class="route__dot" aria-hidden="true"></div>
-          <h3 class="route__name">Qua bưu cục</h3>
-          <p class="route__desc">Mỗi lần nhập và xuất bưu cục đều được quét. Quét sai tuyến thì hệ thống cảnh báo.</p>
+          <h3 class="route__name">Through the hubs</h3>
+          <p class="route__desc">Every hub arrival and departure is scanned. A scan on the wrong route triggers an alert.</p>
         </li>
         <li class="route__stop">
           <div class="route__dot" aria-hidden="true"></div>
-          <h3 class="route__name">Giao tận tay</h3>
-          <p class="route__desc">Giao thành công phải có ảnh kiện hoặc mã OTP. Không gặp người nhận thì giao lại, tối đa ba lần.</p>
+          <h3 class="route__name">Hand delivery</h3>
+          <p class="route__desc">A successful delivery needs a parcel photo or an OTP. If the recipient is out, we try again, up to three times.</p>
         </li>
         <li class="route__stop">
           <div class="route__dot" aria-hidden="true"></div>
-          <h3 class="route__name">Đối soát COD</h3>
-          <p class="route__desc">Tiền thu hộ được đối soát theo kỳ, kèm bảng kê từng đơn và mã giao dịch chuyển khoản.</p>
+          <h3 class="route__name">COD settlement</h3>
+          <p class="route__desc">Collected cash is settled every cycle, with a per-order statement and the bank transfer reference.</p>
         </li>
       </ol>
     </div>
+    <!-- video minh họa từng chặng, thẻ chặng đã mô tả nội dung nên ẩn khỏi trình đọc màn hình.
+         5 ảnh AVIF ở img/journey tạm không dùng, vẫn giữ file. -->
+    <figure class="journey__media" aria-hidden="true">
+      <div class="journey__frame">
+        <video muted loop playsinline preload="auto" th:poster="@{/video/journey/01-create.jpg}"><source th:src="@{/video/journey/01-create.mp4}" type="video/mp4"></video>
+        <video muted loop playsinline preload="none" th:poster="@{/video/journey/02-pickup.jpg}"><source th:src="@{/video/journey/02-pickup.mp4}" type="video/mp4"></video>
+        <video muted loop playsinline preload="none" th:poster="@{/video/journey/03-hub.jpg}"><source th:src="@{/video/journey/03-hub.mp4}" type="video/mp4"></video>
+        <video muted loop playsinline preload="none" th:poster="@{/video/journey/04-delivery.jpg}"><source th:src="@{/video/journey/04-delivery.mp4}" type="video/mp4"></video>
+        <video muted loop playsinline preload="none" th:poster="@{/video/journey/05-settlement.jpg}"><source th:src="@{/video/journey/05-settlement.mp4}" type="video/mp4"></video>
+      </div>
+      <div class="journey__progress"><span></span></div>
+    </figure>
+    </div>
+    </div></div>
   </section>
 
-  <section class="section section--flush-top" id="doanh-nghiep" aria-labelledby="biz-title">
+  <section class="section section--flush-top" id="business" aria-labelledby="biz-title">
     <div class="container biz">
       <div class="biz__intro">
-        <h2 class="section__title" id="biz-title">Dành cho doanh nghiệp gửi hàng đều đặn.</h2>
-        <p class="section__lead">Tài khoản được cấp khi hợp đồng có hiệu lực. Mọi điều khoản về giá, chiết khấu và chu kỳ đối soát đều ghi trong hợp đồng và xem lại được bất cứ lúc nào.</p>
-        <a class="btn btn--secondary" th:href="@{/#lien-he}" href="#lien-he">Liên hệ mở hợp đồng</a>
+        <h2 class="section__title" id="biz-title">Built for businesses that ship regularly.</h2>
+        <p class="section__lead">Your account is issued once the contract takes effect. Every term on pricing, discounts and settlement cycles is written into the contract and can be reviewed at any time.</p>
+        <a class="btn btn--secondary" th:href="@{/#contact}" href="#contact">Talk to us about a contract</a>
       </div>
       <dl class="biz__list">
         <div class="biz__row">
-          <dt>Tạo đơn hàng loạt</dt>
-          <dd>Nhập danh sách đơn từ Excel. Dòng nào sai, hệ thống báo đúng số dòng và lý do; các dòng đúng vẫn được tạo.</dd>
+          <dt>Bulk order creation</dt>
+          <dd>Import a list of orders from Excel. Any invalid row is reported with its exact row number and reason; valid rows are still created.</dd>
         </div>
         <div class="biz__row">
-          <dt>Phí tính theo vùng, hiện từng khoản</dt>
-          <dd>Giá theo vùng đi, vùng đến, dịch vụ và bậc cân, cộng phụ phí, trừ chiết khấu hợp đồng. Phí đã tính được giữ nguyên khi có bảng giá mới.</dd>
+          <dt>Zone-based fees, itemised</dt>
+          <dd>Prices by origin zone, destination zone, service and weight tier, plus surcharges, minus contract discounts. Calculated fees stay fixed when a new price table is published.</dd>
         </div>
         <div class="biz__row">
-          <dt>COD về đúng kỳ</dt>
-          <dd>Bảng kê đối soát chi tiết từng đơn. Bạn xác nhận hoặc phản hồi trước hạn chốt, rồi nhận chuyển khoản kèm mã giao dịch.</dd>
+          <dt>COD paid on time</dt>
+          <dd>A settlement statement itemised per order. Confirm or dispute it before the cut-off, then receive the transfer with its transaction reference.</dd>
         </div>
         <div class="biz__row">
-          <dt>Đổi hoặc hủy đơn có kiểm soát</dt>
-          <dd>Gửi yêu cầu ngay trên đơn. Điều phối viên duyệt dựa trên tình trạng chuyến xe, phí chênh lệch hiện rõ trước khi gửi.</dd>
+          <dt>Controlled changes and cancellations</dt>
+          <dd>Send a request right on the order. A dispatcher approves it based on the trip status, and any fee difference is shown before you submit.</dd>
         </div>
         <div class="biz__row">
-          <dt>Khiếu nại có mã theo dõi</dt>
-          <dd>Giao chậm, thất lạc, hư hỏng hay sai COD đều có mã khiếu nại, tiến độ xử lý và phương án bồi thường được duyệt.</dd>
+          <dt>Complaints with a tracking number</dt>
+          <dd>Late, lost, damaged or wrong COD: every case gets a complaint number, progress updates and an approved compensation plan.</dd>
         </div>
       </dl>
     </div>
   </section>
 
-  <section class="section receiver on-dark" id="nguoi-nhan" aria-labelledby="receiver-title">
+  <section class="section section--white receiver" id="receivers" aria-labelledby="receiver-title">
     <div class="container receiver__grid">
-      <article class="ticket" aria-label="Minh họa kết quả tra cứu">
+      <article class="ticket" aria-label="Sample tracking result">
         <div class="ticket__head">
           <div>
-            <div class="ticket__caption">Mã vận đơn</div>
+            <div class="ticket__caption">Waybill number</div>
             <div class="ticket__code">KG0000000000</div>
           </div>
-          <span class="ticket__tag">Minh họa</span>
+          <span class="ticket__tag">Sample</span>
         </div>
         <div class="ticket__route">
-          <div><span class="ticket__caption">Từ</span><b>Hà Nội</b></div>
+          <div><span class="ticket__caption">From</span><b>Hanoi</b></div>
           <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>
-          <div><span class="ticket__caption">Đến</span><b>TP. Hồ Chí Minh</b></div>
+          <div><span class="ticket__caption">To</span><b>Ho Chi Minh City</b></div>
         </div>
         <div class="ticket__body">
           <ol class="timeline">
             <li class="timeline__item">
-              <span class="timeline__time">Hôm nay<br>09:40</span>
+              <span class="timeline__time">Today<br>09:40</span>
               <div class="timeline__body">
-                <div class="timeline__title">Đang giao</div>
-                <div class="timeline__place">Shipper đang trên đường tới người nhận</div>
+                <div class="timeline__title">Out for delivery</div>
+                <div class="timeline__place">The courier is on the way to the recipient</div>
               </div>
             </li>
             <li class="timeline__item">
-              <span class="timeline__time">Hôm nay<br>06:15</span>
+              <span class="timeline__time">Today<br>06:15</span>
               <div class="timeline__body">
-                <div class="timeline__title">Tại bưu cục</div>
-                <div class="timeline__place">Bưu cục giao hàng phụ trách xã/phường nhận</div>
+                <div class="timeline__title">At hub</div>
+                <div class="timeline__place">Delivery hub serving the recipient's ward</div>
               </div>
             </li>
             <li class="timeline__item">
-              <span class="timeline__time">Hôm qua<br>14:02</span>
+              <span class="timeline__time">Yesterday<br>14:02</span>
               <div class="timeline__body">
-                <div class="timeline__title">Đã lấy hàng</div>
-                <div class="timeline__place">Tài xế đã quét mã kiện tại kho người gửi</div>
+                <div class="timeline__title">Picked up</div>
+                <div class="timeline__place">The driver scanned the parcel at the sender's warehouse</div>
               </div>
             </li>
           </ol>
@@ -157,36 +172,37 @@
       </article>
 
       <div>
-        <h2 class="section__title" id="receiver-title">Đang chờ một kiện hàng?</h2>
-        <p class="section__lead">Nhập mã vận đơn in trên nhãn để xem kiện đang ở chặng nào. Không cần tạo tài khoản.</p>
+        <h2 class="section__title" id="receiver-title">Waiting for a parcel?</h2>
+        <p class="section__lead">Enter the waybill number printed on the label to see which leg your parcel is on. No account needed.</p>
         <ul class="checklist">
-          <li><svg class="icon" aria-hidden="true"><use href="#i-route"/></svg><span><b>Từng chặng, có giờ cụ thể.</b> Lấy hàng, qua bưu cục, đang giao, đã giao.</span></li>
-          <li><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span><b>Thông tin cá nhân được che.</b> Số điện thoại chỉ hiện vài số cuối, địa chỉ chỉ hiện tỉnh và xã/phường.</span></li>
-          <li><svg class="icon" aria-hidden="true"><use href="#i-mail"/></svg><span><b>Báo qua email khi đơn đổi trạng thái</b>, nếu người gửi có ghi email của bạn.</span></li>
-          <li><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span><b>Không gặp bạn, shipper quay lại.</b> Mỗi đơn được giao tối đa ba lần trước khi hoàn về người gửi.</span></li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-route"/></svg><span><b>Every leg, with exact times.</b> Picked up, through the hubs, out for delivery, delivered.</span></li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span><b>Personal details stay hidden.</b> Only the last few digits of the phone number are shown, and the address only down to province and ward.</span></li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-mail"/></svg><span><b>Email updates when the status changes</b>, if the sender added your email.</span></li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span><b>Missed you? The courier comes back.</b> Each order gets up to three delivery attempts before it is returned to the sender.</span></li>
         </ul>
         <div class="btn-group receiver__actions">
-          <a class="btn btn--secondary" href="#tracking-code">Tra cứu ngay</a>
+          <a class="btn btn--secondary" href="#tracking-code">Track now</a>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="section" id="lien-he" aria-labelledby="contact-title">
+  <section class="section" id="contact" aria-labelledby="contact-title">
     <div class="container contact">
       <div>
-        <h2 class="section__title" id="contact-title">Gửi hàng với KARGO.</h2>
-        <p class="section__lead">Cho chúng tôi biết ngành hàng, khu vực gửi và số đơn dự kiến mỗi tháng. Bộ phận kinh doanh sẽ gửi bảng giá theo vùng và dự thảo hợp đồng.</p>
+        <h2 class="section__title" id="contact-title">Ship with KARGO.</h2>
+        <p class="section__lead">Tell us your product category, shipping regions and expected monthly volume. Our sales team will send you zone-based pricing and a draft contract.</p>
       </div>
       <dl class="contact__list">
-        <div><dt>Hotline kinh doanh</dt><dd class="placeholder">[Điền số hotline]</dd></div>
-        <div><dt>Email</dt><dd class="placeholder">[Điền email kinh doanh]</dd></div>
-        <div><dt>Văn phòng</dt><dd class="placeholder">[Điền địa chỉ văn phòng]</dd></div>
+        <div><dt>Sales hotline</dt><dd class="placeholder">[Hotline number]</dd></div>
+        <div><dt>Email</dt><dd class="placeholder">[Sales email]</dd></div>
+        <div><dt>Office</dt><dd class="placeholder">[Office address]</dd></div>
       </dl>
     </div>
   </section>
 
 </main>
+<script th:src="@{/js/journey.js}" defer></script>
 </div>
 </body>
 </html>

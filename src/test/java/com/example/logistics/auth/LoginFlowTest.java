@@ -60,7 +60,7 @@ class LoginFlowTest {
     @Test
     void correctPasswordStoresLoginInSession() throws Exception {
         MvcResult r = mvc.perform(formLogin("/login").user("admin@kargo.vn").password("Admin@123"))
-                .andExpect(redirectedUrl("/home"))
+                .andExpect(redirectedUrl("/admin"))
                 .andExpect(authenticated().withRoles("ADMIN"))
                 .andReturn();
 
