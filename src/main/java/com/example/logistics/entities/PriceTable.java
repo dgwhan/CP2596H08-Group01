@@ -1,0 +1,41 @@
+package com.example.logistics.entities;
+
+import com.example.logistics.entities.enums.PriceStatus;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import lombok.Getter;
+import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+import java.time.LocalDate;
+
+@Getter
+@Setter
+@Entity
+public class PriceTable extends BaseEntity {
+
+    @Id
+    private Long id;
+
+    @Column(nullable = false, length = 30)
+    private String code;
+
+    @Column(nullable = false, length = 150)
+    private String name;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
+    @Column(nullable = false, columnDefinition = "price_status")
+    private PriceStatus status = PriceStatus.DRAFT;
+
+    @Column(nullable = false)
+    private LocalDate effectiveFrom;
+
+    private LocalDate effectiveTo;
+
+    @Column(nullable = false)
+    private Integer volumetricDivisor;
+}
