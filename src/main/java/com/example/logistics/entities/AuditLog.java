@@ -1,5 +1,8 @@
 package com.example.logistics.entities;
 
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -18,6 +21,8 @@ import java.time.Instant;
 public class AuditLog {
 
     @Id
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "app_id")
+    @SequenceGenerator(name = "app_id", sequenceName = "app_id_seq", allocationSize = 1)
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)

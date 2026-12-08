@@ -67,6 +67,16 @@ class AppUserDetailsServiceTest {
     }
 
     @Test
+    void temporaryPasswordGivesNoRealRole() {
+        UserAccount u = account(UserStatus.ACTIVE);
+        u.setMustChangePassword(true);
+        when(users.findByEmailIgnoreCase("admin@kargo.vn")).thenReturn(Optional.of(u));
+
+        assertThat(service.loadUserByUsername("admin@kargo.vn").getAuthorities())
+                .extracting(GrantedAuthority::getAuthority).containsExactly("ROLE_PASSWORD_CHANGE");
+    }
+
+    @Test
     void unknownEmailThrows() {
         when(users.findByEmailIgnoreCase("x@y.z")).thenReturn(Optional.empty());
 

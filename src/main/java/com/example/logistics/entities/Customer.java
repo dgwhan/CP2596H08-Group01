@@ -2,11 +2,7 @@ package com.example.logistics.entities;
 
 import com.example.logistics.entities.enums.CustomerStatus;
 import com.example.logistics.entities.enums.CustomerType;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -18,6 +14,8 @@ import org.hibernate.type.SqlTypes;
 public class Customer extends BaseEntity {
 
     @Id
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "app_id")
+    @SequenceGenerator(name = "app_id", sequenceName = "app_id_seq", allocationSize = 1)
     private Long id;
 
     @Column(nullable = false, length = 20)
@@ -42,6 +40,11 @@ public class Customer extends BaseEntity {
 
     @Column(length = 255)
     private String addressLine;
+
+    @Column(length = 150)
+    private String representativeName;
+    @Column(length = 150)
+    private String contactName;
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)

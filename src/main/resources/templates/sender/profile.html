@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: page('Profile', 'snd-profile', ~{::section})}">
+<body>
+<section>
+  <div class="page-header"><h1>Profile</h1></div>
+  <div th:replace="~{fragments/flash :: flash}"></div>
+
+  <div class="card">
+    <div class="card__header"><h2>Verified information</h2></div>
+    <div class="card__body">
+      <p>Name: <strong th:text="${sender.customer.name}"></strong></p>
+      <th:block th:if="${sender.customer.customerType.name() == 'BUSINESS'}">
+        <p>Tax code: <span th:text="${sender.customer.taxCode}"></span></p>
+        <p>Legal representative: <span th:text="${sender.customer.representativeName}"></span></p>
+      </th:block>
+      <p>COD bank account:
+        <span th:if="${sender.bankAccount != null}"
+              th:text="|${sender.bankAccount?.bankName} - ${sender.bankAccount?.accountNumber} - ${sender.bankAccount?.accountHolder}|"></span>
+        <span th:if="${sender.bankAccount == null}">Not declared</span>
+      </p>
+      <a class="btn btn--secondary" th:href="@{/sender/account-changes}">Request a change</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card__header"><h2>Contact information</h2></div>
+    <div class="card__body">
+      <form th:action="@{/sender/profile}" method="post">
+        <div class="field" th:if="${sender.customer.customerType.name() == 'BUSINESS'}">
+          <label class="field__label" for="contactName">Contact person</label>
+          <input class="input" id="contactName" name="contactName" required maxlength="150" th:value="${sender.customer.contactName}">
+        </div>
+        <div class="field">
+          <label class="field__label" for="phone">Phone</label>
+          <input class="input" id="phone" name="phone" required pattern="0\d{9,10}" th:value="${sender.customer.phone}">
+        </div>
+        <div class="field">
+          <label class="field__label" for="email">Contact email</label>
+          <input class="input" id="email" name="email" type="email" required maxlength="150" th:value="${sender.customer.email}">
+        </div>
+        <button class="btn btn--primary" type="submit">Save</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card__header"><h2>Change history</h2></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Time</th><th>Action</th><th>Before</th><th>After</th></tr></thead>
+        <tbody>
+          <tr th:each="h : ${history}">
+            <td th:text="${h.at}"></td>
+            <td th:text="${h.action}"></td>
+            <td th:text="${h.before}"></td>
+            <td th:text="${h.after}"></td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(history)}"><td colspan="4">No changes yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+</body>
+</html>

@@ -1,0 +1,68 @@
+package com.example.logistics.sender.controller;
+
+import com.example.logistics.common.util.Forms;
+import com.example.logistics.location.ProvinceRepository;
+import com.example.logistics.location.WardCatalogRepository;
+import com.example.logistics.sender.repository.PickupAddressRepository;
+import com.example.logistics.sender.service.PickupAddressService;
+import com.example.logistics.sender.service.SenderService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.security.Principal;
+import java.util.List;
+
+@Controller
+@RequestMapping("/sender")
+@RequiredArgsConstructor
+public class PickupAddressController {
+    private static final String LIST = "/sender/addresses";
+    private final PickupAddressService service;
+    private final PickupAddressRepository addresses;
+    private final SenderService senders;
+    private final ProvinceRepository provinces;
+    private final WardCatalogRepository wards;
+
+    record WardOption(Long id, String name) {}
+
+    @GetMapping("/addresses")
+    public String list(Principal principal, @RequestParam(required = false) Long edit, Model model) {
+        Long senderId = senders.current(principal.getName()).getId();
+        model.addAttribute("addresses", addresses.findBySenderAccountIdOrderByIsDefaultDescIdAsc(senderId));
+        model.addAttribute("provinces", provinces.findAllByOrderByName());
+        var editing = edit == null ? null : addresses.findByIdAndSenderAccountId(edit, senderId).orElse(null);
+        model.addAttribute("editing", editing);
+        model.addAttribute("wards", editing == null ? List.of()
+                : wardsOf(editing.getWard().getProvince().getId()));
+        return "sender/addresses";
+    }
+
+    @GetMapping("/wards")
+    @ResponseBody
+    public List<WardOption> wardsOf(@RequestParam Long provinceId) {
+        return wards.findByProvinceIdAndIsActiveTrueOrderByName(provinceId).stream()
+                .map(w -> new WardOption(w.getId(), w.getName())).toList();
+    }
+
+    @PostMapping("/addresses")
+    public String save(Principal principal, @RequestParam(required = false) Long id, @RequestParam Long wardId,
+                       @RequestParam String contactName, @RequestParam String contactPhone,
+                       @RequestParam String addressLine, RedirectAttributes ra) {
+        return Forms.submit(ra, LIST, () -> service.save(
+                principal.getName(), id, wardId, contactName, contactPhone, addressLine));
+    }
+
+    @PostMapping("/addresses/{id}/default")
+    public String makeDefault(Principal principal, @PathVariable Long id, RedirectAttributes ra) {
+        return Forms.submit(ra, LIST, () -> service.makeDefault(principal.getName(), id));
+    }
+
+    @PostMapping("/addresses/{id}/active")
+    public String setActive(Principal principal, @PathVariable Long id, @RequestParam boolean value,
+                            RedirectAttributes ra) {
+        return Forms.submit(ra, LIST, () -> service.setActive(principal.getName(), id, value));
+    }
+}

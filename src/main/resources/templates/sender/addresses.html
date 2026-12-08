@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: page('Pickup addresses', 'snd-addresses', ~{::section})}">
+<body>
+<section>
+  <div class="page-header"><h1>Pickup addresses</h1></div>
+  <div th:replace="~{fragments/flash :: flash}"></div>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Contact</th><th>Address</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+          <tr th:each="a : ${addresses}">
+            <td th:text="|${a.contactName} - ${a.contactPhone}|"></td>
+            <td th:text="|${a.addressLine}, ${a.ward.name}, ${a.ward.province.name}|"></td>
+            <td th:text="${a.default} ? 'Default' : (${a.active} ? 'In use' : 'Stopped')"></td>
+            <td>
+              <div class="btn-group">
+                <a class="btn btn--ghost btn--sm" th:href="@{/sender/addresses(edit=${a.id})}">Edit</a>
+                <form th:if="${a.active and not a.default}" th:action="@{/sender/addresses/{id}/default(id=${a.id})}" method="post">
+                  <button class="btn btn--secondary btn--sm" type="submit">Set default</button>
+                </form>
+                <form th:action="@{/sender/addresses/{id}/active(id=${a.id})}" method="post">
+                  <input type="hidden" name="value" th:value="${!a.active}">
+                  <button class="btn btn--ghost btn--sm" type="submit" th:text="${a.active} ? 'Stop using' : 'Use again'"></button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(addresses)}"><td colspan="4">No pickup addresses yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card__header"><h2 th:text="${editing == null} ? 'Add address' : 'Edit address'"></h2></div>
+    <div class="card__body">
+      <form th:action="@{/sender/addresses}" method="post">
+        <input type="hidden" name="id" th:if="${editing != null}" th:value="${editing?.id}">
+        <div class="field">
+          <label class="field__label" for="provinceId">Province or city</label>
+          <select class="input" id="provinceId" required th:data-url="@{/sender/wards}">
+            <option value="">Choose a province</option>
+            <option th:each="p : ${provinces}" th:value="${p.id}" th:text="${p.name}"
+                    th:selected="${editing != null and editing.ward.province.id == p.id}"></option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field__label" for="wardId">Ward or commune</label>
+          <select class="input" id="wardId" name="wardId" required>
+            <option value="">Choose a ward</option>
+            <option th:each="w : ${wards}" th:value="${w.id}" th:text="${w.name}"
+                    th:selected="${editing != null and editing.ward.id == w.id}"></option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field__label" for="addressLine">Street address</label>
+          <input class="input" id="addressLine" name="addressLine" required maxlength="255" th:value="${editing?.addressLine}">
+        </div>
+        <div class="field">
+          <label class="field__label" for="contactName">Contact name</label>
+          <input class="input" id="contactName" name="contactName" required maxlength="150" th:value="${editing?.contactName}">
+        </div>
+        <div class="field">
+          <label class="field__label" for="contactPhone">Contact phone</label>
+          <input class="input" id="contactPhone" name="contactPhone" required pattern="0\d{9,10}" th:value="${editing?.contactPhone}">
+        </div>
+        <button class="btn btn--primary" type="submit">Save address</button>
+      </form>
+    </div>
+  </div>
+  <script th:src="@{/js/ward-select.js}" defer></script>
+</section>
+</body>
+</html>
