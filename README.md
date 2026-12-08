@@ -26,6 +26,12 @@ Chạy ở chế độ dev (Windows dùng `.\mvnw.cmd`, macOS/Linux dùng `./mvn
 ./mvnw spring-boot:run
 ```
 
+Hoặc trên Windows (tự động import đủ 34 tỉnh/thành & 3.321 xã/phường qua `psql` hoặc Docker nếu DB chưa có, rồi chạy `mvnw spring-boot:run`):
+
+```powershell
+.\scripts\run-dev.ps1
+```
+
 Khi log hiện `Tomcat started on port 8080`, mở http://localhost:8080. Dừng bằng `Ctrl+C`.
 
 Build file jar rồi chạy:

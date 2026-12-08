@@ -1,0 +1,123 @@
+
+\set ON_ERROR_STOP on
+
+BEGIN;
+
+-- 1. Temporary staging tables
+CREATE TEMP TABLE stg_provinces (
+    code TEXT NOT NULL,
+    full_name TEXT NOT NULL
+) ON COMMIT DROP;
+
+CREATE TEMP TABLE stg_wards (
+    code TEXT NOT NULL,
+    full_name TEXT NOT NULL,
+    province_code TEXT NOT NULL
+) ON COMMIT DROP;
+
+
+-- 2. Load CSV files
+\copy stg_provinces (code, full_name) FROM 'src/main/resources/db/seed-data/provinces.csv' WITH (FORMAT CSV, HEADER TRUE, ENCODING 'UTF8')
+
+\copy stg_wards (code, full_name, province_code) FROM 'src/main/resources/db/seed-data/wards.csv' WITH (FORMAT CSV, HEADER TRUE, ENCODING 'UTF8')
+
+
+-- 3. Validate imported source data
+DO $$
+BEGIN
+    IF (SELECT COUNT(*) FROM stg_provinces) <> 34 THEN
+        RAISE EXCEPTION 'Expected 34 provinces';
+    END IF;
+
+    IF (SELECT COUNT(*) FROM stg_wards) <> 3321 THEN
+        RAISE EXCEPTION 'Expected 3321 wards';
+    END IF;
+
+    IF EXISTS (
+        SELECT 1 FROM stg_provinces
+        WHERE code !~ '^[0-9]+$'
+           OR LENGTH(code) > 10
+    ) THEN
+        RAISE EXCEPTION 'Invalid province code';
+    END IF;
+
+    IF EXISTS (
+        SELECT 1 FROM stg_wards
+        WHERE code !~ '^[0-9]+$'
+           OR LENGTH(code) > 10
+    ) THEN
+        RAISE EXCEPTION 'Invalid ward code';
+    END IF;
+
+    IF (
+        SELECT COUNT(DISTINCT code::bigint)
+        FROM stg_provinces
+    ) <> 34 THEN
+        RAISE EXCEPTION 'Province numeric ID collision';
+    END IF;
+
+    IF (
+        SELECT COUNT(DISTINCT code::bigint)
+        FROM stg_wards
+    ) <> 3321 THEN
+        RAISE EXCEPTION 'Ward numeric ID collision';
+    END IF;
+
+    IF EXISTS (
+        SELECT 1
+        FROM stg_wards w
+        LEFT JOIN stg_provinces p
+            ON p.code = w.province_code
+        WHERE p.code IS NULL
+    ) THEN
+        RAISE EXCEPTION 'Found wards without a valid province';
+    END IF;
+END $$;
+
+
+-- 4. Import provinces
+INSERT INTO province (
+    id,
+    code,
+    name
+)
+SELECT
+    code::bigint,
+    code,
+    full_name
+FROM stg_provinces
+ON CONFLICT (id) DO UPDATE
+SET
+    code = EXCLUDED.code,
+    name = EXCLUDED.name,
+    updated_at = NOW();
+
+
+-- 5. Import wards
+INSERT INTO ward_catalog (
+    id,
+    province_id,
+    zone_id,
+    code,
+    name,
+    is_active
+)
+SELECT
+    w.code::bigint,
+    p.id,
+    NULL,
+    w.code,
+    w.full_name,
+    TRUE
+FROM stg_wards w
+JOIN province p
+    ON p.code = w.province_code
+ON CONFLICT (id) DO UPDATE
+SET
+    province_id = EXCLUDED.province_id,
+    code = EXCLUDED.code,
+    name = EXCLUDED.name,
+    is_active = TRUE,
+    updated_at = NOW();
+
+COMMIT;
