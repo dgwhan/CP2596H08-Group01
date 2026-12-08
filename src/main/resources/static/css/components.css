@@ -67,6 +67,11 @@
 .card { background: var(--surface-card); border: 1px solid var(--border); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
 .card__header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--border); }
 .card__body { padding: var(--space-5); }
+.card + .card, .alert + .card { margin-top: var(--space-5); }
+.app-content .alert { margin-bottom: var(--space-4); }
+.card__body .field { margin-bottom: var(--space-4); }
+.card__body > .field__help { margin-bottom: var(--space-4); }
+.card__body > .btn { margin-top: var(--space-4); }
 
 .stat { display: grid; gap: var(--space-1); }
 .stat__label { font-size: var(--fs-small); color: var(--text-muted); }

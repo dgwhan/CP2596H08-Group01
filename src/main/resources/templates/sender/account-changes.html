@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: page('Account changes', 'snd-account-changes', ~{::section})}">
+<body>
+<section>
+  <div class="page-header"><h1>Account changes</h1></div>
+  <div th:replace="~{fragments/flash :: flash}"></div>
+
+  <div class="card">
+    <div class="card__header"><h2>COD bank account</h2></div>
+    <div class="card__body">
+      <p class="field__help">A new account applies from the next settlement period.</p>
+      <form th:action="@{/sender/account-changes}" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="type" value="BANK_ACCOUNT">
+        <div class="field"><label class="field__label" for="bankName">Bank name</label>
+          <input class="input" id="bankName" name="bankName" required maxlength="100"></div>
+        <div class="field"><label class="field__label" for="accountNumber">Account number</label>
+          <input class="input" id="accountNumber" name="accountNumber" required inputmode="numeric" pattern="\d{6,30}"></div>
+        <div class="field"><label class="field__label" for="accountHolder">Account holder</label>
+          <input class="input" id="accountHolder" name="accountHolder" required maxlength="150"></div>
+        <div class="field"><label class="field__label" for="bankFile">Supporting document (PDF, PNG, JPG)</label>
+          <input class="input" id="bankFile" name="file" type="file" required accept=".pdf,.png,.jpg,.jpeg"></div>
+        <button class="btn btn--primary" type="submit">Send request</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card__header"><h2>Legal information</h2></div>
+    <div class="card__body">
+      <form th:action="@{/sender/account-changes}" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="type" value="CUSTOMER">
+        <div class="field"><label class="field__label" for="name">Name</label>
+          <input class="input" id="name" name="name" required maxlength="150" th:value="${sender.customer.name}"></div>
+        <th:block th:if="${sender.customer.customerType.name() == 'BUSINESS'}">
+          <div class="field"><label class="field__label" for="taxCode">Tax code</label>
+            <input class="input" id="taxCode" name="taxCode" required maxlength="20" th:value="${sender.customer.taxCode}"></div>
+          <div class="field"><label class="field__label" for="representativeName">Legal representative</label>
+            <input class="input" id="representativeName" name="representativeName" required maxlength="150" th:value="${sender.customer.representativeName}"></div>
+        </th:block>
+        <div class="field"><label class="field__label" for="legalFile">Supporting document (PDF, PNG, JPG)</label>
+          <input class="input" id="legalFile" name="file" type="file" required accept=".pdf,.png,.jpg,.jpeg"></div>
+        <button class="btn btn--primary" type="submit">Send request</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card__header"><h2>Request history</h2></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>No.</th><th>Change</th><th>Status</th><th>Note</th></tr></thead>
+        <tbody>
+          <tr th:each="row : ${rows}">
+            <td th:text="${row.request.id}"></td>
+            <td><div th:each="f : ${row.fields}" th:text="|${f.key}: ${f.value}|"></div></td>
+            <td th:text="${row.request.status}"></td>
+            <td th:text="${row.request.reviewNote}"></td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(rows)}"><td colspan="4">No requests yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+</body>
+</html>

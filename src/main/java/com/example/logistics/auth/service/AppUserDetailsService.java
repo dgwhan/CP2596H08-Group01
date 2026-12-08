@@ -21,7 +21,8 @@ public class AppUserDetailsService implements UserDetailsService {
                 .orElseThrow(() -> new UsernameNotFoundException(email));
         return User.withUsername(u.getEmail())
                 .password(u.getPasswordHash())
-                .roles(u.getRole().getCode())
+                // chưa đổi mật khẩu tạm thì chưa cấp role thật
+                .roles(u.isMustChangePassword() ? "PASSWORD_CHANGE" : u.getRole().getCode())
                 .accountLocked(u.getStatus() == UserStatus.LOCKED)
                 .disabled(u.getStatus() == UserStatus.DISABLED)
                 .build();

@@ -38,6 +38,7 @@ public class SecurityConfig {
                                 case "ROLE_DISPATCHER" -> "/dispatch";
                                 case "ROLE_ACCOUNTANT" -> "/finance";
                                 case "ROLE_DRIVER", "ROLE_DELIVERYPERSON" -> "/my/trips";
+                                case "ROLE_PASSWORD_CHANGE" -> "/password/change";
                                 default -> "/home";
                         });
                         })

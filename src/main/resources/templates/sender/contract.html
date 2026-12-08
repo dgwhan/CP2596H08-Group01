@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: page('Contract', 'snd-contract', ~{::section})}">
+<body>
+<section>
+  <div class="page-header"><h1>Contract and pricing</h1></div>
+  <div class="card" th:if="${contract != null}">
+    <div class="card__body" th:object="${contract}">
+      <p>Contract: <strong th:text="*{contractNo}"></strong> (<span th:text="*{status}"></span>)</p>
+      <p>Period: <span th:text="*{startDate} + ' - ' + (*{endDate} ?: 'open-ended')"></span></p>
+      <p th:if="*{note}">Terms: <span th:text="*{note}"></span></p>
+      <p th:if="*{priceTable != null}">Price table:
+        <span th:text="*{priceTable?.code} + ' - ' + *{priceTable?.name}"></span>
+        (from <span th:text="*{priceTable?.effectiveFrom}"></span>)</p>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card__header"><h2>Rates</h2></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>From zone</th><th>To zone</th><th>Service</th><th>Weight (kg)</th><th>Price (VND)</th><th>Extra per kg</th></tr></thead>
+        <tbody>
+          <tr th:each="r : ${rates}">
+            <td th:text="${r.fromZone.name}"></td>
+            <td th:text="${r.toZone.name}"></td>
+            <td th:text="${r.serviceType}"></td>
+            <td th:text="|${r.weightFromKg} - ${r.weightToKg}|"></td>
+            <td th:text="${#numbers.formatDecimal(r.basePrice, 1, 'COMMA', 0, 'POINT')}"></td>
+            <td th:text="${r.extraPricePerKg == null ? '-' : #numbers.formatDecimal(r.extraPricePerKg, 1, 'COMMA', 0, 'POINT')}"></td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(rates)}"><td colspan="6">No rates yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card__header"><h2>Surcharges</h2></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Name</th><th>Type</th><th>Value</th><th>Condition</th></tr></thead>
+        <tbody>
+          <tr th:each="s : ${surcharges}">
+            <td th:text="${s.name}"></td>
+            <td th:text="${s.calcType}"></td>
+            <td th:text="${s.value.stripTrailingZeros().toPlainString()} + (${s.calcType.name() == 'PERCENT'} ? ' %' : ' VND')"></td>
+            <td th:text="${s.conditionType}"></td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(surcharges)}"><td colspan="4">No surcharges.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card__header"><h2>Appendices</h2></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>No.</th><th>Effective</th><th>Status</th><th>Content</th></tr></thead>
+        <tbody>
+          <tr th:each="a : ${appendices}">
+            <td th:text="${a.appendixNo}"></td>
+            <td th:text="${a.effectiveFrom} + ' - ' + (${a.effectiveTo} ?: 'open-ended')"></td>
+            <td th:text="${a.status}"></td>
+            <td th:text="${a.content}"></td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(appendices)}"><td colspan="4">No appendices.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+</body>
+</html>

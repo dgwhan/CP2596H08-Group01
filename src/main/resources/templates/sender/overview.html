@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: page('Overview', 'snd-dashboard', ~{::section})}">
+<body>
+<section>
+  <div class="page-header">
+    <div>
+      <h1 th:text="${sender.displayName}"></h1>
+      <p class="page-header__meta" th:text="${sender.code}"></p>
+    </div>
+  </div>
+  <div class="alert alert--warning" th:unless="${canOrder}" role="alert">
+    Your contract is expired or suspended. You can view past data but cannot create new orders.
+  </div>
+</section>
+</body>
+</html>

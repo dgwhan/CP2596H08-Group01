@@ -22,7 +22,10 @@
         <li th:replace="~{layout/sidebar :: item('snd-order-new', '/orders/new', 'i-plus', 'New order')}"></li>
         <li th:replace="~{layout/sidebar :: item('snd-change', '/change-requests', 'i-swap', 'Change and cancel requests')}"></li>
         <li th:replace="~{layout/sidebar :: item('snd-complaints', '/complaints', 'i-flag', 'Complaints')}"></li>
-        <li th:replace="~{layout/sidebar :: item('snd-profile', '/profile', 'i-id', 'Profile and addresses')}"></li>
+        <li th:replace="~{layout/sidebar :: item('snd-profile', '/sender/profile', 'i-id', 'Profile')}"></li>
+        <li th:replace="~{layout/sidebar :: item('snd-addresses', '/sender/addresses', 'i-building', 'Pickup addresses')}"></li>
+        <li th:replace="~{layout/sidebar :: item('snd-contract', '/sender/contract', 'i-file', 'Contract and pricing')}"></li>
+        <li th:replace="~{layout/sidebar :: item('snd-account-changes', '/sender/account-changes', 'i-swap', 'Account changes')}"></li>
       </ul>
     </div>
 
