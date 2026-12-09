@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: page(${table.name}, 'acc-pricing', ~{::section})}">
+<body>
+<section class="pricing-page">
+  <link rel="stylesheet" th:href="@{/accountant/styles/accountant.css}">
+  <link rel="stylesheet" th:href="@{/accountant/styles/price-table-drawer.css}">
+
+  <div class="page-header">
+    <div>
+      <p class="page-header__meta">
+        <a th:href="@{/price-tables}">Price tables</a> / <span class="code" th:text="${table.code}">PT-2026</span>
+      </p>
+      <h1 th:text="${table.name}">Price table</h1>
+      <p class="page-header__meta">
+        <span th:text="${table.effectiveTo != null} ? |Effective ${table.effectiveFrom} — ${table.effectiveTo}| : |Effective from ${table.effectiveFrom}|"></span>
+        · Volumetric divisor: <span class="num" th:text="${table.volumetricDivisor}">6000</span>
+      </p>
+    </div>
+
+    <div class="btn-group">
+      <span class="badge"
+            th:classappend="${table.status.name() == 'ACTIVE'} ? 'badge--delivered' : (${table.status.name() == 'DRAFT'} ? 'badge--draft' : 'badge--cancelled')"
+            th:text="${table.status}">DRAFT</span>
+      <form th:if="${table.status.name() == 'DRAFT'}"
+            th:action="@{/price-tables/{id}/activate(id=${table.id})}" method="post">
+        <button class="btn btn--secondary" type="submit">Activate table</button>
+      </form>
+      <form th:if="${table.status.name() == 'ACTIVE'}"
+            th:action="@{/price-tables/{id}/expire(id=${table.id})}" method="post">
+        <button class="btn btn--secondary" type="submit">Expire table</button>
+      </form>
+      <form th:if="${table.status.name() != 'DRAFT'}"
+            th:action="@{/price-tables/{id}/duplicate(id=${table.id})}" method="post">
+        <button class="btn btn--primary" type="submit">Duplicate as draft</button>
+      </form>
+      <button type="button" class="btn btn--primary" id="btn-open-rate-create"
+              th:if="${table.status.name() == 'DRAFT'}">
+        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus"/></svg>
+        Add rate
+      </button>
+    </div>
+  </div>
+
+  <div th:replace="~{accountant/components/toast-region :: toastRegion}"></div>
+
+  <div class="alert alert--warning" th:if="${table.status.name() != 'DRAFT'}" role="alert">
+    <svg class="icon icon--sm" aria-hidden="true"><use href="#i-alert"/></svg>
+    <div>
+      This price table is <strong th:text="${table.status}">ACTIVE</strong> and locked for audit integrity.
+      Duplicate it as a new draft version to edit shipping rates.
+    </div>
+  </div>
+
+  <div class="pricing-surface">
+    <nav class="tab-strip" role="tablist" aria-label="Service type tabs">
+      <button type="button" class="tab-strip__item is-active" role="tab" aria-selected="true"
+              data-service-filter="ALL">All</button>
+      <button type="button" class="tab-strip__item" role="tab" aria-selected="false"
+              th:each="s : ${serviceTypes}"
+              th:attr="data-service-filter=${s.name()}"
+              th:text="${s.name()}">STANDARD</button>
+    </nav>
+
+    <div class="toolbar-row" role="region" aria-label="Search shipping rates">
+      <div class="toolbar-row__search">
+        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-search"/></svg>
+        <input class="input" id="rate-filter-query" type="search" placeholder="Search by zone code or name" autocomplete="off">
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="table pricing-table" id="price-rates-grid">
+        <thead>
+          <tr>
+            <th>From zone</th>
+            <th>To zone</th>
+            <th>Service</th>
+            <th class="num">Weight from (kg)</th>
+            <th class="num">Weight to (kg)</th>
+            <th class="num">Base price</th>
+            <th class="num">Extra / kg</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="r : ${rates}"
+              data-row="true"
+              th:attr="data-id=${r.id},
+                       data-from-zone-id=${r.fromZone.id},
+                       data-from-zone-label=|${r.fromZone.code} - ${r.fromZone.name}|,
+                       data-to-zone-id=${r.toZone.id},
+                       data-to-zone-label=|${r.toZone.code} - ${r.toZone.name}|,
+                       data-service=${r.serviceType.name()},
+                       data-weight-from=${r.weightFromKg},
+                       data-weight-to=${r.weightToKg},
+                       data-base-price=${r.basePrice},
+                       data-extra-price=${r.extraPricePerKg != null ? r.extraPricePerKg : ''},
+                       data-base-price-fmt=${#numbers.formatDecimal(r.basePrice, 1, 'COMMA', 0, 'POINT')},
+                       data-extra-price-fmt=${r.extraPricePerKg != null ? #numbers.formatDecimal(r.extraPricePerKg, 1, 'COMMA', 0, 'POINT') : '-'},
+                       data-created=${r.createdAt != null ? #temporals.format(r.createdAt, 'yyyy-MM-dd HH:mm') : '-'},
+                       data-updated=${r.updatedAt != null ? #temporals.format(r.updatedAt, 'yyyy-MM-dd HH:mm') : '-'}"
+              tabindex="0">
+            <td>
+              <span class="code" th:text="${r.fromZone.code}">Z1</span>
+              <span class="text-muted" th:text="| · ${r.fromZone.name}|"></span>
+            </td>
+            <td>
+              <span class="code" th:text="${r.toZone.code}">Z2</span>
+              <span class="text-muted" th:text="| · ${r.toZone.name}|"></span>
+            </td>
+            <td>
+              <span class="badge badge--confirmed" th:text="${r.serviceType}">STANDARD</span>
+            </td>
+            <td class="num" th:text="${#numbers.formatDecimal(r.weightFromKg, 1, 3)}">0.000</td>
+            <td class="num" th:text="${#numbers.formatDecimal(r.weightToKg, 1, 3)}">1.000</td>
+            <td class="num" th:text="${#numbers.formatDecimal(r.basePrice, 1, 'COMMA', 0, 'POINT')}">20,000</td>
+            <td class="num" th:text="${r.extraPricePerKg != null ? #numbers.formatDecimal(r.extraPricePerKg, 1, 'COMMA', 0, 'POINT') : '-'}">-</td>
+            <td data-no-row-click="true">
+              <div class="table-actions">
+                <button type="button" class="btn btn--ghost btn--sm" data-action="detail">Details</button>
+                <button type="button" class="btn btn--ghost btn--sm"
+                        th:if="${table.status.name() == 'DRAFT'}"
+                        data-action="edit">Edit</button>
+                <form th:if="${table.status.name() == 'DRAFT'}"
+                      th:action="@{/price-tables/{id}/rates/{rateId}/delete(id=${table.id}, rateId=${r.id})}" method="post"
+                      onsubmit="return confirm('Delete this shipping rate?');">
+                  <button class="btn btn--danger-ghost btn--sm" type="submit">Delete</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+
+          <tr id="empty-rate-table-row" th:if="${#lists.isEmpty(rates)}">
+            <td colspan="8">
+              <div class="empty-state">
+                <svg class="icon" aria-hidden="true"><use href="#i-tag"/></svg>
+                <p>No shipping rates in this table yet. Add a rate to get started.</p>
+              </div>
+            </td>
+          </tr>
+          <tr id="empty-rate-filter-row" hidden>
+            <td colspan="8">
+              <div class="empty-state">
+                <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+                <p>No shipping rates match your current filters.</p>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <th:block th:replace="~{accountant/components/price-rate-drawer :: drawer}"></th:block>
+
+  <script th:src="@{/accountant/scripts/price-rates-filter.js}" defer></script>
+  <script th:src="@{/accountant/scripts/price-rate-drawer.js}" defer></script>
+  <script th:src="@{/accountant/scripts/price-rates-page.js}" defer></script>
+</section>
+</body>
+</html>

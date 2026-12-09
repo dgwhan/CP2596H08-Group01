@@ -9,4 +9,6 @@ import java.util.List;
 public interface PriceRateRepository extends JpaRepository<PriceRate, Long> {
     @EntityGraph(attributePaths = {"fromZone", "toZone"})
     List<PriceRate> findByPriceTableIdOrderByFromZoneIdAscToZoneIdAscServiceTypeAscWeightFromKgAsc(Long priceTableId);
+
+    int countByPriceTableId(Long id);
 }
