@@ -39,6 +39,19 @@
         <svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus"/></svg>
         Add rate
       </button>
+
+      <a class="btn btn--secondary" th:if="${table.status.name() == 'DRAFT'}"
+         th:href="@{/price-tables/rates/import/template}">
+        Download template
+      </a>
+      <form th:if="${table.status.name() == 'DRAFT'}"
+            th:action="@{/price-tables/{id}/rates/import(id=${table.id})}"
+            method="post" enctype="multipart/form-data">
+        <input type="file" id="rate-import-file" name="file" accept=".xlsx" hidden
+               onchange="if (this.files.length) this.form.submit();">
+        <label for="rate-import-file" class="btn btn--secondary" role="button" tabindex="0">Import Excel</label>
+      </form>
+
     </div>
   </div>
 
@@ -49,6 +62,35 @@
     <div>
       This price table is <strong th:text="${table.status}">ACTIVE</strong> and locked for audit integrity.
       Duplicate it as a new draft version to edit shipping rates.
+    </div>
+  </div>
+
+  <div class="alert alert--danger" th:if="${importErrors != null and !#lists.isEmpty(importErrors)}" role="alert">
+    <svg class="icon icon--sm" aria-hidden="true"><use href="#i-alert"/></svg>
+    <div style="width: 100%;">
+      <strong th:text="|Import failed: ${#lists.size(importErrors)} error(s). No rate was saved.|">Import failed</strong>
+      <p class="text-muted" th:if="${#lists.size(importErrors) > 100}">Showing the first 100 errors. Fix them and upload again.</p>
+
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+          <tr>
+            <th class="num">Row</th>
+            <th>Column</th>
+            <th>Error</th>
+            <th>Detail</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr th:each="e, st : ${importErrors}" th:if="${st.index < 100}">
+            <td class="num" th:text="${e.rowNumber() > 0} ? ${e.rowNumber()} : '-'">3</td>
+            <td><span class="code" th:text="${e.column()}">base_price</span></td>
+            <td><span class="badge badge--cancelled" th:text="${e.code()}">REQUIRED</span></td>
+            <td th:text="${e.message()}">Bắt buộc nhập</td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 
