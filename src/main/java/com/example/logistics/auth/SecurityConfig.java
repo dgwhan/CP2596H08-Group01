@@ -15,7 +15,8 @@ public class SecurityConfig {
         return http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/", "/tracking", "/error",
-                                "/css/**", "/js/**", "/img/**", "/video/**", "/vendor/**").permitAll()
+                                "/css/**", "/js/**", "/img/**", "/video/**", "/vendor/**",
+                                "/accountant/styles/**", "/accountant/scripts/**").permitAll()
                         .requestMatchers("/sender/**", "/orders/**", "/change-requests/**", "/complaints/**")
                         .hasRole("SENDER")
                         .requestMatchers("/dispatch/**", "/trips/**", "/incidents/**", "/scan/**",

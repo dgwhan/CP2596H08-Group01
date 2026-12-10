@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: page('Overview', 'acc-dashboard', ~{::section})}">
+<body>
+<section>
+  <div class="page-header">
+    <div>
+      <h1>Finance overview</h1>
+      <p class="page-header__meta">Summary of pricing, COD settlements, receivables, and payroll.</p>
+    </div>
+  </div>
+  <div class="card">
+    <div class="empty-state">
+      <svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg>
+      <p>Finance overview metrics will appear here once this module is built.</p>
+    </div>
+  </div>
+</section>
+</body>
+</html>

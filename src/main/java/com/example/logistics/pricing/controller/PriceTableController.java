@@ -1,0 +1,161 @@
+package com.example.logistics.pricing.controller;
+
+import com.example.logistics.common.util.Forms;
+import com.example.logistics.entities.PriceRate;
+import com.example.logistics.entities.PriceTable;
+import com.example.logistics.entities.enums.ServiceType;
+import com.example.logistics.pricing.dto.PriceImportResult;
+import com.example.logistics.pricing.excel.PriceTemplateWriter;
+import com.example.logistics.pricing.repository.PricingZoneRepository;
+import com.example.logistics.pricing.service.PriceImportService;
+import com.example.logistics.pricing.service.PriceRateService;
+import com.example.logistics.pricing.service.PriceTableService;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+@Controller
+@RequestMapping("/price-tables")
+public class PriceTableController {
+
+    private final PriceTableService tables;
+    private final PriceRateService rates;
+    private final PricingZoneRepository zones;
+    private final PriceImportService importService;
+    private final PriceTemplateWriter templateWriter;
+
+    public PriceTableController(PriceTableService tables, PriceRateService rates, PricingZoneRepository zones, PriceImportService importService, PriceTemplateWriter templateWriter) {
+        this.tables = tables;
+        this.rates = rates;
+        this.zones = zones;
+        this.importService = importService;
+        this.templateWriter = templateWriter;
+    }
+
+    @GetMapping
+    public String list(@RequestParam(required = false) Long edit, Model model) {
+        model.addAttribute("tables", tables.listAll());
+        if (edit != null) {
+            PriceTable editing = tables.getById(edit);
+            tables.requireDraft(editing);
+            model.addAttribute("editing", editing);
+        }
+        return "accountant/pages/price-tables";
+    }
+
+    @PostMapping
+    public String save(@RequestParam(required = false) Long id,
+                       @RequestParam(required = false) String code,
+                       @RequestParam String name,
+                       @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate effectiveFrom,
+                       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate effectiveTo,
+                       @RequestParam Integer volumetricDivisor,
+                       RedirectAttributes ra) {
+        return Forms.submit(ra, "/price-tables", () -> {
+            if (id == null) {
+                tables.create(code, name, effectiveFrom, effectiveTo, volumetricDivisor);
+            } else {
+                tables.update(id, name, effectiveFrom, effectiveTo, volumetricDivisor);
+            }
+        });
+    }
+
+    @PostMapping("/{id}/activate")
+    public String activate(@PathVariable Long id, RedirectAttributes ra) {
+        return Forms.submit(ra, "/price-tables/" + id, () -> tables.activate(id));
+    }
+
+    @PostMapping("/{id}/expire")
+    public String expire(@PathVariable Long id, RedirectAttributes ra) {
+        return Forms.submit(ra, "/price-tables/" + id, () -> tables.expire(id));
+    }
+
+    @PostMapping("/{id}/delete")
+    public String delete(@PathVariable Long id, RedirectAttributes ra) {
+        return Forms.submit(ra, "/price-tables", () -> tables.delete(id));
+    }
+
+    @PostMapping("/{id}/duplicate")
+    public String duplicate(@PathVariable Long id, RedirectAttributes ra) {
+        return Forms.submit(ra, "/price-tables", () -> tables.duplicate(id));
+    }
+
+    @GetMapping("/{id}")
+    public String detail(@PathVariable Long id,
+                         @RequestParam(required = false) Long editRate,
+                         Model model) {
+        PriceTable table = tables.getById(id);
+        model.addAttribute("table", table);
+        model.addAttribute("rates", rates.listByTable(id));
+        model.addAttribute("zones", zones.findAllByOrderByCodeAsc());
+        model.addAttribute("serviceTypes", ServiceType.values());
+        if (editRate != null) {
+            PriceRate editingRate = rates.getById(id, editRate);
+            model.addAttribute("editingRate", editingRate);
+        }
+        return "accountant/pages/price-table-detail";
+    }
+
+    @PostMapping("/{id}/rates")
+    public String saveRate(@PathVariable Long id,
+                           @RequestParam(required = false) Long rateId,
+                           @RequestParam Long fromZoneId,
+                           @RequestParam Long toZoneId,
+                           @RequestParam ServiceType serviceType,
+                           @RequestParam BigDecimal weightFromKg,
+                           @RequestParam BigDecimal weightToKg,
+                           @RequestParam BigDecimal basePrice,
+                           @RequestParam(required = false) BigDecimal extraPricePerKg,
+                           RedirectAttributes ra) {
+        return Forms.submit(ra, "/price-tables/" + id, () -> {
+            if (rateId == null) {
+                rates.create(id, fromZoneId, toZoneId, serviceType, weightFromKg, weightToKg, basePrice, extraPricePerKg);
+            } else {
+                rates.update(id, rateId, fromZoneId, toZoneId, serviceType, weightFromKg, weightToKg, basePrice, extraPricePerKg);
+            }
+        });
+    }
+
+    @PostMapping("/{id}/rates/{rateId}/delete")
+    public String deleteRate(@PathVariable Long id, @PathVariable Long rateId, RedirectAttributes ra) {
+        return Forms.submit(ra, "/price-tables/" + id, () -> rates.delete(id, rateId));
+    }
+
+    @PostMapping("/{id}/rates/import")
+    public String importRates(@PathVariable Long id, @RequestParam("file") MultipartFile file,
+                              RedirectAttributes ra) {
+        return Forms.submit(ra, "/price-tables/" + id, () -> {
+            PriceImportResult result = importService.importRates(id, file);
+            if (result.hasErrors()) {
+                ra.addFlashAttribute("importErrors", result.errors());
+                throw new IllegalArgumentException("File có " + result.errors().size() + " lỗi, chưa có dòng nào được lưu");
+            }
+            // thông báo thành công: "Đã nhập " + result.imported() + " dòng giá"
+        });
+    }
+
+    @GetMapping("/rates/import/template")
+    public ResponseEntity<byte[]> importTemplate() {
+        byte[] bytes = templateWriter.write(zones.findAllByOrderByCodeAsc());
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename("price-rates-template.xlsx").build().toString())
+                .contentType(MediaType.parseMediaType(
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(bytes);
+    }
+}

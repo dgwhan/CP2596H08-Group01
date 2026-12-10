@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{layout/base :: page('Price tables', 'acc-pricing', ~{::section})}">
+
+<body>
+  <section class="pricing-page">
+    <link rel="stylesheet" th:href="@{/accountant/styles/accountant.css}">
+    <link rel="stylesheet" th:href="@{/accountant/styles/price-table-drawer.css}">
+
+    <div class="page-header">
+      <div>
+        <h1>Price tables</h1>
+        <p class="page-header__meta">Manage draft, active, and expired shipping price tables.</p>
+      </div>
+      <button type="button" class="btn btn--primary" id="btn-open-create">
+        <svg class="icon icon--sm" aria-hidden="true">
+          <use href="#i-plus" />
+        </svg>
+        Create price table
+      </button>
+    </div>
+
+    <div th:replace="~{accountant/components/toast-region :: toastRegion}"></div>
+
+    <div class="pricing-surface">
+      <nav class="tab-strip" role="tablist" aria-label="Price table status tabs">
+        <button type="button" class="tab-strip__item is-active" role="tab" aria-selected="true"
+          data-status-filter="ALL">All</button>
+        <button type="button" class="tab-strip__item" role="tab" aria-selected="false"
+          data-status-filter="DRAFT">Draft</button>
+        <button type="button" class="tab-strip__item" role="tab" aria-selected="false"
+          data-status-filter="ACTIVE">Active</button>
+        <button type="button" class="tab-strip__item" role="tab" aria-selected="false"
+          data-status-filter="EXPIRED">Expired</button>
+      </nav>
+
+      <div class="toolbar-row" role="region" aria-label="Search and date filters">
+        <div class="toolbar-row__search">
+          <svg class="icon icon--sm" aria-hidden="true">
+            <use href="#i-search" />
+          </svg>
+          <input class="input" id="filter-query" type="search" placeholder="Search by code or name" autocomplete="off">
+        </div>
+
+        <div class="toolbar-row__dates">
+          <input class="input tabular" id="filter-from" type="date" aria-label="Effective from date">
+          <span class="toolbar-row__sep">to</span>
+          <input class="input tabular" id="filter-to" type="date" aria-label="Effective to date">
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table pricing-table" id="price-tables-grid">
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Name</th>
+              <th class="date-col">Effective period</th>
+              <th class="num">Volumetric divisor</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="t : ${tables}" data-row="true" th:attr="data-id=${t.id},
+                       data-code=${t.code},
+                       data-name=${t.name},
+                       data-from=${t.effectiveFrom},
+                       data-to=${t.effectiveTo != null ? t.effectiveTo : ''},
+                       data-divisor=${t.volumetricDivisor},
+                       data-status=${t.status.name()},
+                       data-created=${t.createdAt != null ? #temporals.format(t.createdAt, 'yyyy-MM-dd HH:mm') : '-'},
+                       data-updated=${t.updatedAt != null ? #temporals.format(t.updatedAt, 'yyyy-MM-dd HH:mm') : '-'}"
+              tabindex="0">
+              <td class="code" th:text="${t.code}">PT-2026</td>
+              <td>
+                <span th:text="${t.name}">Standard shipping rates 2026</span>
+              </td>
+              <td class="date-col"
+                th:text="${t.effectiveTo != null} ? |${t.effectiveFrom} — ${t.effectiveTo}| : |From ${t.effectiveFrom}|">
+              </td>
+              <td class="num" th:text="${t.volumetricDivisor}">6000</td>
+              <td>
+                <span class="badge"
+                  th:classappend="${t.status.name() == 'ACTIVE'} ? 'badge--delivered' : (${t.status.name() == 'DRAFT'} ? 'badge--draft' : 'badge--cancelled')"
+                  th:text="${t.status}">DRAFT</span>
+              </td>
+              <td data-no-row-click="true">
+                <div class="table-actions">
+                  <a class="btn btn--secondary btn--sm" th:href="@{/price-tables/{id}(id=${t.id})}">Rates</a>
+                  <button type="button" class="btn btn--ghost btn--sm" data-action="detail">Details</button>
+                  <button type="button" class="btn btn--ghost btn--sm" th:if="${t.status.name() == 'DRAFT'}"
+                    data-action="edit">Edit</button>
+                  <form th:if="${t.status.name() != 'DRAFT'}" th:action="@{/price-tables/{id}/duplicate(id=${t.id})}"
+                    method="post">
+                    <button class="btn btn--ghost btn--sm" type="submit">Duplicate</button>
+                  </form>
+                  <form th:if="${t.status.name() == 'DRAFT'}" th:action="@{/price-tables/{id}/activate(id=${t.id})}"
+                    method="post">
+                    <button class="btn btn--ghost btn--sm" type="submit">Activate</button>
+                  </form>
+                  <form th:if="${t.status.name() == 'ACTIVE'}" th:action="@{/price-tables/{id}/expire(id=${t.id})}"
+                    method="post">
+                    <button class="btn btn--ghost btn--sm" type="submit">Expire</button>
+                  </form>
+                  <form th:if="${t.status.name() == 'DRAFT'}" th:action="@{/price-tables/{id}/delete(id=${t.id})}"
+                    method="post" onsubmit="return confirm('Delete this draft price table?');">
+                    <button class="btn btn--danger-ghost btn--sm" type="submit">Delete</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+
+            <tr id="empty-table-row" th:if="${#lists.isEmpty(tables)}">
+              <td colspan="6">
+                <div class="empty-state">
+                  <svg class="icon" aria-hidden="true">
+                    <use href="#i-tag" />
+                  </svg>
+                  <p>No price tables yet. Create a draft price table to get started.</p>
+                </div>
+              </td>
+            </tr>
+            <tr id="empty-filter-row" hidden>
+              <td colspan="6">
+                <div class="empty-state">
+                  <svg class="icon" aria-hidden="true">
+                    <use href="#i-search" />
+                  </svg>
+                  <p>No price tables match your current filters.</p>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <th:block th:replace="~{accountant/components/price-table-drawer :: drawer}"></th:block>
+
+    <script th:src="@{/accountant/scripts/price-tables-filter.js}" defer></script>
+    <script th:src="@{/accountant/scripts/price-table-drawer.js}" defer></script>
+    <script th:src="@{/accountant/scripts/price-tables-page.js}" defer></script>
+  </section>
+</body>
+
+</html>
