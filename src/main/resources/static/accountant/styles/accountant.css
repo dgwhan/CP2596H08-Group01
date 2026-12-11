@@ -242,3 +242,194 @@
 .toast--danger {
   border-left: 3px solid var(--danger);
 }
+
+/* ---------- Page header (detail) ---------- */
+.pricing-page .page-header:has(.page-header__main) {
+  align-items: flex-start;
+}
+
+.page-header__main {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.page-header__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+}
+
+.breadcrumb a {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.breadcrumb a:hover {
+  color: var(--accent-hover);
+}
+
+.effective-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.effective-bar .page-header__meta {
+  margin-top: 0;
+}
+
+.effective-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 28px;
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-subtle);
+  font-size: var(--fs-small);
+}
+
+.effective-pill__label {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.meta-divider {
+  color: var(--ink-300);
+}
+
+.pricing-page > .alert + .alert,
+.pricing-page > .alert + .pricing-surface,
+.pricing-surface + .pricing-surface {
+  margin-top: var(--space-4);
+}
+
+.alert__content {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.alert__content .table-wrap {
+  max-height: 280px;
+}
+
+/* ---------- Section + surcharge form ---------- */
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--border);
+}
+
+.section-head h2 {
+  margin: 0;
+}
+
+.surcharge-form {
+  display: grid;
+  grid-template-columns: minmax(7.5rem, 0.75fr) minmax(10rem, 1.35fr) minmax(9.5rem, 0.95fr) minmax(11.5rem, 1.05fr) minmax(10rem, 1fr) auto;
+  gap: var(--space-3);
+  align-items: end;
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-card);
+}
+
+.surcharge-form .field {
+  min-width: 0;
+}
+
+.surcharge-form .input,
+.surcharge-form .select {
+  min-width: 0;
+}
+
+.surcharge-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+@media (max-width: 1100px) {
+  .surcharge-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .surcharge-form__actions {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .surcharge-form {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Rates table ---------- */
+.toolbar-row__meta {
+  margin-left: auto;
+  font-size: var(--fs-small);
+  white-space: nowrap;
+}
+
+.table-wrap--scroll {
+  max-height: min(560px, 70vh);
+  overflow: auto;
+}
+
+.table-wrap--scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.zone-cell {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.zone-cell__name {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-small);
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.pricing-table .col-money {
+  font-weight: 600;
+}
+
+.pricing-table th:last-child,
+.pricing-table td:last-child:not([colspan]) {
+  text-align: right;
+}
+
+.table-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  white-space: normal;
+}

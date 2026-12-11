@@ -1,189 +1,178 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-
 <body>
-  <th:block th:fragment="drawer">
-    <div class="drawer-backdrop" id="rate-drawer-backdrop" aria-hidden="true"></div>
-    <aside class="drawer" id="price-rate-drawer" role="dialog" aria-modal="true" aria-labelledby="rate-drawer-title"
-      aria-hidden="true" th:attr="data-table-id=${table.id},data-table-status=${table.status.name()}">
-      <header class="drawer__header">
-        <div class="drawer__header-main">
-          <h2 class="drawer__title" id="rate-drawer-title">Add rate</h2>
-          <div class="drawer__meta" id="rate-drawer-meta" hidden>
-            <span class="code" id="rate-drawer-meta-route"></span>
-            <span class="badge badge--confirmed" id="rate-drawer-meta-service"></span>
-          </div>
-        </div>
-        <button type="button" class="btn btn--icon btn--sm" id="rate-drawer-close" aria-label="Close drawer">
+<th:block th:fragment="drawer">
+  <th:block th:replace="~{shared/components/drawer :: shell(
+      'price-rate-drawer',
+      'rate-drawer-backdrop',
+      'rate-drawer-title',
+      'rate-drawer-close',
+      'Add rate',
+      ~{::#rate-drawer-meta},
+      ~{::#rate-drawer-body},
+      ~{::#rate-drawer-footer},
+      ${table.id},
+      ${table.status.name()})}">
+    <div class="drawer__meta" id="rate-drawer-meta" hidden>
+      <span class="code" id="rate-drawer-meta-route"></span>
+      <span class="badge badge--confirmed" id="rate-drawer-meta-service"></span>
+    </div>
+
+    <div class="drawer__slot" id="rate-drawer-body">
+      <div id="rate-detail-view" hidden>
+        <div class="alert alert--warning" id="rate-detail-lock-alert" role="alert" hidden>
           <svg class="icon icon--sm" aria-hidden="true">
-            <use href="#i-x" />
+            <use href="#i-alert"/>
           </svg>
-        </button>
-      </header>
-
-      <div class="drawer__body">
-        <!-- Detail Mode -->
-        <div id="rate-detail-view" hidden>
-          <div class="alert alert--warning" id="rate-detail-lock-alert" role="alert" hidden>
-            <svg class="icon icon--sm" aria-hidden="true">
-              <use href="#i-alert" />
-            </svg>
-            <div>
-              The parent price table is <strong id="rate-detail-lock-status">ACTIVE</strong>. Rates cannot be modified.
-            </div>
-          </div>
-
-          <div class="drawer__section">
-            <h3 class="drawer__section-title">Route &amp; service</h3>
-            <dl class="detail-list">
-              <div class="detail-item">
-                <dt class="detail-item__label">From zone</dt>
-                <dd class="detail-item__value" id="rate-detail-from-zone"></dd>
-              </div>
-              <div class="detail-item">
-                <dt class="detail-item__label">To zone</dt>
-                <dd class="detail-item__value" id="rate-detail-to-zone"></dd>
-              </div>
-              <div class="detail-item">
-                <dt class="detail-item__label">Service type</dt>
-                <dd class="detail-item__value" id="rate-detail-service"></dd>
-              </div>
-            </dl>
-          </div>
-
-          <div class="drawer__section">
-            <h3 class="drawer__section-title">Weight &amp; pricing</h3>
-            <dl class="detail-list detail-grid-2">
-              <div class="detail-item">
-                <dt class="detail-item__label">Weight from (kg)</dt>
-                <dd class="detail-item__value tabular" id="rate-detail-weight-from"></dd>
-              </div>
-              <div class="detail-item">
-                <dt class="detail-item__label">Weight to (kg)</dt>
-                <dd class="detail-item__value tabular" id="rate-detail-weight-to"></dd>
-              </div>
-              <div class="detail-item">
-                <dt class="detail-item__label">Base price</dt>
-                <dd class="detail-item__value tabular" id="rate-detail-base-price"></dd>
-              </div>
-              <div class="detail-item">
-                <dt class="detail-item__label">Extra price / kg</dt>
-                <dd class="detail-item__value tabular" id="rate-detail-extra-price"></dd>
-              </div>
-            </dl>
-          </div>
-
-          <div class="drawer__section">
-            <h3 class="drawer__section-title">Audit metadata</h3>
-            <dl class="detail-list detail-grid-2">
-              <div class="detail-item">
-                <dt class="detail-item__label">Created at</dt>
-                <dd class="detail-item__value tabular" id="rate-detail-created"></dd>
-              </div>
-              <div class="detail-item">
-                <dt class="detail-item__label">Last updated</dt>
-                <dd class="detail-item__value tabular" id="rate-detail-updated"></dd>
-              </div>
-            </dl>
+          <div>
+            The parent price table is <strong id="rate-detail-lock-status">ACTIVE</strong>. Rates cannot be modified.
           </div>
         </div>
 
-        <!-- Create / Update Form Mode -->
-        <form id="rate-form-view" th:action="@{/price-tables/{id}/rates(id=${table.id})}" method="post" hidden>
-          <input type="hidden" id="rate-form-id" name="rateId">
-
-          <div class="alert alert--warning" id="rate-form-lock-alert" role="alert" hidden>
-            <svg class="icon icon--sm" aria-hidden="true">
-              <use href="#i-alert" />
-            </svg>
-            <div>
-              The parent price table is <strong id="rate-form-lock-status">ACTIVE</strong>. Rates are locked.
+        <div class="drawer__section">
+          <h3 class="drawer__section-title">Route &amp; service</h3>
+          <dl class="detail-list">
+            <div class="detail-item">
+              <dt class="detail-item__label">From zone</dt>
+              <dd class="detail-item__value" id="rate-detail-from-zone"></dd>
             </div>
-          </div>
-
-          <div class="drawer__section">
-            <h3 class="drawer__section-title">Route &amp; service</h3>
-
-            <div class="field" data-field="fromZoneId">
-              <label class="field__label" for="rate-from-zone">From zone<span class="field__required">*</span></label>
-              <select class="select" id="rate-from-zone" name="fromZoneId" required>
-                <option value="">Choose a zone</option>
-                <option th:each="z : ${zones}" th:value="${z.id}" th:text="|${z.code} - ${z.name}|"></option>
-              </select>
+            <div class="detail-item">
+              <dt class="detail-item__label">To zone</dt>
+              <dd class="detail-item__value" id="rate-detail-to-zone"></dd>
             </div>
-
-            <div class="field" data-field="toZoneId">
-              <label class="field__label" for="rate-to-zone">To zone<span class="field__required">*</span></label>
-              <select class="select" id="rate-to-zone" name="toZoneId" required>
-                <option value="">Choose a zone</option>
-                <option th:each="z : ${zones}" th:value="${z.id}" th:text="|${z.code} - ${z.name}|"></option>
-              </select>
+            <div class="detail-item">
+              <dt class="detail-item__label">Service type</dt>
+              <dd class="detail-item__value" id="rate-detail-service"></dd>
             </div>
+          </dl>
+        </div>
 
-            <div class="field" data-field="serviceType">
-              <label class="field__label" for="rate-service-type">Service type<span
-                  class="field__required">*</span></label>
-              <select class="select" id="rate-service-type" name="serviceType" required>
-                <option th:each="s : ${serviceTypes}" th:value="${s}" th:text="${s}"></option>
-              </select>
+        <div class="drawer__section">
+          <h3 class="drawer__section-title">Weight &amp; pricing</h3>
+          <dl class="detail-list detail-grid-2">
+            <div class="detail-item">
+              <dt class="detail-item__label">Weight from (kg)</dt>
+              <dd class="detail-item__value tabular" id="rate-detail-weight-from"></dd>
             </div>
-          </div>
-
-          <div class="drawer__section">
-            <h3 class="drawer__section-title">Weight &amp; pricing</h3>
-
-            <div class="drawer__row-2">
-              <div class="field" data-field="weightFromKg">
-                <label class="field__label" for="rate-weight-from">Weight from (kg)<span
-                    class="field__required">*</span></label>
-                <input class="input num" id="rate-weight-from" name="weightFromKg" type="number" step="0.001" min="0"
-                  required placeholder="0.000">
-              </div>
-
-              <div class="field" data-field="weightToKg">
-                <label class="field__label" for="rate-weight-to">Weight to (kg)<span
-                    class="field__required">*</span></label>
-                <input class="input num" id="rate-weight-to" name="weightToKg" type="number" step="0.001" min="0.001"
-                  required placeholder="1.000">
-              </div>
+            <div class="detail-item">
+              <dt class="detail-item__label">Weight to (kg)</dt>
+              <dd class="detail-item__value tabular" id="rate-detail-weight-to"></dd>
             </div>
-
-            <div class="drawer__row-2">
-              <div class="field" data-field="basePrice">
-                <label class="field__label" for="rate-base-price">Base price<span
-                    class="field__required">*</span></label>
-                <input class="input num" id="rate-base-price" name="basePrice" type="number" step="0.01" min="0.01"
-                  required placeholder="25000">
-              </div>
-
-              <div class="field" data-field="extraPricePerKg">
-                <label class="field__label" for="rate-extra-price">Extra price / kg</label>
-                <input class="input num" id="rate-extra-price" name="extraPricePerKg" type="number" step="0.01" min="0"
-                  placeholder="0">
-              </div>
+            <div class="detail-item">
+              <dt class="detail-item__label">Base price</dt>
+              <dd class="detail-item__value tabular" id="rate-detail-base-price"></dd>
             </div>
-          </div>
-        </form>
+            <div class="detail-item">
+              <dt class="detail-item__label">Extra price / kg</dt>
+              <dd class="detail-item__value tabular" id="rate-detail-extra-price"></dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="drawer__section">
+          <h3 class="drawer__section-title">Audit metadata</h3>
+          <dl class="detail-list detail-grid-2">
+            <div class="detail-item">
+              <dt class="detail-item__label">Created at</dt>
+              <dd class="detail-item__value tabular" id="rate-detail-created"></dd>
+            </div>
+            <div class="detail-item">
+              <dt class="detail-item__label">Last updated</dt>
+              <dd class="detail-item__value tabular" id="rate-detail-updated"></dd>
+            </div>
+          </dl>
+        </div>
       </div>
 
-      <footer class="drawer__footer">
-        <div class="drawer__footer-bar" id="rate-footer-detail" hidden>
-          <button type="button" class="btn btn--secondary" data-rate-drawer-close>Close</button>
-          <div class="drawer__footer-right">
-            <button type="button" class="btn btn--primary" id="btn-rate-detail-edit">Edit</button>
+      <form id="rate-form-view" th:action="@{/price-tables/{id}/rates(id=${table.id})}" method="post" hidden>
+        <input type="hidden" id="rate-form-id" name="rateId">
+
+        <div class="alert alert--warning" id="rate-form-lock-alert" role="alert" hidden>
+          <svg class="icon icon--sm" aria-hidden="true">
+            <use href="#i-alert"/>
+          </svg>
+          <div>
+            The parent price table is <strong id="rate-form-lock-status">ACTIVE</strong>. Rates are locked.
           </div>
         </div>
 
-        <div class="drawer__footer-bar" id="rate-footer-form" hidden>
-          <button type="button" class="btn btn--secondary" data-rate-drawer-close>Cancel</button>
-          <div class="drawer__footer-right">
-            <button type="submit" form="rate-form-view" class="btn btn--primary" id="btn-rate-form-submit">Add
-              rate</button>
+        <div class="drawer__section">
+          <h3 class="drawer__section-title">Route &amp; service</h3>
+
+          <div class="field" data-field="fromZoneId">
+            <label class="field__label" for="rate-from-zone">From zone<span class="field__required">*</span></label>
+            <select class="select" id="rate-from-zone" name="fromZoneId" required>
+              <option value="">Choose a zone</option>
+              <option th:each="z : ${zones}" th:value="${z.id}" th:text="|${z.code} - ${z.name}|"></option>
+            </select>
+          </div>
+
+          <div class="field" data-field="toZoneId">
+            <label class="field__label" for="rate-to-zone">To zone<span class="field__required">*</span></label>
+            <select class="select" id="rate-to-zone" name="toZoneId" required>
+              <option value="">Choose a zone</option>
+              <option th:each="z : ${zones}" th:value="${z.id}" th:text="|${z.code} - ${z.name}|"></option>
+            </select>
+          </div>
+
+          <div class="field" data-field="serviceType">
+            <label class="field__label" for="rate-service-type">Service type<span class="field__required">*</span></label>
+            <select class="select" id="rate-service-type" name="serviceType" required>
+              <option th:each="s : ${serviceTypes}" th:value="${s}" th:text="${s}"></option>
+            </select>
           </div>
         </div>
-      </footer>
-    </aside>
+
+        <div class="drawer__section">
+          <h3 class="drawer__section-title">Weight &amp; pricing</h3>
+
+          <div class="drawer__row-2">
+            <div class="field" data-field="weightFromKg">
+              <label class="field__label" for="rate-weight-from">Weight from (kg)<span class="field__required">*</span></label>
+              <input class="input num" id="rate-weight-from" name="weightFromKg" type="number" step="0.001" min="0"
+                     required placeholder="0.000">
+            </div>
+
+            <div class="field" data-field="weightToKg">
+              <label class="field__label" for="rate-weight-to">Weight to (kg)<span class="field__required">*</span></label>
+              <input class="input num" id="rate-weight-to" name="weightToKg" type="number" step="0.001" min="0.001"
+                     required placeholder="1.000">
+            </div>
+          </div>
+
+          <div class="drawer__row-2">
+            <div class="field" data-field="basePrice">
+              <label class="field__label" for="rate-base-price">Base price<span class="field__required">*</span></label>
+              <input class="input num" id="rate-base-price" name="basePrice" type="number" step="0.01" min="0.01"
+                     required placeholder="25000">
+            </div>
+
+            <div class="field" data-field="extraPricePerKg">
+              <label class="field__label" for="rate-extra-price">Extra price / kg</label>
+              <input class="input num" id="rate-extra-price" name="extraPricePerKg" type="number" step="0.01" min="0"
+                     placeholder="0">
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div class="drawer__slot" id="rate-drawer-footer">
+      <div class="drawer__footer-bar" id="rate-footer-detail" hidden>
+        <button type="button" class="btn btn--secondary" data-rate-drawer-close>Close</button>
+        <div class="drawer__footer-right">
+          <button type="button" class="btn btn--primary" id="btn-rate-detail-edit">Edit</button>
+        </div>
+      </div>
+
+      <div class="drawer__footer-bar" id="rate-footer-form" hidden>
+        <button type="button" class="btn btn--secondary" data-rate-drawer-close>Cancel</button>
+        <div class="drawer__footer-right">
+          <button type="submit" form="rate-form-view" class="btn btn--primary" id="btn-rate-form-submit">Add rate</button>
+        </div>
+      </div>
+    </div>
   </th:block>
+</th:block>
 </body>
-
 </html>

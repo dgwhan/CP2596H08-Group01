@@ -1,6 +1,10 @@
-/* Right-to-Left Slide-Over Drawer for Price Tables & Price Rates (Create / Detail / Update) */
+/* Right-to-left slide-over. Shared by every workspace that opens a drawer. */
 .drawer [hidden] {
   display: none !important;
+}
+
+.drawer__slot {
+  display: contents;
 }
 
 .drawer__title {
@@ -142,7 +146,6 @@
   margin-left: auto;
 }
 
-/* ---------- Detail View inside Drawer ---------- */
 .detail-list {
   display: grid;
   gap: var(--space-4);
@@ -179,7 +182,6 @@
   gap: var(--space-4);
 }
 
-/* ---------- Dirty & Read-only States ---------- */
 .field.is-dirty .field__label::after {
   content: " · edited";
   font-size: var(--fs-caption);
@@ -190,12 +192,5 @@
 .field.is-dirty .input,
 .field.is-dirty .select {
   border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent-soft) 35%, var(--surface-card));
-}
-
-.input[readonly],
-.select:disabled {
-  background: var(--surface-subtle);
-  color: var(--text-muted);
-  cursor: default;
+  background-color: color-mix(in srgb, var(--accent-soft) 35%, var(--surface-card));
 }

@@ -1,180 +1,169 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-
 <body>
-  <th:block th:fragment="drawer">
-    <div class="drawer-backdrop" id="drawer-backdrop" aria-hidden="true"></div>
-    <aside class="drawer" id="price-table-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title"
-      aria-hidden="true">
-      <header class="drawer__header">
-        <div class="drawer__header-main">
-          <h2 class="drawer__title" id="drawer-title">Create price table</h2>
-          <div class="drawer__meta" id="drawer-meta" hidden>
-            <span class="code" id="drawer-meta-code"></span>
-            <span class="badge" id="drawer-meta-status"></span>
-          </div>
-        </div>
-        <button type="button" class="btn btn--icon btn--sm" id="drawer-close" aria-label="Close drawer">
+<th:block th:fragment="drawer">
+  <th:block th:replace="~{shared/components/drawer :: shell(
+      'price-table-drawer',
+      'drawer-backdrop',
+      'drawer-title',
+      'drawer-close',
+      'Create price table',
+      ~{::#drawer-meta},
+      ~{::#pt-drawer-body},
+      ~{::#pt-drawer-footer},
+      '',
+      '')}">
+    <div class="drawer__meta" id="drawer-meta" hidden>
+      <span class="code" id="drawer-meta-code"></span>
+      <span class="badge" id="drawer-meta-status"></span>
+    </div>
+
+    <div class="drawer__slot" id="pt-drawer-body">
+      <div id="drawer-detail-view" hidden>
+        <div class="alert alert--warning" id="detail-lock-alert" role="alert" hidden>
           <svg class="icon icon--sm" aria-hidden="true">
-            <use href="#i-x" />
+            <use href="#i-alert"/>
           </svg>
-        </button>
-      </header>
-
-      <div class="drawer__body">
-        <!-- Detail Mode -->
-        <div id="drawer-detail-view" hidden>
-          <div class="alert alert--warning" id="detail-lock-alert" role="alert" hidden>
-            <svg class="icon icon--sm" aria-hidden="true">
-              <use href="#i-alert" />
-            </svg>
-            <div>
-              This price table is <strong id="detail-lock-status">ACTIVE</strong> and locked for audit integrity.
-              Duplicate it as a new draft version to make changes.
-            </div>
-          </div>
-
-          <div class="drawer__section">
-            <h3 class="drawer__section-title">General info</h3>
-            <dl class="detail-list">
-              <div class="detail-item">
-                <dt class="detail-item__label">Code</dt>
-                <dd class="detail-item__value">
-                  <span class="code" id="detail-code"></span>
-                  <button type="button" class="btn btn--ghost btn--sm" id="btn-copy-code">Copy</button>
-                </dd>
-              </div>
-              <div class="detail-item">
-                <dt class="detail-item__label">Name</dt>
-                <dd class="detail-item__value" id="detail-name"></dd>
-              </div>
-            </dl>
-          </div>
-
-          <div class="drawer__section">
-            <h3 class="drawer__section-title">Effective &amp; calculation rules</h3>
-            <dl class="detail-list detail-grid-2">
-              <div class="detail-item">
-                <dt class="detail-item__label">Effective from</dt>
-                <dd class="detail-item__value tabular" id="detail-from"></dd>
-              </div>
-              <div class="detail-item">
-                <dt class="detail-item__label">Effective to</dt>
-                <dd class="detail-item__value tabular" id="detail-to"></dd>
-              </div>
-              <div class="detail-item">
-                <dt class="detail-item__label">Volumetric divisor</dt>
-                <dd class="detail-item__value tabular" id="detail-divisor"></dd>
-              </div>
-              <div class="detail-item">
-                <dt class="detail-item__label">Status</dt>
-                <dd class="detail-item__value" id="detail-status"></dd>
-              </div>
-            </dl>
-          </div>
-
-          <div class="drawer__section">
-            <h3 class="drawer__section-title">Audit metadata</h3>
-            <dl class="detail-list detail-grid-2">
-              <div class="detail-item">
-                <dt class="detail-item__label">Created at</dt>
-                <dd class="detail-item__value tabular" id="detail-created"></dd>
-              </div>
-              <div class="detail-item">
-                <dt class="detail-item__label">Last updated</dt>
-                <dd class="detail-item__value tabular" id="detail-updated"></dd>
-              </div>
-            </dl>
+          <div>
+            This price table is <strong id="detail-lock-status">ACTIVE</strong> and locked for audit integrity.
+            Duplicate it as a new draft version to make changes.
           </div>
         </div>
 
-        <!-- Create / Update Form Mode -->
-        <form id="drawer-form-view" th:action="@{/price-tables}" method="post" hidden>
-          <input type="hidden" id="form-id" name="id">
-
-          <div class="alert alert--warning" id="drawer-lock-alert" role="alert" hidden>
-            <svg class="icon icon--sm" aria-hidden="true">
-              <use href="#i-alert" />
-            </svg>
-            <div>
-              This price table is <strong id="lock-status-text">ACTIVE</strong> and locked for audit integrity.
-              Duplicate it as a new draft version to make changes.
+        <div class="drawer__section">
+          <h3 class="drawer__section-title">General info</h3>
+          <dl class="detail-list">
+            <div class="detail-item">
+              <dt class="detail-item__label">Code</dt>
+              <dd class="detail-item__value">
+                <span class="code" id="detail-code"></span>
+                <button type="button" class="btn btn--ghost btn--sm" id="btn-copy-code">Copy</button>
+              </dd>
             </div>
-          </div>
-
-          <div class="drawer__section">
-            <h3 class="drawer__section-title">General info</h3>
-
-            <div class="field" data-field="code">
-              <label class="field__label" for="form-code">Code<span class="field__required">*</span></label>
-              <input class="input code" id="form-code" name="code" maxlength="30" required placeholder="e.g. PT-2026-Q1"
-                autocomplete="off">
-              <span class="field__help" id="help-code">Unique code up to 30 characters. Locked after creation.</span>
+            <div class="detail-item">
+              <dt class="detail-item__label">Name</dt>
+              <dd class="detail-item__value" id="detail-name"></dd>
             </div>
+          </dl>
+        </div>
 
-            <div class="field" data-field="name">
-              <label class="field__label" for="form-name">Name<span class="field__required">*</span></label>
-              <input class="input" id="form-name" name="name" maxlength="150" required
-                placeholder="e.g. Standard shipping rates 2026" autocomplete="off">
+        <div class="drawer__section">
+          <h3 class="drawer__section-title">Effective &amp; calculation rules</h3>
+          <dl class="detail-list detail-grid-2">
+            <div class="detail-item">
+              <dt class="detail-item__label">Effective from</dt>
+              <dd class="detail-item__value tabular" id="detail-from"></dd>
             </div>
-          </div>
-
-          <div class="drawer__section">
-            <h3 class="drawer__section-title">Effective &amp; calculation rules</h3>
-
-            <div class="drawer__row-2">
-              <div class="field" data-field="effectiveFrom">
-                <label class="field__label" for="form-from">Effective from<span class="field__required">*</span></label>
-                <input class="input tabular" id="form-from" name="effectiveFrom" type="date" required>
-              </div>
-
-              <div class="field" data-field="effectiveTo">
-                <label class="field__label" for="form-to">Effective to</label>
-                <input class="input tabular" id="form-to" name="effectiveTo" type="date">
-              </div>
+            <div class="detail-item">
+              <dt class="detail-item__label">Effective to</dt>
+              <dd class="detail-item__value tabular" id="detail-to"></dd>
             </div>
-
-            <div class="field" data-field="volumetricDivisor">
-              <label class="field__label" for="form-divisor">Volumetric divisor<span
-                  class="field__required">*</span></label>
-              <input class="input num" id="form-divisor" name="volumetricDivisor" type="number" min="1" step="1"
-                required value="6000">
-              <span class="field__help">Volumetric weight (kg) = Length × Width × Height (cm) ÷ divisor. Standard is
-                6000.</span>
+            <div class="detail-item">
+              <dt class="detail-item__label">Volumetric divisor</dt>
+              <dd class="detail-item__value tabular" id="detail-divisor"></dd>
             </div>
-          </div>
-        </form>
+            <div class="detail-item">
+              <dt class="detail-item__label">Status</dt>
+              <dd class="detail-item__value" id="detail-status"></dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="drawer__section">
+          <h3 class="drawer__section-title">Audit metadata</h3>
+          <dl class="detail-list detail-grid-2">
+            <div class="detail-item">
+              <dt class="detail-item__label">Created at</dt>
+              <dd class="detail-item__value tabular" id="detail-created"></dd>
+            </div>
+            <div class="detail-item">
+              <dt class="detail-item__label">Last updated</dt>
+              <dd class="detail-item__value tabular" id="detail-updated"></dd>
+            </div>
+          </dl>
+        </div>
       </div>
 
-      <footer class="drawer__footer">
-        <!-- Detail Footer -->
-        <div class="drawer__footer-bar" id="footer-detail" hidden>
-          <button type="button" class="btn btn--secondary" data-drawer-close>Close</button>
-          <div class="drawer__footer-right">
-            <a class="btn btn--secondary" id="detail-rates-link" href="#">Manage rates</a>
-            <button type="button" class="btn btn--primary" id="btn-detail-edit">Edit</button>
-            <form id="detail-duplicate-form" method="post" hidden>
-              <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-              <button type="submit" class="btn btn--primary">Duplicate as draft</button>
-            </form>
+      <form id="drawer-form-view" th:action="@{/price-tables}" method="post" hidden>
+        <input type="hidden" id="form-id" name="id">
+
+        <div class="alert alert--warning" id="drawer-lock-alert" role="alert" hidden>
+          <svg class="icon icon--sm" aria-hidden="true">
+            <use href="#i-alert"/>
+          </svg>
+          <div>
+            This price table is <strong id="lock-status-text">ACTIVE</strong> and locked for audit integrity.
+            Duplicate it as a new draft version to make changes.
           </div>
         </div>
 
-        <!-- Form Footer -->
-        <div class="drawer__footer-bar" id="footer-form" hidden>
-          <button type="button" class="btn btn--secondary" data-drawer-close>Cancel</button>
-          <div class="drawer__footer-right">
-            <button type="submit" form="drawer-form-view" class="btn btn--primary" id="btn-form-submit">Save as
-              draft</button>
-            <form id="form-duplicate-form" method="post" hidden>
-              <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-              <button type="submit" class="btn btn--primary">Duplicate as draft</button>
-            </form>
+        <div class="drawer__section">
+          <h3 class="drawer__section-title">General info</h3>
+
+          <div class="field" data-field="code">
+            <label class="field__label" for="form-code">Code<span class="field__required">*</span></label>
+            <input class="input code" id="form-code" name="code" maxlength="30" required placeholder="e.g. PT-2026-Q1"
+                   autocomplete="off">
+            <span class="field__help" id="help-code">Unique code up to 30 characters. Locked after creation.</span>
+          </div>
+
+          <div class="field" data-field="name">
+            <label class="field__label" for="form-name">Name<span class="field__required">*</span></label>
+            <input class="input" id="form-name" name="name" maxlength="150" required
+                   placeholder="e.g. Standard shipping rates 2026" autocomplete="off">
           </div>
         </div>
-      </footer>
-    </aside>
+
+        <div class="drawer__section">
+          <h3 class="drawer__section-title">Effective &amp; calculation rules</h3>
+
+          <div class="drawer__row-2">
+            <div class="field" data-field="effectiveFrom">
+              <label class="field__label" for="form-from">Effective from<span class="field__required">*</span></label>
+              <input class="input tabular" id="form-from" name="effectiveFrom" type="date" required>
+            </div>
+
+            <div class="field" data-field="effectiveTo">
+              <label class="field__label" for="form-to">Effective to</label>
+              <input class="input tabular" id="form-to" name="effectiveTo" type="date">
+            </div>
+          </div>
+
+          <div class="field" data-field="volumetricDivisor">
+            <label class="field__label" for="form-divisor">Volumetric divisor<span class="field__required">*</span></label>
+            <input class="input num" id="form-divisor" name="volumetricDivisor" type="number" min="1" step="1"
+                   required value="6000">
+            <span class="field__help">Volumetric weight (kg) = Length × Width × Height (cm) ÷ divisor. Standard is 6000.</span>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div class="drawer__slot" id="pt-drawer-footer">
+      <div class="drawer__footer-bar" id="footer-detail" hidden>
+        <button type="button" class="btn btn--secondary" data-drawer-close>Close</button>
+        <div class="drawer__footer-right">
+          <a class="btn btn--secondary" id="detail-rates-link" href="#">Manage rates</a>
+          <button type="button" class="btn btn--primary" id="btn-detail-edit">Edit</button>
+          <form id="detail-duplicate-form" method="post" hidden>
+            <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <button type="submit" class="btn btn--primary">Duplicate as draft</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="drawer__footer-bar" id="footer-form" hidden>
+        <button type="button" class="btn btn--secondary" data-drawer-close>Cancel</button>
+        <div class="drawer__footer-right">
+          <button type="submit" form="drawer-form-view" class="btn btn--primary" id="btn-form-submit">Save as draft</button>
+          <form id="form-duplicate-form" method="post" hidden>
+            <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <button type="submit" class="btn btn--primary">Duplicate as draft</button>
+          </form>
+        </div>
+      </div>
+    </div>
   </th:block>
+</th:block>
 </body>
-
 </html>

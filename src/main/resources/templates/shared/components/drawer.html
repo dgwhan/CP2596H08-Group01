@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<!--
+  Khung drawer trượt từ phải. Mỗi màn truyền id, tiêu đề, và 3 slot (meta, body, footer).
+  Dùng:
+    <th:block th:replace="~{shared/components/drawer :: shell(
+        'my-drawer', 'my-backdrop', 'my-title', 'my-close', 'Title',
+        ~{::#my-meta}, ~{::#my-body}, ~{::#my-footer}, '', '')}">
+      <div class="drawer__meta" id="my-meta" hidden></div>
+      <div class="drawer__slot" id="my-body">...</div>
+      <div class="drawer__slot" id="my-footer">...</div>
+    </th:block>
+-->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="shell(drawerId, backdropId, titleId, closeId, title, meta, body, footer, tableId, tableStatus)">
+  <div class="drawer-backdrop" th:id="${backdropId}" aria-hidden="true"></div>
+  <aside class="drawer" th:id="${drawerId}" role="dialog" aria-modal="true"
+         th:attr="aria-labelledby=${titleId}, data-table-id=${tableId}, data-table-status=${tableStatus}"
+         aria-hidden="true">
+    <header class="drawer__header">
+      <div class="drawer__header-main">
+        <h2 class="drawer__title" th:id="${titleId}" th:text="${title}">Drawer</h2>
+        <th:block th:replace="${meta}"></th:block>
+      </div>
+      <button type="button" class="btn btn--icon btn--sm" th:id="${closeId}" aria-label="Close drawer">
+        <svg class="icon icon--sm" aria-hidden="true">
+          <use href="#i-x"/>
+        </svg>
+      </button>
+    </header>
+
+    <div class="drawer__body">
+      <th:block th:replace="${body}"></th:block>
+    </div>
+
+    <footer class="drawer__footer">
+      <th:block th:replace="${footer}"></th:block>
+    </footer>
+  </aside>
+</th:block>
+</body>
+</html>

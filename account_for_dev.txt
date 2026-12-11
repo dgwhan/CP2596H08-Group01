@@ -1,0 +1,9 @@
+account for dev
+ADMIN: admin@kargo.vn - Admin@123
+
+chung 1 mật khẩu là: Kargo@123
+SENDER: sender@kargo.vn 
+DISPATCHER: dispatcher@kargo.vn
+DRIVER: driver@kargo.vn
+DELIVERYPERSON: delivery@kargo.vn
+ACCOUNTANT: accountant@kargo.vn

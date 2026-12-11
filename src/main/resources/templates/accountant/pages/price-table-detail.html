@@ -4,41 +4,78 @@
 <body>
 <section class="pricing-page">
   <link rel="stylesheet" th:href="@{/accountant/styles/accountant.css}">
-  <link rel="stylesheet" th:href="@{/accountant/styles/price-table-drawer.css}">
 
   <div class="page-header">
-    <div>
-      <p class="page-header__meta">
-        <a th:href="@{/price-tables}">Price tables</a> / <span class="code" th:text="${table.code}">PT-2026</span>
-      </p>
-      <h1 th:text="${table.name}">Price table</h1>
-      <p class="page-header__meta">
-        <span th:text="${table.effectiveTo != null} ? |Effective ${table.effectiveFrom} — ${table.effectiveTo}| : |Effective from ${table.effectiveFrom}|"></span>
-        · Volumetric divisor: <span class="num" th:text="${table.volumetricDivisor}">6000</span>
-      </p>
+    <div class="page-header__main">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a th:href="@{/price-tables}">Price tables</a>
+        <span aria-hidden="true">/</span>
+        <span class="code" th:text="${table.code}">PT-2026</span>
+      </nav>
+
+      <div class="page-header__title-row">
+        <h1 th:text="${table.name}">Price table</h1>
+        <span class="badge"
+              th:classappend="${table.status.name() == 'ACTIVE'} ? 'badge--delivered' : (${table.status.name() == 'DRAFT'} ? 'badge--draft' : 'badge--cancelled')"
+              th:text="${table.status}">DRAFT</span>
+      </div>
+
+      <div class="effective-bar">
+        <span class="effective-pill">
+          <span class="effective-pill__label">Effective</span>
+          <strong class="num"
+                  th:text="${table.effectiveTo != null} ? |${table.effectiveFrom} → ${table.effectiveTo}| : |From ${table.effectiveFrom}|"></strong>
+        </span>
+        <span class="meta-divider" aria-hidden="true">·</span>
+        <span class="page-header__meta">
+          Volumetric divisor: <span class="num" th:text="${table.volumetricDivisor}">6000</span>
+        </span>
+      </div>
     </div>
 
     <div class="btn-group">
-      <span class="badge"
-            th:classappend="${table.status.name() == 'ACTIVE'} ? 'badge--delivered' : (${table.status.name() == 'DRAFT'} ? 'badge--draft' : 'badge--cancelled')"
-            th:text="${table.status}">DRAFT</span>
-      <form th:if="${table.status.name() == 'DRAFT'}"
-            th:action="@{/price-tables/{id}/activate(id=${table.id})}" method="post">
-        <button class="btn btn--secondary" type="submit">Activate table</button>
-      </form>
-      <form th:if="${table.status.name() == 'ACTIVE'}"
-            th:action="@{/price-tables/{id}/expire(id=${table.id})}" method="post">
-        <button class="btn btn--secondary" type="submit">Expire table</button>
-      </form>
-      <form th:if="${table.status.name() != 'DRAFT'}"
-            th:action="@{/price-tables/{id}/duplicate(id=${table.id})}" method="post">
-        <button class="btn btn--primary" type="submit">Duplicate as draft</button>
-      </form>
+      <!-- Primary action -->
       <button type="button" class="btn btn--primary" id="btn-open-rate-create"
               th:if="${table.status.name() == 'DRAFT'}">
         <svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus"/></svg>
         Add rate
       </button>
+
+      <form th:if="${table.status.name() != 'DRAFT'}"
+            th:action="@{/price-tables/{id}/duplicate(id=${table.id})}" method="post">
+        <button class="btn btn--primary" type="submit">Duplicate as draft</button>
+      </form>
+
+      <!-- Secondary state action -->
+      <form th:if="${table.status.name() == 'DRAFT'}"
+            th:action="@{/price-tables/{id}/activate(id=${table.id})}" method="post">
+        <button class="btn btn--secondary" type="submit">Activate table</button>
+      </form>
+
+      <form th:if="${table.status.name() == 'ACTIVE'}"
+            th:action="@{/price-tables/{id}/expire(id=${table.id})}" method="post">
+        <button class="btn btn--secondary" type="submit">Expire table</button>
+      </form>
+
+      <!-- Grouped Excel actions when DRAFT -->
+      <details class="dropdown" th:if="${table.status.name() == 'DRAFT'}">
+        <summary class="btn btn--secondary">
+          Excel
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+        </summary>
+        <div class="dropdown__menu">
+          <label for="rate-import-file" class="dropdown__item">Import Excel (.xlsx)</label>
+          <a class="dropdown__item" th:href="@{/price-tables/rates/import/template}">Download template</a>
+        </div>
+      </details>
+
+      <form th:if="${table.status.name() == 'DRAFT'}"
+            hidden
+            th:action="@{/price-tables/{id}/rates/import(id=${table.id})}"
+            method="post" enctype="multipart/form-data">
+        <input type="file" id="rate-import-file" name="file" accept=".xlsx" hidden
+               onchange="if (this.files.length) this.form.submit();">
+      </form>
     </div>
   </div>
 
@@ -49,6 +86,35 @@
     <div>
       This price table is <strong th:text="${table.status}">ACTIVE</strong> and locked for audit integrity.
       Duplicate it as a new draft version to edit shipping rates.
+    </div>
+  </div>
+
+  <div class="alert alert--danger" th:if="${importErrors != null and !#lists.isEmpty(importErrors)}" role="alert">
+    <svg class="icon icon--sm" aria-hidden="true"><use href="#i-alert"/></svg>
+    <div class="alert__content">
+      <strong th:text="|Import failed: ${#lists.size(importErrors)} error(s). No rate was saved.|">Import failed</strong>
+      <p class="text-muted" th:if="${#lists.size(importErrors) > 100}">Showing the first 100 errors. Fix them and upload again.</p>
+
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+          <tr>
+            <th class="num">Row</th>
+            <th>Column</th>
+            <th>Error</th>
+            <th>Detail</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr th:each="e, st : ${importErrors}" th:if="${st.index < 100}">
+            <td class="num" th:text="${e.rowNumber() > 0} ? ${e.rowNumber()} : '-'">3</td>
+            <td><span class="code" th:text="${e.column()}">base_price</span></td>
+            <td><span class="badge badge--cancelled" th:text="${e.code()}">REQUIRED</span></td>
+            <td th:text="${e.message()}">Bắt buộc nhập</td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 
@@ -67,26 +133,28 @@
         <svg class="icon icon--sm" aria-hidden="true"><use href="#i-search"/></svg>
         <input class="input" id="rate-filter-query" type="search" placeholder="Search by zone code or name" autocomplete="off">
       </div>
+      <div class="toolbar-row__meta text-muted" id="rate-visible-count"
+           th:text="|${#lists.size(rates)} rates|">0 rates</div>
     </div>
 
-    <div class="table-wrap">
+    <div class="table-wrap table-wrap--scroll">
       <table class="table pricing-table" id="price-rates-grid">
         <thead>
-          <tr>
-            <th>From zone</th>
-            <th>To zone</th>
-            <th>Service</th>
-            <th class="num">Weight from (kg)</th>
-            <th class="num">Weight to (kg)</th>
-            <th class="num">Base price</th>
-            <th class="num">Extra / kg</th>
-            <th>Actions</th>
-          </tr>
+        <tr>
+          <th class="col-zone">From zone</th>
+          <th class="col-zone">To zone</th>
+          <th>Service</th>
+          <th class="num">From (kg)</th>
+          <th class="num">To (kg)</th>
+          <th class="num">Base price</th>
+          <th class="num">Extra / kg</th>
+          <th class="col-actions">Actions</th>
+        </tr>
         </thead>
         <tbody>
-          <tr th:each="r : ${rates}"
-              data-row="true"
-              th:attr="data-id=${r.id},
+        <tr th:each="r, iter : ${rates}"
+            data-row="true"
+            th:attr="data-id=${r.id},
                        data-from-zone-id=${r.fromZone.id},
                        data-from-zone-label=|${r.fromZone.code} - ${r.fromZone.name}|,
                        data-to-zone-id=${r.toZone.id},
@@ -100,53 +168,157 @@
                        data-extra-price-fmt=${r.extraPricePerKg != null ? #numbers.formatDecimal(r.extraPricePerKg, 1, 'COMMA', 0, 'POINT') : '-'},
                        data-created=${r.createdAt != null ? #temporals.format(r.createdAt, 'yyyy-MM-dd HH:mm') : '-'},
                        data-updated=${r.updatedAt != null ? #temporals.format(r.updatedAt, 'yyyy-MM-dd HH:mm') : '-'}"
-              tabindex="0">
-            <td>
+            tabindex="0">
+          <td class="col-zone" th:title="|${r.fromZone.code} · ${r.fromZone.name}|">
+            <div class="zone-cell">
               <span class="code" th:text="${r.fromZone.code}">Z1</span>
-              <span class="text-muted" th:text="| · ${r.fromZone.name}|"></span>
-            </td>
-            <td>
+              <span class="zone-cell__name" th:text="${r.fromZone.name}">Zone name</span>
+            </div>
+          </td>
+          <td class="col-zone" th:title="|${r.toZone.code} · ${r.toZone.name}|">
+            <div class="zone-cell">
               <span class="code" th:text="${r.toZone.code}">Z2</span>
-              <span class="text-muted" th:text="| · ${r.toZone.name}|"></span>
-            </td>
-            <td>
-              <span class="badge badge--confirmed" th:text="${r.serviceType}">STANDARD</span>
-            </td>
-            <td class="num" th:text="${#numbers.formatDecimal(r.weightFromKg, 1, 3)}">0.000</td>
-            <td class="num" th:text="${#numbers.formatDecimal(r.weightToKg, 1, 3)}">1.000</td>
-            <td class="num" th:text="${#numbers.formatDecimal(r.basePrice, 1, 'COMMA', 0, 'POINT')}">20,000</td>
-            <td class="num" th:text="${r.extraPricePerKg != null ? #numbers.formatDecimal(r.extraPricePerKg, 1, 'COMMA', 0, 'POINT') : '-'}">-</td>
-            <td data-no-row-click="true">
-              <div class="table-actions">
-                <button type="button" class="btn btn--ghost btn--sm" data-action="detail">Details</button>
-                <button type="button" class="btn btn--ghost btn--sm"
-                        th:if="${table.status.name() == 'DRAFT'}"
-                        data-action="edit">Edit</button>
-                <form th:if="${table.status.name() == 'DRAFT'}"
-                      th:action="@{/price-tables/{id}/rates/{rateId}/delete(id=${table.id}, rateId=${r.id})}" method="post"
-                      onsubmit="return confirm('Delete this shipping rate?');">
-                  <button class="btn btn--danger-ghost btn--sm" type="submit">Delete</button>
-                </form>
-              </div>
-            </td>
-          </tr>
+              <span class="zone-cell__name" th:text="${r.toZone.name}">Zone name</span>
+            </div>
+          </td>
+          <td>
+            <span class="badge badge--confirmed" th:text="${r.serviceType}">STANDARD</span>
+          </td>
+          <td class="num" th:text="${#numbers.formatDecimal(r.weightFromKg, 1, 3)}">0.000</td>
+          <td class="num" th:text="${#numbers.formatDecimal(r.weightToKg, 1, 3)}">1.000</td>
+          <td class="num col-money" th:text="${#numbers.formatDecimal(r.basePrice, 1, 'COMMA', 0, 'POINT')}">20,000</td>
+          <td class="num col-money" th:text="${r.extraPricePerKg != null ? #numbers.formatDecimal(r.extraPricePerKg, 1, 'COMMA', 0, 'POINT') : '-'}">-</td>
+          <td class="col-actions" data-no-row-click="true">
+            <div class="table-actions">
+              <button type="button" class="btn btn--ghost btn--sm" data-action="detail">Details</button>
+              <button type="button" class="btn btn--ghost btn--sm"
+                      th:if="${table.status.name() == 'DRAFT'}"
+                      data-action="edit">Edit</button>
+              <form th:if="${table.status.name() == 'DRAFT'}"
+                    th:action="@{/price-tables/{id}/rates/{rateId}/delete(id=${table.id}, rateId=${r.id})}" method="post"
+                    onsubmit="return confirm('Delete this shipping rate?');">
+                <button class="btn btn--danger-ghost btn--sm" type="submit">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
 
-          <tr id="empty-rate-table-row" th:if="${#lists.isEmpty(rates)}">
-            <td colspan="8">
-              <div class="empty-state">
-                <svg class="icon" aria-hidden="true"><use href="#i-tag"/></svg>
-                <p>No shipping rates in this table yet. Add a rate to get started.</p>
-              </div>
-            </td>
-          </tr>
-          <tr id="empty-rate-filter-row" hidden>
-            <td colspan="8">
-              <div class="empty-state">
-                <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
-                <p>No shipping rates match your current filters.</p>
-              </div>
-            </td>
-          </tr>
+        <tr id="empty-rate-table-row" th:if="${#lists.isEmpty(rates)}">
+          <td colspan="8">
+            <div class="empty-state">
+              <svg class="icon" aria-hidden="true"><use href="#i-tag"/></svg>
+              <p>No shipping rates in this table yet. Add a rate to get started.</p>
+            </div>
+          </td>
+        </tr>
+        <tr id="empty-rate-filter-row" hidden>
+          <td colspan="8">
+            <div class="empty-state">
+              <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+              <p>No shipping rates match your current filters.</p>
+            </div>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="pricing-surface" id="surcharges">
+    <div class="section-head">
+      <h2>Surcharges</h2>
+    </div>
+
+    <form th:if="${table.status.name() == 'DRAFT'}" class="surcharge-form" method="post"
+          th:action="@{/price-tables/{id}/surcharges(id=${table.id})}">
+      <input type="hidden" name="surchargeId" th:if="${editingSurcharge != null}"
+             th:value="${editingSurcharge.id}">
+      <div class="field">
+        <label class="field__label" for="surcharge-code">Code<span class="field__required">*</span></label>
+        <input class="input code" id="surcharge-code" name="code" placeholder="COD_FEE" maxlength="30" required
+               th:value="${editingSurcharge != null} ? ${editingSurcharge.code}"
+               th:readonly="${editingSurcharge != null}">
+      </div>
+      <div class="field">
+        <label class="field__label" for="surcharge-name">Name<span class="field__required">*</span></label>
+        <input class="input" id="surcharge-name" name="name" placeholder="COD fee" maxlength="100" required
+               th:value="${editingSurcharge != null} ? ${editingSurcharge.name}">
+      </div>
+      <div class="field">
+        <label class="field__label" for="surcharge-calc">Type<span class="field__required">*</span></label>
+        <select class="select" id="surcharge-calc" name="calcType" required>
+          <option value="" disabled selected hidden th:if="${editingSurcharge == null}">Choose type</option>
+          <option th:each="c : ${calcTypes}" th:value="${c.name()}"
+                  th:text="${c.name() == 'PERCENT' ? 'Percent' : 'Fixed amount'}"
+                  th:selected="${editingSurcharge != null and editingSurcharge.calcType == c}">Fixed amount</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="field__label" for="surcharge-value">Value<span class="field__required">*</span></label>
+        <input class="input num" id="surcharge-value" name="value" type="number" step="0.0001" min="0.0001" required
+               placeholder="Amount"
+               th:value="${editingSurcharge != null} ? ${editingSurcharge.value.stripTrailingZeros().toPlainString()}">
+      </div>
+      <div class="field">
+        <label class="field__label" for="surcharge-condition">Applies when</label>
+        <select class="select" id="surcharge-condition" name="conditionType">
+          <option th:each="c : ${surchargeConditions}" th:value="${c.name()}"
+                  th:text="${c.name() == 'REMOTE_AREA' ? 'Remote area' : (c.name() == 'COD' ? 'COD' : #strings.capitalize(#strings.toLowerCase(c.name())))}"
+                  th:selected="${editingSurcharge != null and editingSurcharge.conditionType == c.name()}">Always</option>
+        </select>
+      </div>
+      <div class="surcharge-form__actions">
+        <button class="btn btn--primary" type="submit"
+                th:text="${editingSurcharge != null} ? 'Save surcharge' : 'Add surcharge'">Add surcharge</button>
+        <a class="btn btn--secondary" th:if="${editingSurcharge != null}"
+           th:href="@{/price-tables/{id}(id=${table.id})}">Cancel</a>
+      </div>
+    </form>
+
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+        <tr>
+          <th>Code</th>
+          <th>Name</th>
+          <th>Type</th>
+          <th class="num">Value</th>
+          <th>Applies when</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="s : ${surcharges}">
+          <td><span class="code" th:text="${s.code}">COD_FEE</span></td>
+          <td th:text="${s.name}">COD fee</td>
+          <td><span class="badge badge--confirmed"
+                    th:text="${s.calcType.name() == 'PERCENT' ? 'Percent' : 'Fixed amount'}">Fixed amount</span></td>
+          <td class="num"
+              th:text="${s.calcType.name() == 'PERCENT' ? s.value.stripTrailingZeros().toPlainString() + '%' : #numbers.formatDecimal(s.value, 1, 'COMMA', 0, 'POINT')}">10,000</td>
+          <td th:text="${s.conditionType == null or s.conditionType == 'ALWAYS'} ? 'Always' : (s.conditionType == 'REMOTE_AREA' ? 'Remote area' : (s.conditionType == 'COD' ? 'COD' : 'Fragile'))">Always</td>
+          <td>
+            <span class="badge" th:classappend="${s.active} ? 'badge--delivered' : 'badge--cancelled'"
+                  th:text="${s.active} ? 'Active' : 'Inactive'">Active</span>
+          </td>
+          <td>
+            <div class="table-actions" th:if="${table.status.name() == 'DRAFT'}">
+              <a class="btn btn--ghost btn--sm"
+                 th:href="@{|/price-tables/${table.id}?editSurcharge=${s.id}#surcharges|}">Edit</a>
+              <form th:action="@{/price-tables/{id}/surcharges/{sid}/toggle(id=${table.id}, sid=${s.id})}" method="post">
+                <button class="btn btn--ghost btn--sm" type="submit"
+                        th:text="${s.active} ? 'Disable' : 'Enable'">Disable</button>
+              </form>
+              <form th:action="@{/price-tables/{id}/surcharges/{sid}/delete(id=${table.id}, sid=${s.id})}" method="post"
+                    onsubmit="return confirm('Delete this surcharge?');">
+                <button class="btn btn--danger-ghost btn--sm" type="submit">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(surcharges)}">
+          <td colspan="7"><div class="empty-state"><p>No surcharges declared for this price table.</p></div></td>
+        </tr>
         </tbody>
       </table>
     </div>
