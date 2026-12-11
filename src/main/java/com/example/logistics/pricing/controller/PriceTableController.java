@@ -42,7 +42,9 @@ public class PriceTableController {
     private final PriceTemplateWriter templateWriter;
     private final SurchargeService surchargeService;
 
-    public PriceTableController(PriceTableService tables, PriceRateService rates, PricingZoneRepository zones, PriceImportService importService, PriceTemplateWriter templateWriter, SurchargeService surchargeService) {
+    public PriceTableController(PriceTableService tables, PriceRateService rates, PricingZoneRepository zones,
+                                PriceImportService importService, PriceTemplateWriter templateWriter,
+                                SurchargeService surchargeService) {
         this.tables = tables;
         this.rates = rates;
         this.zones = zones;
@@ -156,7 +158,6 @@ public class PriceTableController {
                 ra.addFlashAttribute("importErrors", result.errors());
                 throw new IllegalArgumentException("File có " + result.errors().size() + " lỗi, chưa có dòng nào được lưu");
             }
-            // thông báo thành công: "Đã nhập " + result.imported() + " dòng giá"
         });
     }
 
