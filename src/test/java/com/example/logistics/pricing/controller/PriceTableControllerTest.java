@@ -4,8 +4,11 @@ import com.example.logistics.auth.SecurityConfig;
 import com.example.logistics.entities.PriceTable;
 import com.example.logistics.entities.enums.PriceStatus;
 import com.example.logistics.pricing.repository.PricingZoneRepository;
+import com.example.logistics.pricing.service.PriceImportService;
 import com.example.logistics.pricing.service.PriceRateService;
 import com.example.logistics.pricing.service.PriceTableService;
+import com.example.logistics.pricing.service.SurchargeService;
+import com.example.logistics.pricing.excel.PriceTemplateWriter;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -38,6 +41,15 @@ class PriceTableControllerTest {
     @MockitoBean
     private PricingZoneRepository zones;
 
+    @MockitoBean
+    private PriceImportService importService;
+
+    @MockitoBean
+    private PriceTemplateWriter templateWriter;
+
+    @MockitoBean
+    private SurchargeService surcharges;
+
     @Test
     @WithMockUser(roles = "ACCOUNTANT")
     void accountantCanViewPriceTablesAndDetail() throws Exception {
@@ -53,19 +65,20 @@ class PriceTableControllerTest {
         when(tables.getById(1L)).thenReturn(table);
         when(rates.listByTable(1L)).thenReturn(List.of());
         when(zones.findAllByOrderByCodeAsc()).thenReturn(List.of());
+        when(surcharges.listByTable(1L)).thenReturn(List.of());
 
-        mvc.perform(get("/price-tables"))
+        mvc.perform(get("/price-table-list"))
                 .andExpect(status().isOk())
-                .andExpect(view().name("accountant/pages/price-tables"));
+                .andExpect(view().name("accountant/pages/price-table-list"));
 
-        mvc.perform(get("/price-tables/1"))
+        mvc.perform(get("/price-table-list/1"))
                 .andExpect(status().isOk())
-                .andExpect(view().name("accountant/pages/price-table-detail"));
+                .andExpect(view().name("accountant/pages/price-rate-list"));
     }
 
     @Test
     @WithMockUser(roles = "SENDER")
     void nonAccountantCannotOpenPriceTables() throws Exception {
-        mvc.perform(get("/price-tables")).andExpect(status().isForbidden());
+        mvc.perform(get("/price-table-list")).andExpect(status().isForbidden());
     }
 }

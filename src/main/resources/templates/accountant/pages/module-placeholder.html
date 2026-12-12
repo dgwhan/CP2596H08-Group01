@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page(${pageTitle}, ${activeMenu}, ~{::section})}">
+<body>
+<section>
+  <div class="page-header">
+    <div>
+      <h1 th:text="${pageTitle}">Accountant module</h1>
+      <p class="page-header__meta" th:text="${description}">Module details will appear here.</p>
+    </div>
+  </div>
+  <div class="card">
+    <div class="empty-state">
+      <svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg>
+      <p th:text="${description}">Module details will appear here once this module is built.</p>
+    </div>
+  </div>
+</section>
+</body>
+</html>

@@ -1,0 +1,363 @@
+/* ---------- price rate list page ---------- */
+.pricing-page {
+    display: grid;
+    gap: var(--space-4);
+}
+
+.page-header__main {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.breadcrumb {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--fs-small);
+    color: var(--text-muted);
+}
+
+.breadcrumb a {
+    color: var(--text-muted);
+    text-decoration: none;
+}
+
+.breadcrumb a:hover {
+    color: var(--accent);
+}
+
+.page-header__title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.page-header__title-row h1 {
+    margin: 0;
+}
+
+.effective-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.effective-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 2px var(--space-3);
+    border-radius: var(--radius-pill);
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    font-size: var(--fs-small);
+}
+
+.effective-pill__label {
+    color: var(--text-muted);
+}
+
+.meta-divider {
+    color: var(--text-muted);
+}
+
+.icon--sm {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+}
+
+.text-muted {
+    color: var(--text-muted);
+}
+
+.num {
+    font-variant-numeric: tabular-nums lining-nums;
+}
+
+.code {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums lining-nums;
+    white-space: nowrap;
+}
+
+.alert__content {
+    display: grid;
+    gap: var(--space-2);
+    flex: 1;
+}
+
+/* Khối bề mặt chính: tabs, toolbar, bảng rates & surcharges */
+.pricing-surface {
+    background: var(--surface-card);
+    border: 1px solid var(--border);
+    border-radius: 0;
+    box-shadow: none;
+    overflow: hidden;
+}
+
+.tab-strip {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-4) 0;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-card);
+    overflow-x: auto;
+}
+
+.tab-strip__item {
+    display: inline-flex;
+    align-items: center;
+    height: 40px;
+    padding: 0 var(--space-3);
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease;
+}
+
+.tab-strip__item:hover {
+    color: var(--text);
+}
+
+.tab-strip__item.is-active,
+.tab-strip__item[aria-selected="true"] {
+    color: var(--accent);
+    font-weight: 600;
+    border-bottom-color: var(--accent);
+}
+
+.toolbar-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-card);
+}
+
+.toolbar-row__search {
+    position: relative;
+    flex: 1 1 280px;
+    max-width: 360px;
+    display: flex;
+    align-items: center;
+}
+
+.toolbar-row__search > .icon {
+    position: absolute;
+    left: 12px;
+    color: var(--text-muted);
+    pointer-events: none;
+}
+
+.toolbar-row__search > .input {
+    height: 38px;
+    padding-left: 36px;
+}
+
+.toolbar-row__meta {
+    font-size: var(--fs-small);
+    white-space: nowrap;
+}
+
+/* Bảng shipping rates */
+.table-wrap--scroll {
+    overflow-x: auto;
+}
+
+.pricing-table {
+    min-width: 920px;
+}
+
+.pricing-table th {
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-size: var(--fs-caption);
+    font-weight: 600;
+    padding: var(--space-3) var(--space-4);
+}
+
+.pricing-table td {
+    padding: var(--space-3) var(--space-4);
+}
+
+.pricing-table tbody tr[data-row="true"] {
+    cursor: pointer;
+    transition: background-color var(--dur-fast) ease;
+}
+
+.pricing-table tbody tr[data-row="true"]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+
+.col-zone {
+    max-width: 240px;
+}
+
+.zone-cell {
+    display: grid;
+    gap: 2px;
+}
+
+.zone-cell__name {
+    font-size: var(--fs-small);
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pricing-table .num,
+.col-money {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.col-actions,
+.pricing-table th:last-child,
+.pricing-table td:last-child {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.table-actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+    gap: 6px;
+}
+
+.table-actions > form {
+    display: inline-flex;
+    margin: 0;
+}
+
+.btn--danger-ghost {
+    background: transparent;
+    color: var(--danger);
+}
+
+.btn--danger-ghost:hover {
+    background: var(--danger-soft);
+    color: var(--danger);
+}
+
+.empty-state > .icon {
+    width: 24px;
+    height: 24px;
+    color: var(--text-muted);
+}
+
+/* Khu vực Surcharges */
+.section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-5);
+    border-bottom: 1px solid var(--border);
+}
+
+.section-head h2 {
+    margin: 0;
+    font-size: 1.05rem;
+}
+
+.surcharge-form {
+    display: grid;
+    gap: var(--space-3) var(--space-4);
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    align-items: end;
+    padding: var(--space-4) var(--space-5);
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-subtle);
+}
+
+.surcharge-form .input,
+.surcharge-form .select {
+    height: 38px;
+}
+
+.surcharge-form__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.input.code {
+    text-transform: uppercase;
+}
+
+.input.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Keep rate management controls aligned with the compact price table list. */
+.pricing-page .btn {
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    letter-spacing: 0;
+    box-shadow: none;
+}
+
+.pricing-page .btn--sm {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 12px;
+}
+
+.pricing-page .btn--ghost {
+    font-weight: 500;
+}
+
+.pricing-page .tab-strip {
+    gap: 4px;
+    padding: 4px 16px 0;
+}
+
+.pricing-page .tab-strip__item {
+    height: 36px;
+    padding: 0 12px;
+}
+
+.pricing-page .toolbar-row {
+    gap: 12px;
+    padding: 12px 16px;
+}
+
+.pricing-page .toolbar-row__search > .input {
+    height: 34px;
+}
+
+.pricing-page .pricing-table th {
+    padding: 10px 14px;
+    background: var(--surface-subtle);
+    font-size: 11px;
+    letter-spacing: 0.035em;
+}
+
+.pricing-page .pricing-table td {
+    padding: 8px 14px;
+    line-height: 1.4;
+}
+
+.pricing-page .table-actions {
+    gap: 2px;
+}

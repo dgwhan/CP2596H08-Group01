@@ -1,0 +1,367 @@
+/* ---------- price tables list page ---------- */
+.pricing-page {
+    display: grid;
+    gap: var(--space-4);
+}
+
+.pricing-surface {
+    background: var(--surface-card);
+    border: 1px solid var(--border);
+    border-radius: 0;
+    box-shadow: none;
+    overflow: hidden;
+}
+
+/* Tabs trạng thái: All | Draft | Active | Expired */
+.tab-strip {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-4) 0;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-card);
+    overflow-x: auto;
+}
+
+.tab-strip__item {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    height: 40px;
+    padding: 0 var(--space-3);
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease, background-color var(--dur-fast) ease;
+}
+
+.tab-strip__item:hover {
+    color: var(--text);
+}
+
+.tab-strip__item.is-active,
+.tab-strip__item[aria-selected="true"] {
+    color: var(--accent);
+    font-weight: 600;
+    border-bottom-color: var(--accent);
+}
+
+/* Thanh tìm kiếm + lọc ngày */
+.toolbar-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-card);
+}
+
+.toolbar-row__search {
+    position: relative;
+    flex: 1 1 280px;
+    max-width: 360px;
+    display: flex;
+    align-items: center;
+}
+
+.toolbar-row__search > .icon {
+    position: absolute;
+    left: 12px;
+    color: var(--text-muted);
+    pointer-events: none;
+}
+
+.toolbar-row__search > .input {
+    height: 38px;
+    padding-left: 36px;
+}
+
+.toolbar-row__dates {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.toolbar-row__dates > .input {
+    width: auto;
+    min-width: 150px;
+    height: 38px;
+    padding: 0 var(--space-3);
+}
+
+.toolbar-row__sep {
+    font-size: var(--fs-small);
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+/* Tinh chỉnh bảng cho price-tables-grid */
+.pricing-table {
+    min-width: 860px;
+}
+
+.pricing-table th {
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-size: var(--fs-caption);
+    font-weight: 600;
+    padding: var(--space-3) var(--space-4);
+}
+
+.pricing-table td {
+    padding: var(--space-3) var(--space-4);
+}
+
+.pricing-table tbody tr[data-row="true"] {
+    cursor: pointer;
+    transition: background-color var(--dur-fast) ease;
+}
+
+.pricing-table tbody tr[data-row="true"]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+
+/* Cột Code: tránh bẻ gãy giữa mã dài */
+.pricing-table .code {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums lining-nums;
+    white-space: nowrap;
+    color: var(--text);
+}
+
+.pricing-table .date-col {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--text-muted);
+}
+
+.pricing-table .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Cột Actions: giữ thẳng hàng trên 1 dòng, không rớt dòng lộn xộn */
+.pricing-table th:last-child,
+.pricing-table td:last-child {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.table-actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+    gap: 6px;
+}
+
+.table-actions > form {
+    display: inline-flex;
+    margin: 0;
+}
+
+/* Biến thể nút ghost nguy hiểm (dùng cho nút Delete) */
+.btn--danger-ghost {
+    background: transparent;
+    color: var(--danger);
+}
+
+.btn--danger-ghost:hover {
+    background: var(--danger-soft);
+    color: var(--danger);
+}
+
+.pricing-table .empty-state > .icon {
+    width: 24px;
+    height: 24px;
+    color: var(--text-muted);
+}
+
+@media (max-width: 768px) {
+    .toolbar-row__search {
+        max-width: none;
+        flex-basis: 100%;
+    }
+
+    .toolbar-row__dates {
+        width: 100%;
+    }
+
+    .toolbar-row__dates > .input {
+        flex: 1 1 130px;
+    }
+}
+
+/* Compact finance table and controls */
+.pricing-page .btn {
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    letter-spacing: 0;
+    box-shadow: none;
+}
+
+.pricing-page .btn--sm {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 12px;
+}
+
+.pricing-page .btn--ghost {
+    font-weight: 500;
+}
+
+.pricing-page .tab-strip {
+    gap: 4px;
+    padding: 4px 16px 0;
+}
+
+.pricing-page .tab-strip__item {
+    height: 36px;
+    padding: 0 12px;
+}
+
+.pricing-page .toolbar-row {
+    gap: 12px;
+    padding: 12px 16px;
+}
+
+.pricing-page .toolbar-row__search > .input,
+.pricing-page .toolbar-row__dates > .input {
+    height: 34px;
+}
+
+#price-tables-grid {
+    min-width: 1110px;
+    table-layout: fixed;
+    font-size: 13px;
+}
+
+#price-tables-grid th {
+    padding: 10px 14px;
+    background: var(--surface-subtle);
+    font-size: 11px;
+    letter-spacing: 0.035em;
+}
+
+#price-tables-grid td {
+    height: 48px;
+    padding: 8px 14px;
+    line-height: 1.4;
+}
+
+#price-tables-grid th:nth-child(1),
+#price-tables-grid td:nth-child(1) { width: 160px; }
+#price-tables-grid th:nth-child(2),
+#price-tables-grid td:nth-child(2) { width: 190px; }
+#price-tables-grid th:nth-child(3),
+#price-tables-grid td:nth-child(3) { width: 230px; }
+#price-tables-grid th:nth-child(4),
+#price-tables-grid td:nth-child(4) { width: 170px; }
+#price-tables-grid th:nth-child(5),
+#price-tables-grid td:nth-child(5) { width: 140px; }
+#price-tables-grid th:nth-child(6),
+#price-tables-grid td:nth-child(6) { width: 220px; }
+
+#price-tables-grid td:nth-child(2) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#price-tables-grid tbody tr[data-row="true"]:hover {
+    background: var(--surface-hover);
+}
+
+#price-tables-grid .table-actions {
+    gap: 2px;
+    justify-content: flex-start;
+}
+
+#price-tables-grid td:last-child {
+    text-align: left;
+}
+
+#price-tables-grid th:last-child {
+    text-align: center;
+}
+
+.row-actions-menu {
+    position: relative;
+    display: inline-flex;
+}
+
+.row-actions-menu > summary {
+    list-style: none;
+    cursor: pointer;
+}
+
+.row-actions-menu > summary::-webkit-details-marker {
+    display: none;
+}
+
+.row-actions-menu > summary svg {
+    width: 16px;
+    height: 16px;
+    fill: currentColor;
+}
+
+.row-actions-menu__items {
+    position: fixed;
+    z-index: 1000;
+    inset: 0 auto auto 0;
+    display: grid;
+    min-width: 160px;
+    padding: 4px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface-card);
+    box-shadow: var(--shadow-card);
+    text-align: left;
+}
+
+.row-actions-menu__items form {
+    margin: 0;
+}
+
+.row-actions-menu__item {
+    display: block;
+    width: 100%;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.35;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.row-actions-menu__item:hover,
+.row-actions-menu__item:focus-visible {
+    background: var(--surface-subtle);
+    color: var(--accent);
+}
+
+.row-actions-menu__item--danger {
+    color: var(--danger);
+}
+
+.row-actions-menu__item--danger:hover,
+.row-actions-menu__item--danger:focus-visible {
+    background: var(--danger-soft);
+    color: var(--danger);
+}

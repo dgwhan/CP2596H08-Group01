@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- Trang chung sau đăng nhập (GET /home). Dùng khung làm việc layout/base. -->
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{layout/base :: page('Overview', 'home', ~{::section})}">
+      th:replace="~{shared/layout/base :: page('Overview', 'home', ~{::section})}">
 <body>
 <section>
   <div class="page-header">

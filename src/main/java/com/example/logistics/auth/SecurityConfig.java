@@ -23,7 +23,7 @@ public class SecurityConfig {
                                 "/staff/**", "/vehicles/**", "/schedules/**")
                         .hasRole("DISPATCHER")
                         .requestMatchers("/my/**").hasAnyRole("DRIVER", "DELIVERYPERSON")
-                        .requestMatchers("/finance/**", "/price-tables/**", "/cod/**", "/receivables/**",
+                        .requestMatchers("/finance/**", "/price-table-list/**", "/cod/**", "/receivables/**",
                                 "/payroll/**", "/bank-verifications/**")
                         .hasRole("ACCOUNTANT")
                         .requestMatchers("/admin/**", "/hubs/**", "/contracts/**", "/users/**").hasRole("ADMIN")

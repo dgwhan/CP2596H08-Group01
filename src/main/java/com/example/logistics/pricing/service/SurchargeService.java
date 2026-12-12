@@ -9,7 +9,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 //scope acc-01: manage surcharge and condition_type includes price table
@@ -29,6 +32,55 @@ public class SurchargeService {
     @Transactional(readOnly = true)
     public List<Surcharge> listByTable(Long priceTableId) {
         return surchargeRepository.findByPriceTableIdOrderByCodeAsc(priceTableId);
+    }
+
+    /**
+     * Calculates active surcharges on the pre-surcharge shipping fee. COD percentage
+     * surcharges use the COD amount as their basis; all other percentage surcharges
+     * use the shipping fee (base rate plus any per-kg excess).
+     */
+    @Transactional(readOnly = true)
+    public BigDecimal calculateTotal(Long priceTableId, BigDecimal shippingFee, BigDecimal codAmount,
+                                     Set<SurchargeCondition> orderConditions) {
+        requireNonNegative(shippingFee, "Shipping fee");
+        requireNonNegative(codAmount, "COD amount");
+        Set<SurchargeCondition> conditions = orderConditions == null ? Set.of() : orderConditions;
+
+        BigDecimal total = BigDecimal.ZERO;
+        for (Surcharge surcharge : surchargeRepository
+                .findByPriceTableIdAndIsActiveTrueOrderByCode(priceTableId)) {
+            SurchargeCondition condition = parseCondition(surcharge.getConditionType());
+            if (!applies(condition, codAmount, conditions)) continue;
+
+            BigDecimal amount = surcharge.getValue();
+            if (surcharge.getCalcType() == CalcType.PERCENT) {
+                BigDecimal basis = condition == SurchargeCondition.COD ? codAmount : shippingFee;
+                amount = basis.multiply(surcharge.getValue())
+                        .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+            } else {
+                amount = amount.setScale(2, RoundingMode.HALF_UP);
+            }
+            total = total.add(amount);
+        }
+        return total.setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private boolean applies(SurchargeCondition condition, BigDecimal codAmount,
+                            Set<SurchargeCondition> orderConditions) {
+        if (condition == SurchargeCondition.ALWAYS) return true;
+        if (condition == SurchargeCondition.COD) return codAmount.signum() > 0;
+        return orderConditions.contains(condition);
+    }
+
+    private SurchargeCondition parseCondition(String condition) {
+        if (condition == null || condition.isBlank()) return SurchargeCondition.ALWAYS;
+        return SurchargeCondition.valueOf(condition.trim().toUpperCase(Locale.ROOT));
+    }
+
+    private void requireNonNegative(BigDecimal amount, String label) {
+        if (amount == null || amount.signum() < 0) {
+            throw new IllegalArgumentException(label + " must be zero or greater");
+        }
     }
 
     @Transactional(readOnly = true)

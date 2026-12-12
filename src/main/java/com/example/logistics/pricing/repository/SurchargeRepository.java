@@ -9,4 +9,5 @@ public interface SurchargeRepository extends JpaRepository<Surcharge, Long> {
     List<Surcharge> findByPriceTableIdAndIsActiveTrueOrderByCode(Long priceTableId);
     List<Surcharge> findByPriceTableIdOrderByCodeAsc(Long priceTableId);
     boolean existsByPriceTableIdAndCodeIgnoreCase(Long priceTableId, String code);
+    void deleteByPriceTableId(Long priceTableId);
 }

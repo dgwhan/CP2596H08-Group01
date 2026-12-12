@@ -4,6 +4,7 @@ import com.example.logistics.entities.PriceRate;
 import com.example.logistics.entities.enums.PriceStatus;
 import com.example.logistics.entities.PriceTable;
 import com.example.logistics.pricing.repository.PriceTableRepository;
+import com.example.logistics.pricing.repository.SurchargeRepository;
 import com.example.logistics.sender.repository.PriceRateRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,10 +18,13 @@ public class PriceTableService {
 
     private final PriceTableRepository tables;
     private final PriceRateRepository rates;
+    private final SurchargeRepository surcharges;
 
-    public PriceTableService(PriceTableRepository tables, PriceRateRepository rates) {
+    public PriceTableService(PriceTableRepository tables, PriceRateRepository rates,
+                             SurchargeRepository surcharges) {
         this.tables = tables;
         this.rates = rates;
+        this.surcharges = surcharges;
     }
 
     @Transactional(readOnly = true)
@@ -91,6 +95,8 @@ public class PriceTableService {
     public void delete(Long id) {
         PriceTable t = getById(id);
         requireDraft(t);
+        rates.deleteByPriceTableId(id);
+        surcharges.deleteByPriceTableId(id);
         tables.delete(t);
     }
 

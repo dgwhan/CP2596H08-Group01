@@ -84,7 +84,7 @@
         </div>
       </div>
 
-      <form id="rate-form-view" th:action="@{/price-tables/{id}/rates(id=${table.id})}" method="post" hidden>
+      <form id="rate-form-view" class="form-section" th:action="@{/price-table-list/{id}/rates(id=${table.id})}" method="post" hidden>
         <input type="hidden" id="rate-form-id" name="rateId">
 
         <div class="alert alert--warning" id="rate-form-lock-alert" role="alert" hidden>

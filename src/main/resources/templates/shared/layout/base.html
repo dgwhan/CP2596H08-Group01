@@ -2,7 +2,7 @@
 <!--
   Khung trang làm việc (sau đăng nhập): sidebar + header + nội dung.
   Dùng trong một trang:
-    <html th:replace="~{layout/base :: page('Đơn hàng', 'snd-orders', ~{::section})}" xmlns:th="http://www.thymeleaf.org">
+    <html th:replace="~{shared/layout/base :: page('Đơn hàng', 'snd-orders', ~{::section})}" xmlns:th="http://www.thymeleaf.org">
     <body><section> ...nội dung... </section></body></html>
   Tham số active là khóa menu trong layout/sidebar.html, dùng để tô mục đang chọn.
 -->
@@ -26,10 +26,10 @@
 <th:block th:replace="~{fragments/icons :: sprite}"></th:block>
 <div class="app">
   <a class="skip-link" href="#main">Skip to main content</a>
-  <aside th:replace="~{layout/sidebar :: sidebar}"></aside>
+  <aside th:replace="~{shared/layout/sidebar :: sidebar}"></aside>
   <div class="sidebar-overlay" aria-hidden="true"></div>
   <div class="app-main">
-    <header th:replace="~{layout/header :: header(${title})}"></header>
+    <header th:replace="~{shared/layout/header :: header(${title})}"></header>
     <main id="main" class="app-content" th:insert="${content}"></main>
   </div>
 </div>

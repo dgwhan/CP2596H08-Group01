@@ -1,0 +1,14 @@
+/* ---------- bảng ---------- */
+.table-wrap { overflow-x: auto; }
+.table-wrap > .table { min-width: 640px; }
+.table { width: 100%; font-size: var(--fs-body); }
+.table th {
+    text-align: left; font-size: var(--fs-small); font-weight: 500; color: var(--text-muted);
+    background: var(--surface-subtle); padding: var(--space-2) var(--space-4); white-space: nowrap;
+}
+.table td { padding: var(--space-3) var(--space-4); border-top: 1px solid var(--border); vertical-align: middle; }
+.table tbody tr:hover { background: var(--surface-hover); }
+.table .num { text-align: right; }
+.table tfoot td { font-weight: 600; border-top: 2px solid var(--text); }
+
+.empty-state { padding: var(--space-8) var(--space-5); text-align: center; display: grid; justify-items: center; gap: var(--space-3); color: var(--text-muted); }

@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout/base :: page(${table.name}, 'acc-pricing', ~{::section})}">
+      th:replace="~{shared/layout/base :: page(${table.name}, 'acc-pricing', ~{::section})}">
 <body>
 <section class="pricing-page">
-  <link rel="stylesheet" th:href="@{/accountant/styles/accountant.css}">
+  <link rel="stylesheet" th:href="@{/accountant/styles/price-rate-list.css}">
 
   <div class="page-header">
     <div class="page-header__main">
       <nav class="breadcrumb" aria-label="Breadcrumb">
-        <a th:href="@{/price-tables}">Price tables</a>
+        <a th:href="@{/price-table-list}">Price tables</a>
         <span aria-hidden="true">/</span>
         <span class="code" th:text="${table.code}">PT-2026</span>
       </nav>
@@ -42,18 +42,18 @@
       </button>
 
       <form th:if="${table.status.name() != 'DRAFT'}"
-            th:action="@{/price-tables/{id}/duplicate(id=${table.id})}" method="post">
+            th:action="@{/price-table-list/{id}/duplicate(id=${table.id})}" method="post">
         <button class="btn btn--primary" type="submit">Duplicate as draft</button>
       </form>
 
       <!-- Secondary state action -->
       <form th:if="${table.status.name() == 'DRAFT'}"
-            th:action="@{/price-tables/{id}/activate(id=${table.id})}" method="post">
+            th:action="@{/price-table-list/{id}/activate(id=${table.id})}" method="post">
         <button class="btn btn--secondary" type="submit">Activate table</button>
       </form>
 
       <form th:if="${table.status.name() == 'ACTIVE'}"
-            th:action="@{/price-tables/{id}/expire(id=${table.id})}" method="post">
+            th:action="@{/price-table-list/{id}/expire(id=${table.id})}" method="post">
         <button class="btn btn--secondary" type="submit">Expire table</button>
       </form>
 
@@ -65,13 +65,13 @@
         </summary>
         <div class="dropdown__menu">
           <label for="rate-import-file" class="dropdown__item">Import Excel (.xlsx)</label>
-          <a class="dropdown__item" th:href="@{/price-tables/rates/import/template}">Download template</a>
+          <a class="dropdown__item" th:href="@{/price-table-list/rates/import/template}">Download template</a>
         </div>
       </details>
 
       <form th:if="${table.status.name() == 'DRAFT'}"
             hidden
-            th:action="@{/price-tables/{id}/rates/import(id=${table.id})}"
+            th:action="@{/price-table-list/{id}/rates/import(id=${table.id})}"
             method="post" enctype="multipart/form-data">
         <input type="file" id="rate-import-file" name="file" accept=".xlsx" hidden
                onchange="if (this.files.length) this.form.submit();">
@@ -125,7 +125,7 @@
       <button type="button" class="tab-strip__item" role="tab" aria-selected="false"
               th:each="s : ${serviceTypes}"
               th:attr="data-service-filter=${s.name()}"
-              th:text="${s.name()}">STANDARD</button>
+              th:text="${#strings.capitalize(#strings.toLowerCase(s.name()))}">Standard</button>
     </nav>
 
     <div class="toolbar-row" role="region" aria-label="Search shipping rates">
@@ -195,7 +195,7 @@
                       th:if="${table.status.name() == 'DRAFT'}"
                       data-action="edit">Edit</button>
               <form th:if="${table.status.name() == 'DRAFT'}"
-                    th:action="@{/price-tables/{id}/rates/{rateId}/delete(id=${table.id}, rateId=${r.id})}" method="post"
+                    th:action="@{/price-table-list/{id}/rates/{rateId}/delete(id=${table.id}, rateId=${r.id})}" method="post"
                     onsubmit="return confirm('Delete this shipping rate?');">
                 <button class="btn btn--danger-ghost btn--sm" type="submit">Delete</button>
               </form>
@@ -230,7 +230,7 @@
     </div>
 
     <form th:if="${table.status.name() == 'DRAFT'}" class="surcharge-form" method="post"
-          th:action="@{/price-tables/{id}/surcharges(id=${table.id})}">
+          th:action="@{/price-table-list/{id}/surcharges(id=${table.id})}">
       <input type="hidden" name="surchargeId" th:if="${editingSurcharge != null}"
              th:value="${editingSurcharge.id}">
       <div class="field">
@@ -271,7 +271,7 @@
         <button class="btn btn--primary" type="submit"
                 th:text="${editingSurcharge != null} ? 'Save surcharge' : 'Add surcharge'">Add surcharge</button>
         <a class="btn btn--secondary" th:if="${editingSurcharge != null}"
-           th:href="@{/price-tables/{id}(id=${table.id})}">Cancel</a>
+           th:href="@{/price-table-list/{id}(id=${table.id})}">Cancel</a>
       </div>
     </form>
 
@@ -304,12 +304,12 @@
           <td>
             <div class="table-actions" th:if="${table.status.name() == 'DRAFT'}">
               <a class="btn btn--ghost btn--sm"
-                 th:href="@{|/price-tables/${table.id}?editSurcharge=${s.id}#surcharges|}">Edit</a>
-              <form th:action="@{/price-tables/{id}/surcharges/{sid}/toggle(id=${table.id}, sid=${s.id})}" method="post">
+                 th:href="@{|/price-table-list/${table.id}?editSurcharge=${s.id}#surcharges|}">Edit</a>
+              <form th:action="@{/price-table-list/{id}/surcharges/{sid}/toggle(id=${table.id}, sid=${s.id})}" method="post">
                 <button class="btn btn--ghost btn--sm" type="submit"
                         th:text="${s.active} ? 'Disable' : 'Enable'">Disable</button>
               </form>
-              <form th:action="@{/price-tables/{id}/surcharges/{sid}/delete(id=${table.id}, sid=${s.id})}" method="post"
+              <form th:action="@{/price-table-list/{id}/surcharges/{sid}/delete(id=${table.id}, sid=${s.id})}" method="post"
                     onsubmit="return confirm('Delete this surcharge?');">
                 <button class="btn btn--danger-ghost btn--sm" type="submit">Delete</button>
               </form>

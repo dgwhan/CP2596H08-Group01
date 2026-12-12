@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <!--
   Khung trang công khai (landing, tra cứu, đăng nhập).
-  Dùng: <html th:replace="~{layout/public :: page('Tiêu đề tab', 'Mô tả SEO', ~{::#content})}">
-  Trang tự đặt <header th:replace="~{layout/public :: siteHeader}"> ở vị trí mình muốn (thường trong khối nền tối).
+  Dùng: <html th:replace="~{shared/layout/public :: page('Tiêu đề tab', 'Mô tả SEO', ~{::#content})}">
+  Trang tự đặt <header th:replace="~{shared/layout/public :: siteHeader}"> ở vị trí mình muốn (thường trong khối nền tối).
 -->
 <html lang="en" xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, description, content)">
 <head>
@@ -25,7 +25,7 @@
 <th:block th:replace="~{fragments/icons :: sprite}"></th:block>
 <a class="skip-link" href="#main">Skip to main content</a>
 <th:block th:replace="${content}"></th:block>
-<th:block th:replace="~{layout/public :: siteFooter}"></th:block>
+<th:block th:replace="~{shared/layout/public :: siteFooter}"></th:block>
 </body>
 </html>
 

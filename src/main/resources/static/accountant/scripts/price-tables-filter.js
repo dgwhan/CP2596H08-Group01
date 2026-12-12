@@ -6,7 +6,7 @@
   const rows = Array.from(document.querySelectorAll("#price-tables-grid tbody tr[data-row]"));
   const emptyFilterRow = document.getElementById("empty-filter-row");
 
-  let activeStatusFilter = "ALL";
+  let activeStatusFilter = "ACTIVE";
 
   function applyFilters() {
     const q = (queryInput?.value || "").trim().toLowerCase();
@@ -51,4 +51,6 @@
       applyFilters();
     });
   });
+
+  applyFilters();
 })();

@@ -32,7 +32,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 @Controller
-@RequestMapping("/price-tables")
+@RequestMapping("/price-table-list")
 public class PriceTableController {
 
     private final PriceTableService tables;
@@ -61,7 +61,7 @@ public class PriceTableController {
             tables.requireDraft(editing);
             model.addAttribute("editing", editing);
         }
-        return "accountant/pages/price-tables";
+        return "accountant/pages/price-table-list";
     }
 
     @PostMapping
@@ -72,7 +72,7 @@ public class PriceTableController {
                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate effectiveTo,
                        @RequestParam Integer volumetricDivisor,
                        RedirectAttributes ra) {
-        return Forms.submit(ra, "/price-tables", () -> {
+        return Forms.submit(ra, "/price-table-list", () -> {
             if (id == null) {
                 tables.create(code, name, effectiveFrom, effectiveTo, volumetricDivisor);
             } else {
@@ -83,22 +83,22 @@ public class PriceTableController {
 
     @PostMapping("/{id}/activate")
     public String activate(@PathVariable Long id, RedirectAttributes ra) {
-        return Forms.submit(ra, "/price-tables/" + id, () -> tables.activate(id));
+        return Forms.submit(ra, "/price-table-list/" + id, () -> tables.activate(id));
     }
 
     @PostMapping("/{id}/expire")
     public String expire(@PathVariable Long id, RedirectAttributes ra) {
-        return Forms.submit(ra, "/price-tables/" + id, () -> tables.expire(id));
+        return Forms.submit(ra, "/price-table-list/" + id, () -> tables.expire(id));
     }
 
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable Long id, RedirectAttributes ra) {
-        return Forms.submit(ra, "/price-tables", () -> tables.delete(id));
+        return Forms.submit(ra, "/price-table-list", () -> tables.delete(id));
     }
 
     @PostMapping("/{id}/duplicate")
     public String duplicate(@PathVariable Long id, RedirectAttributes ra) {
-        return Forms.submit(ra, "/price-tables", () -> tables.duplicate(id));
+        return Forms.submit(ra, "/price-table-list", () -> tables.duplicate(id));
     }
 
     @GetMapping("/{id}")
@@ -121,7 +121,7 @@ public class PriceTableController {
         if (editSurcharge != null) {
             model.addAttribute("editingSurcharge", surchargeService.getById(id, editSurcharge));
         }
-        return "accountant/pages/price-table-detail";
+        return "accountant/pages/price-rate-list";
     }
 
     @PostMapping("/{id}/rates")
@@ -135,7 +135,7 @@ public class PriceTableController {
                            @RequestParam BigDecimal basePrice,
                            @RequestParam(required = false) BigDecimal extraPricePerKg,
                            RedirectAttributes ra) {
-        return Forms.submit(ra, "/price-tables/" + id, () -> {
+        return Forms.submit(ra, "/price-table-list/" + id, () -> {
             if (rateId == null) {
                 rates.create(id, fromZoneId, toZoneId, serviceType, weightFromKg, weightToKg, basePrice, extraPricePerKg);
             } else {
@@ -146,13 +146,13 @@ public class PriceTableController {
 
     @PostMapping("/{id}/rates/{rateId}/delete")
     public String deleteRate(@PathVariable Long id, @PathVariable Long rateId, RedirectAttributes ra) {
-        return Forms.submit(ra, "/price-tables/" + id, () -> rates.delete(id, rateId));
+        return Forms.submit(ra, "/price-table-list/" + id, () -> rates.delete(id, rateId));
     }
 
     @PostMapping("/{id}/rates/import")
     public String importRates(@PathVariable Long id, @RequestParam("file") MultipartFile file,
                               RedirectAttributes ra) {
-        return Forms.submit(ra, "/price-tables/" + id, () -> {
+        return Forms.submit(ra, "/price-table-list/" + id, () -> {
             PriceImportResult result = importService.importRates(id, file);
             if (result.hasErrors()) {
                 ra.addFlashAttribute("importErrors", result.errors());
@@ -181,7 +181,7 @@ public class PriceTableController {
                                 @RequestParam BigDecimal value,
                                 @RequestParam(required = false) String conditionType,
                                 RedirectAttributes ra) {
-        return Forms.submit(ra, "/price-tables/" + id, () -> {
+        return Forms.submit(ra, "/price-table-list/" + id, () -> {
             if (surchargeId == null) {
                 surchargeService.create(id, code, name, calcType, value, conditionType);
             } else {
@@ -192,11 +192,11 @@ public class PriceTableController {
 
     @PostMapping("/{id}/surcharges/{sid}/toggle")
     public String toggleSurcharge(@PathVariable Long id, @PathVariable Long sid, RedirectAttributes ra) {
-        return Forms.submit(ra, "/price-tables/" + id, () -> surchargeService.toggleActive(id, sid));
+        return Forms.submit(ra, "/price-table-list/" + id, () -> surchargeService.toggleActive(id, sid));
     }
 
     @PostMapping("/{id}/surcharges/{sid}/delete")
     public String deleteSurcharge(@PathVariable Long id, @PathVariable Long sid, RedirectAttributes ra) {
-        return Forms.submit(ra, "/price-tables/" + id, () -> surchargeService.delete(id, sid));
+        return Forms.submit(ra, "/price-table-list/" + id, () -> surchargeService.delete(id, sid));
     }
 }
