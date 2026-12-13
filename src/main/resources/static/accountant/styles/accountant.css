@@ -1,0 +1,244 @@
+/* Accounting workspace: typography, tabular numerals, tab strip, toolbar, table & toast */
+.pricing-page [hidden] {
+  display: none !important;
+}
+
+.pricing-page h1,
+.pricing-page h2,
+.pricing-page h3 {
+  font-family: var(--font-body);
+  letter-spacing: -0.015em;
+}
+
+.pricing-page h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.pricing-page h2 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.tabular,
+.pricing-page .num,
+.pricing-page .code,
+.pricing-page .date-col {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.pricing-page .date-col {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* ---------- Surface ---------- */
+.pricing-surface {
+  background: var(--surface-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  overflow: hidden;
+}
+
+/* ---------- Standalone Fixed Tab Strip ---------- */
+.tab-strip {
+  display: flex;
+  align-items: stretch;
+  gap: 24px;
+  padding: 0 20px;
+  height: 44px;
+  background: var(--surface-card);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+
+.tab-strip__item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: color var(--dur-fast) ease;
+}
+
+.tab-strip__item:hover {
+  color: var(--text);
+}
+
+.tab-strip__item.is-active {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.tab-strip__item.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--accent);
+  border-radius: 2px 2px 0 0;
+}
+
+/* ---------- Separate Search & Date Row ---------- */
+.toolbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 20px;
+  background: var(--surface-subtle);
+  border-bottom: 1px solid var(--border);
+}
+
+.toolbar-row__search {
+  position: relative;
+  flex: 1 1 280px;
+  max-width: 440px;
+  min-width: 220px;
+}
+
+.toolbar-row__search .icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.toolbar-row__search .input {
+  width: 100%;
+  height: 36px;
+  padding-left: 36px;
+  background: var(--surface-card);
+  font-size: 0.875rem;
+}
+
+.toolbar-row__dates {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.toolbar-row__dates .input {
+  width: 148px;
+  height: 36px;
+  padding: 0 10px;
+  background: var(--surface-card);
+  font-size: var(--fs-small);
+}
+
+.toolbar-row__sep {
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+}
+
+/* ---------- Data Table ---------- */
+.pricing-table thead th {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+  background: var(--surface-card);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 14px;
+  white-space: nowrap;
+}
+
+.pricing-table tbody td {
+  padding: 12px 14px;
+  vertical-align: middle;
+}
+
+.pricing-table tbody tr[data-row] {
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease;
+}
+
+.pricing-table tbody tr[data-row]:hover {
+  background: var(--surface-hover);
+}
+
+.pricing-table tbody tr.is-selected {
+  background: var(--accent-soft);
+}
+
+.pricing-table th.num,
+.pricing-table th.date-col {
+  text-align: right;
+}
+
+.pricing-table .code {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.table-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.table-actions form {
+  display: inline-flex;
+  margin: 0;
+}
+
+.btn--danger-ghost {
+  background: transparent;
+  color: var(--danger);
+  padding: 0 var(--space-2);
+}
+
+.btn--danger-ghost:hover {
+  background: var(--danger-soft);
+  color: var(--danger-hover);
+}
+
+/* ---------- Floating Toast ---------- */
+.toast-region {
+  position: fixed;
+  top: calc(var(--header-h) + var(--space-4));
+  right: var(--space-5);
+  z-index: calc(var(--z-modal) + 1);
+  display: grid;
+  gap: var(--space-2);
+  max-width: 380px;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--surface-card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-pop);
+  font-size: 0.875rem;
+}
+
+.toast--success {
+  border-left: 3px solid var(--success);
+}
+
+.toast--danger {
+  border-left: 3px solid var(--danger);
+}
