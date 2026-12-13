@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- Landing công khai tại "/". Spring Boot tự phục vụ templates/index.html làm trang chào, không cần controller. -->
 <html lang="en" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout/public :: page('KARGO | Business shipping, track any parcel by waybill number', 'KARGO picks up from your warehouse, moves parcels through our hub network, delivers to the door and settles COD on schedule. Track a parcel by waybill number, no account needed.', ~{::#content})}">
+      th:replace="~{shared/layout/public :: page('KARGO | Business shipping, track any parcel by waybill number', 'KARGO picks up from your warehouse, moves parcels through our hub network, delivers to the door and settles COD on schedule. Track a parcel by waybill number, no account needed.', ~{::#content})}">
 <body>
 <div id="content">
 <!-- Màn chờ logo: chỉ bật khi có JS, tắt khi video hero phát được (tối thiểu 0.7s cho khỏi chớp, tối đa 4s) -->
@@ -33,7 +33,7 @@
     });
   })();
 </script>
-<header th:replace="~{layout/public :: siteHeader}"></header>
+<header th:replace="~{shared/layout/public :: siteHeader}"></header>
 <main id="main">
 
   <section class="hero" aria-labelledby="hero-title">

@@ -1,0 +1,32 @@
+/* ---------- nút ---------- */
+.btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+    height: 42px; padding: 0 var(--space-5);
+    font-weight: 600; font-size: 0.875rem; letter-spacing: 0.01em; line-height: 1; white-space: nowrap; text-decoration: none;
+    border: 1px solid transparent; border-radius: var(--radius-control); cursor: pointer;
+    transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+.btn:active { transform: translateY(1px); }
+.btn--primary { background: var(--accent); color: #fff; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.14) inset, 0 6px 16px -8px rgba(30, 64, 200, 0.6); }
+.btn--primary:hover { background: var(--accent-hover); color: #fff; }
+.btn--primary:active { background: var(--accent-active); }
+.btn--secondary { background: var(--surface-card); border-color: var(--border-strong); color: var(--text); }
+.btn--secondary:hover { background: var(--surface-subtle); border-color: var(--ink-500); color: var(--text); }
+.btn--ghost { background: transparent; color: var(--accent); padding: 0 var(--space-3); }
+.btn--ghost:hover { background: var(--accent-soft); color: var(--accent-hover); }
+.btn--danger { background: var(--danger); color: #fff; }
+.btn--danger:hover { background: var(--danger-hover); color: #fff; }
+.btn--icon { width: 40px; padding: 0; background: transparent; color: var(--text-muted); }
+.btn--icon:hover { background: var(--surface-subtle); color: var(--text); }
+.btn--sm { height: 32px; padding: 0 var(--space-3); font-size: var(--fs-small); }
+.btn--sm.btn--icon { width: 32px; padding: 0; }
+.btn--lg { height: 52px; padding: 0 var(--space-6); font-size: var(--fs-body); }
+.btn--block { width: 100%; }
+.btn:disabled, .btn.is-loading { opacity: 0.45; pointer-events: none; }
+
+.on-dark .btn--secondary { background: transparent; border-color: rgba(230, 235, 242, 0.35); color: var(--on-dark); }
+.on-dark .btn--secondary:hover { border-color: var(--on-dark); color: #fff; }
+.on-dark .btn--ghost { color: var(--accent-on-dark); }
+.on-dark :focus-visible { box-shadow: var(--focus-ring-dark); }
+
+.btn-group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }

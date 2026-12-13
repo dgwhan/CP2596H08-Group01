@@ -11,10 +11,10 @@
     rateLimited  Boolean        true khi vượt giới hạn tra cứu theo IP
 -->
 <html lang="en" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout/public :: page(${tracking != null ? 'Waybill ' + tracking.waybillCode + ' | KARGO' : 'Track a shipment | KARGO'}, 'Track a KARGO shipment by waybill number.', ~{::#content})}">
+      th:replace="~{shared/layout/public :: page(${tracking != null ? 'Waybill ' + tracking.waybillCode + ' | KARGO' : 'Track a shipment | KARGO'}, 'Track a KARGO shipment by waybill number.', ~{::#content})}">
 <body>
 <div id="content">
-<header th:replace="~{layout/public :: siteHeader}"></header>
+<header th:replace="~{shared/layout/public :: siteHeader}"></header>
 <main id="main">
 
   <section class="track-band" aria-labelledby="track-title">

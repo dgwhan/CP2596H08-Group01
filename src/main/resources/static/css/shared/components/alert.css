@@ -1,0 +1,14 @@
+/* ---------- thông báo ---------- */
+.alert {
+    display: flex; gap: var(--space-3); padding: var(--space-3) var(--space-4);
+    border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent); border-radius: var(--radius-control);
+    background: var(--info-soft); color: var(--text);
+}
+.alert > .icon { color: var(--accent); margin-top: 2px; }
+.alert--success { background: var(--success-soft); border-color: color-mix(in srgb, var(--success) 28%, transparent); }
+.alert--success > .icon { color: var(--success); }
+.alert--warning { background: var(--warning-soft); border-color: color-mix(in srgb, var(--warning) 28%, transparent); }
+.alert--warning > .icon { color: var(--warning); }
+.alert--danger { background: var(--danger-soft); border-color: color-mix(in srgb, var(--danger) 28%, transparent); }
+.alert--danger > .icon { color: var(--danger); }
+.alert__title { font-weight: 600; }

@@ -198,11 +198,11 @@
     detailStatus.textContent = data.status;
     detailCreated.textContent = data.created;
     detailUpdated.textContent = data.updated;
-    detailRatesLink.href = "/price-tables/" + data.id;
+    detailRatesLink.href = "/price-table-list/" + data.id;
 
     btnDetailEdit.hidden = !isDraft;
     detailDuplicateForm.hidden = isDraft;
-    detailDuplicateForm.action = "/price-tables/" + data.id + "/duplicate";
+    detailDuplicateForm.action = "/price-table-list/" + data.id + "/duplicate";
 
     openDrawerShell();
   }
@@ -257,7 +257,7 @@
       lockStatusText.textContent = data.status;
       btnFormSubmit.hidden = true;
       formDuplicateForm.hidden = false;
-      formDuplicateForm.action = "/price-tables/" + data.id + "/duplicate";
+      formDuplicateForm.action = "/price-table-list/" + data.id + "/duplicate";
     }
 
     openDrawerShell();

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<!--
+  Sidebar trang làm việc. Mỗi nhóm menu chỉ hiện cho vai trò tương ứng qua sec:authorize
+  (cần thymeleaf-extras-springsecurity6; khi chưa có Spring Security thì mọi nhóm đều hiện).
+  Khóa menu (tham số thứ nhất của item) là giá trị active truyền vào layout/base :: page.
+  Đường dẫn là dự kiến; khi làm controller thật, sửa href ở đây cho khớp.
+-->
+<aside th:fragment="sidebar" class="sidebar" id="sidebar" aria-label="Main menu">
+  <a class="sidebar__brand" th:href="@{/}">
+    <svg class="brand__mark" width="28" height="28" aria-hidden="true"><use href="#kargo-mark"/></svg>
+    <span class="brand__word">KARGO</span>
+  </a>
+
+  <nav class="sidebar__nav">
+    <div class="sidebar__group" sec:authorize="hasRole('SENDER')">
+      <div class="sidebar__group-title" id="nav-sender">Customer</div>
+      <ul class="sidebar__list" aria-labelledby="nav-sender">
+        <li th:replace="~{shared/layout/sidebar :: item('snd-dashboard', '/sender', 'i-grid', 'Overview')}"></li>
+        <li th:replace="~{shared/layout/sidebar :: item('snd-orders', '/orders', 'i-box', 'Orders')}"></li>
+        <li th:replace="~{shared/layout/sidebar :: item('snd-order-new', '/orders/new', 'i-plus', 'New order')}"></li>
+        <li th:replace="~{shared/layout/sidebar :: item('snd-change', '/change-requests', 'i-swap', 'Change and cancel requests')}"></li>
+        <li th:replace="~{shared/layout/sidebar :: item('snd-complaints', '/complaints', 'i-flag', 'Complaints')}"></li>
+        <li th:replace="~{shared/layout/sidebar :: item('snd-profile', '/sender/profile', 'i-id', 'Profile')}"></li>
+        <li th:replace="~{shared/layout/sidebar :: item('snd-addresses', '/sender/addresses', 'i-building', 'Pickup addresses')}"></li>
+        <li th:replace="~{shared/layout/sidebar :: item('snd-contract', '/sender/contract', 'i-file', 'Contract and pricing')}"></li>
+        <li th:replace="~{shared/layout/sidebar :: item('snd-account-changes', '/sender/account-changes', 'i-swap', 'Account changes')}"></li>
+      </ul>
+    </div>
+
+    <div class="sidebar__group" sec:authorize="hasRole('DISPATCHER')">
+      <div class="sidebar__group-title" id="nav-dispatch">Dispatch</div>
+      <ul class="sidebar__list" aria-labelledby="nav-dispatch">
+        <li th:replace="~{shared/layout/sidebar :: item('dsp-dashboard', '/dispatch', 'i-grid', 'Overview')}"></li>
+        <li th:replace="~{shared/layout/sidebar :: item('dsp-orders', '/dispatch/orders', 'i-inbox', 'Orders to confirm')}"></li>
+        <li th:replace="~{shared/layout/sidebar :: item('dsp-trips', '/trips', 'i-route', 'Trips')}"></li>
+        <li th:replace="~{shared/layout/sidebar :: item('dsp-change', '/dispatch/change-requests', 'i-swap', 'Review changes and cancellations')}"></li>
+        <li th:replace="~{shared/layout/sidebar :: item('dsp-incidents', '/incidents', 'i-alert', 'Incidents')}"></li>
+        <li th:replace="~{shared/layout/sidebar :: item('exe-scan', '/scan', 'i-scan', 'Hub scan in and out')}"></li>
+      </ul>
+    </div>
+    <div class="sidebar__group" sec:authorize="hasRole('DISPATCHER')">
+      <div class="sidebar__group-title" id="nav-resource">Resources</div>
+      <ul class="sidebar__list" aria-labelledby="nav-resource">
+        <li th:replace="~{shared/layout/sidebar :: item('dsp-staff', '/staff', 'i-users', 'Drivers and couriers')}"></li>
+        <li th:replace="~{shared/layout/sidebar :: item('dsp-vehicles', '/vehicles', 'i-truck', 'Vehicles')}"></li>
+        <li th:replace="~{shared/layout/sidebar :: item('dsp-schedules', '/schedules', 'i-calendar', 'Work schedules')}"></li>
+      </ul>
+    </div>
+
+    <div class="sidebar__group" sec:authorize="hasAnyRole('DRIVER', 'DELIVERYPERSON')">
+      <div class="sidebar__group-title" id="nav-field">Field work</div>
+      <ul class="sidebar__list" aria-labelledby="nav-field">
+        <li th:replace="~{shared/layout/sidebar :: item('exe-trips', '/my/trips', 'i-route', 'My trips')}"></li>
+        <li th:replace="~{shared/layout/sidebar :: item('exe-cod', '/my/cod', 'i-wallet', 'COD to hand in')}"></li>
+        <li th:replace="~{shared/layout/sidebar :: item('exe-schedule', '/my/schedule', 'i-calendar', 'Schedule and leave')}"></li>
+        <li th:replace="~{shared/layout/sidebar :: item('exe-payslips', '/my/payslips', 'i-banknote', 'Payslips')}"></li>
+      </ul>
+    </div>
+
+    <div class="sidebar__group" sec:authorize="hasRole('ACCOUNTANT')">
+      <div class="sidebar__group-title" id="nav-finance">Finance</div>
+      <ul class="sidebar__list" aria-labelledby="nav-finance">
+        <li th:replace="~{shared/layout/sidebar :: item('acc-dashboard', '/finance', 'i-grid', 'Overview')}"></li>
+        <li th:replace="~{shared/layout/sidebar :: item('acc-pricing', '/price-table-list', 'i-tag', 'Price tables and surcharges')}"></li>
+        <li th:replace="~{shared/layout/sidebar :: item('acc-cod', '/cod', 'i-wallet', 'COD and settlement')}"></li>
+        <li th:replace="~{shared/layout/sidebar :: item('acc-receivables', '/receivables', 'i-receipt', 'Receivables')}"></li>
+        <li th:replace="~{shared/layout/sidebar :: item('acc-payroll', '/payroll', 'i-banknote', 'Payroll')}"></li>
+        <li th:replace="~{shared/layout/sidebar :: item('acc-bank', '/bank-verifications', 'i-bank', 'Bank verification')}"></li>
+      </ul>
+    </div>
+
+    <div class="sidebar__group" sec:authorize="hasRole('ADMIN')">
+      <div class="sidebar__group-title" id="nav-admin">Administration</div>
+      <ul class="sidebar__list" aria-labelledby="nav-admin">
+        <li th:replace="~{shared/layout/sidebar :: item('adm-dashboard', '/admin', 'i-grid', 'Overview')}"></li>
+        <li th:replace="~{shared/layout/sidebar :: item('adm-hubs', '/hubs', 'i-building', 'Hubs and zones')}"></li>
+        <li th:replace="~{shared/layout/sidebar :: item('adm-contracts', '/contracts', 'i-file', 'Contracts')}"></li>
+        <li th:replace="~{shared/layout/sidebar :: item('adm-complaints', '/admin/complaints', 'i-flag', 'Complaints')}"></li>
+        <li th:replace="~{shared/layout/sidebar :: item('adm-users', '/users', 'i-shield', 'Accounts and permissions')}"></li>
+      </ul>
+    </div>
+  </nav>
+</aside>
+
+<!-- Một mục menu. Biến active lấy từ layout/base :: page. -->
+<li th:fragment="item(key, href, icon, label)">
+  <a class="sidebar__link" th:href="@{${href}}"
+     th:classappend="${active == key} ? 'is-active'"
+     th:aria-current="${active == key} ? 'page'">
+    <svg class="icon" aria-hidden="true"><use th:href="${'#' + icon}"/></svg>
+    <span th:text="${label}">Menu item</span>
+  </a>
+</li>
+</body>
+</html>

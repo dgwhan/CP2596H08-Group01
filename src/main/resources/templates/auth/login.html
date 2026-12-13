@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <!-- Trang đăng nhập GET /login. POST /login do Spring Security xử lý (field username, password, _csrf). -->
 <html lang="en" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout/public :: page('Sign in | KARGO', 'Sign in to KARGO.', ~{::#content})}">
+      th:replace="~{shared/layout/public :: page('Sign in | KARGO', 'Sign in to KARGO.', ~{::#content})}">
 <body>
 <div id="content">
-    <header th:replace="~{layout/public :: siteHeader}"></header>
+    <header th:replace="~{shared/layout/public :: siteHeader}"></header>
     <main id="main" class="auth">
         <div class="container">
             <div class="tag-hang">

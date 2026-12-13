@@ -1,0 +1,16 @@
+/* ---------- menu thả (dùng thẻ <details>) ---------- */
+.dropdown { position: relative; }
+.dropdown > summary { list-style: none; cursor: pointer; }
+.dropdown > summary::-webkit-details-marker { display: none; }
+.dropdown__menu {
+    position: absolute; right: 0; top: calc(100% + 6px); min-width: 220px; z-index: var(--z-modal);
+    background: var(--surface-card); border: 1px solid var(--border); border-radius: var(--radius-card);
+    box-shadow: var(--shadow-pop); padding: var(--space-2);
+}
+.dropdown__item {
+    display: flex; width: 100%; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3);
+    border: 0; border-radius: var(--radius-control); background: none; color: var(--text);
+    text-decoration: none; font-size: 0.875rem; text-align: left; cursor: pointer;
+}
+.dropdown__item:hover { background: var(--surface-subtle); color: var(--text); }
+.dropdown__divider { height: 1px; margin: var(--space-2) 0; background: var(--border); border: 0; }

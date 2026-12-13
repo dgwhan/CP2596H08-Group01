@@ -6,10 +6,10 @@
   Do not expose ${message} or ${trace}: they may reveal internal server details.
 -->
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-      th:replace="~{layout/public :: page('Error ' + ${status} + ' | KARGO','An error has occurred.', ~{::#content})}">
+      th:replace="~{shared/layout/public :: page('Error ' + ${status} + ' | KARGO','An error has occurred.', ~{::#content})}">
 <body>
 <div id="content">
-  <header th:replace="~{layout/public :: siteHeader}"></header>
+  <header th:replace="~{shared/layout/public :: siteHeader}"></header>
   <main id="main" class="error-page">
     <div class="container error-page__grid">
       <div th:switch="${status}">

@@ -24,10 +24,10 @@ class AccountantControllerTest {
     @WithMockUser(roles = "ACCOUNTANT")
     void accountantCanOpenAllFinanceLayoutPages() throws Exception {
         mvc.perform(get("/finance")).andExpect(status().isOk()).andExpect(view().name("accountant/pages/overview"));
-        mvc.perform(get("/cod")).andExpect(status().isOk()).andExpect(view().name("accountant/cod"));
-        mvc.perform(get("/receivables")).andExpect(status().isOk()).andExpect(view().name("accountant/receivables"));
-        mvc.perform(get("/payroll")).andExpect(status().isOk()).andExpect(view().name("accountant/payroll"));
-        mvc.perform(get("/bank-verifications")).andExpect(status().isOk()).andExpect(view().name("accountant/bank-verifications"));
+        mvc.perform(get("/cod")).andExpect(status().isOk()).andExpect(view().name("accountant/pages/module-placeholder"));
+        mvc.perform(get("/receivables")).andExpect(status().isOk()).andExpect(view().name("accountant/pages/module-placeholder"));
+        mvc.perform(get("/payroll")).andExpect(status().isOk()).andExpect(view().name("accountant/pages/module-placeholder"));
+        mvc.perform(get("/bank-verifications")).andExpect(status().isOk()).andExpect(view().name("accountant/pages/module-placeholder"));
     }
 
     @Test

@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <!-- Spring Boot tự hiển thị trang này khi mã lỗi là 404. Model: status, error, path. -->
 <html lang="en" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout/public :: page('Page not found | KARGO', 'Page not found.', ~{::#content})}">
+      th:replace="~{shared/layout/public :: page('Page not found | KARGO', 'Page not found.', ~{::#content})}">
 <body>
 <div id="content">
-<header th:replace="~{layout/public :: siteHeader}"></header>
+<header th:replace="~{shared/layout/public :: siteHeader}"></header>
 <main id="main" class="error-page">
   <div class="container error-page__grid">
     <div>

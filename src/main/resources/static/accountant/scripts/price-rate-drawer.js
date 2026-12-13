@@ -44,7 +44,7 @@
   const btnFormSubmit = document.getElementById("btn-rate-form-submit");
 
   const rows = Array.from(document.querySelectorAll("#price-rates-grid tbody tr[data-row]"));
-  const defaultAction = formView.getAttribute("action") || ("/price-tables/" + tableId + "/rates");
+  const defaultAction = formView.getAttribute("action") || ("/price-table-list/" + tableId + "/rates");
 
   let currentMode = null;
   let currentData = null;

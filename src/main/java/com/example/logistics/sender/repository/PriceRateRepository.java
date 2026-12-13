@@ -11,4 +11,6 @@ public interface PriceRateRepository extends JpaRepository<PriceRate, Long> {
     List<PriceRate> findByPriceTableIdOrderByFromZoneIdAscToZoneIdAscServiceTypeAscWeightFromKgAsc(Long priceTableId);
 
     int countByPriceTableId(Long id);
+
+    void deleteByPriceTableId(Long priceTableId);
 }

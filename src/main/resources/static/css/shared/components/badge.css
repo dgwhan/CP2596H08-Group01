@@ -1,0 +1,21 @@
+/* ---------- badge trạng thái đơn (fragments/status-badge.html) ---------- */
+.badge {
+    display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px;
+    font-size: var(--fs-caption); font-weight: 600; white-space: nowrap;
+    border-radius: var(--radius-pill); border: 1px solid transparent;
+    background: var(--neutral-soft); color: var(--neutral);
+}
+.badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+/* chờ xử lý */
+.badge--draft, .badge--waiting-confirmation, .badge--pending { background: var(--neutral-soft); color: var(--neutral); }
+/* đã vào tay KARGO */
+.badge--confirmed, .badge--assigned-to-trip { background: var(--info-soft); color: var(--accent-active); }
+/* đang di chuyển */
+.badge--picked-up, .badge--at-hub, .badge--in-transit, .badge--out-for-delivery { background: var(--brass-soft); color: var(--brass-text); }
+/* cần chú ý */
+.badge--awaiting-redelivery, .badge--delivery-failed { background: var(--warning-soft); color: var(--warning); }
+.badge--returning { background: var(--danger-soft); color: var(--danger); }
+/* kết thúc: thêm viền để phân biệt */
+.badge--delivered { background: var(--success-soft); color: var(--success); border-color: currentColor; }
+.badge--returned, .badge--rejected { background: var(--danger-soft); color: var(--danger); border-color: currentColor; }
+.badge--cancelled { background: var(--surface-card); color: var(--text-muted); border-color: currentColor; }
