@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: page('Vehicles', 'dsp-vehicles', ~{::section})}">
+<body>
+<section>
+  <div class="page-header"><h1>Vehicles</h1></div>
+  <div th:replace="~{fragments/flash :: flash}"></div>
+
+  <form class="btn-group" th:action="@{/vehicles}" method="get">
+    <input class="input" name="q" th:value="${q}" placeholder="Search by plate number" aria-label="Search by plate number">
+    <button class="btn btn--secondary" type="submit">Search</button>
+  </form>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Plate</th><th>Type</th><th>License</th><th>Hub</th><th>Payload (kg)</th><th>Status</th><th>Documents</th><th>Actions</th></tr></thead>
+        <tbody>
+          <tr th:each="v : ${vehicles}">
+            <td th:text="${v.plateNo}"></td>
+            <td th:text="${v.vehicleType}"></td>
+            <td th:text="${v.requiredLicenseClass}"></td>
+            <td th:text="${v.hub.name}"></td>
+            <td th:text="${v.payloadKg}"></td>
+            <td th:text="${v.status.label}"></td>
+            <td th:text="${v.documentExpired} ? 'Expired - not eligible' : (${v.documentExpiringSoon} ? 'Expiring soon' : 'Valid')"></td>
+            <td><a class="btn btn--ghost btn--sm" th:href="@{/vehicles(edit=${v.id})}">Edit</a></td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(vehicles)}"><td colspan="8">No vehicles found.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card__header"><h2 th:text="${editing == null} ? 'Add vehicle' : 'Edit vehicle'"></h2></div>
+    <div class="card__body">
+      <form th:action="@{/vehicles}" method="post">
+        <input type="hidden" name="id" th:if="${editing != null}" th:value="${editing?.id}">
+        <div class="field">
+          <label class="field__label" for="hubId">Hub</label>
+          <select class="input" id="hubId" name="hubId" required>
+            <option value="">Choose a hub</option>
+            <option th:each="h : ${hubs}" th:value="${h.id}" th:text="${h.name}"
+                    th:selected="${editing != null and editing.hub.id == h.id}"></option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field__label" for="plateNo">Plate number</label>
+          <input class="input" id="plateNo" name="plateNo" required maxlength="15" th:value="${editing?.plateNo}">
+        </div>
+        <div class="field">
+          <label class="field__label" for="vehicleType">Vehicle type</label>
+          <input class="input" id="vehicleType" name="vehicleType" required maxlength="50" th:value="${editing?.vehicleType}">
+        </div>
+        <div class="field">
+          <label class="field__label" for="requiredLicenseClass">Required license class</label>
+          <select class="input" id="requiredLicenseClass" name="requiredLicenseClass" required>
+            <option th:each="c : ${ {'A1','A','B','C1','C','CE'} }" th:value="${c}" th:text="${c}"
+                    th:selected="${editing != null and editing.requiredLicenseClass == c}"></option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field__label" for="payloadKg">Payload (kg)</label>
+          <input class="input" id="payloadKg" name="payloadKg" type="number" step="0.01" min="0.01" required th:value="${editing?.payloadKg}">
+        </div>
+        <div class="field">
+          <label class="field__label" for="volumeM3">Volume (m³)</label>
+          <input class="input" id="volumeM3" name="volumeM3" type="number" step="0.01" min="0.01" required th:value="${editing?.volumeM3}">
+        </div>
+        <div class="field">
+          <label class="field__label" for="status">Status</label>
+          <select class="input" id="status" name="status">
+            <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.label}"
+                    th:selected="${editing != null and editing.status == s}"></option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field__label" for="statusNote">Reason (maintenance or retired)</label>
+          <input class="input" id="statusNote" name="statusNote" maxlength="255" th:value="${editing?.statusNote}">
+        </div>
+        <div class="field">
+          <label class="field__label" for="inspectionExpiry">Inspection expiry</label>
+          <input class="input" id="inspectionExpiry" name="inspectionExpiry" type="date" th:value="${editing?.inspectionExpiry}">
+        </div>
+        <div class="field">
+          <label class="field__label" for="insuranceExpiry">Insurance expiry</label>
+          <input class="input" id="insuranceExpiry" name="insuranceExpiry" type="date" th:value="${editing?.insuranceExpiry}">
+        </div>
+        <button class="btn btn--primary" type="submit">Save vehicle</button>
+      </form>
+    </div>
+  </div>
+</section>
+</body>
+</html>
