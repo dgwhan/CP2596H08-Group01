@@ -67,6 +67,15 @@ class AppUserDetailsServiceTest {
     }
 
     @Test
+    void unverifiedEmailIsDisabled() {
+        UserAccount u = account(UserStatus.ACTIVE);
+        u.setEmailVerifiedAt(null);
+        when(users.findByEmailIgnoreCase("admin@kargo.vn")).thenReturn(Optional.of(u));
+
+        assertThat(service.loadUserByUsername("admin@kargo.vn").isEnabled()).isFalse();
+    }
+
+    @Test
     void temporaryPasswordGivesNoRealRole() {
         UserAccount u = account(UserStatus.ACTIVE);
         u.setMustChangePassword(true);

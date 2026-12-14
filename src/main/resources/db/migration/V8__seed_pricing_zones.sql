@@ -1,3 +1,6 @@
+UPDATE province
+SET code = LPAD(code, 2, '0')
+WHERE LENGTH(code) = 1;
 
 BEGIN;
 

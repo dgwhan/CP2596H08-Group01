@@ -4,14 +4,22 @@
 <body>
 <section>
   <div class="page-header"><h1>Contract and pricing</h1></div>
+  <div class="card">
+    <div class="card__body">
+      <p th:if="${table != null}">Price table in effect:
+        <strong th:text="${table.code} + ' - ' + ${table.name}"></strong>
+        (from <span th:text="${table.effectiveFrom}"></span>)
+        <span th:unless="${running}"> - standard public prices</span></p>
+      <p th:if="${table == null}">No price table is in effect right now.</p>
+      <p th:if="${contract == null}">You have no contract. Business customers can ask KARGO for a contract with their own prices.</p>
+    </div>
+  </div>
   <div class="card" th:if="${contract != null}">
     <div class="card__body" th:object="${contract}">
       <p>Contract: <strong th:text="*{contractNo}"></strong> (<span th:text="*{status}"></span>)</p>
       <p>Period: <span th:text="*{startDate} + ' - ' + (*{endDate} ?: 'open-ended')"></span></p>
       <p th:if="*{note}">Terms: <span th:text="*{note}"></span></p>
-      <p th:if="*{priceTable != null}">Price table:
-        <span th:text="*{priceTable?.code} + ' - ' + *{priceTable?.name}"></span>
-        (from <span th:text="*{priceTable?.effectiveFrom}"></span>)</p>
+      <p th:unless="${running}">This contract is not in effect, so standard public prices apply.</p>
     </div>
   </div>
   <div class="card">

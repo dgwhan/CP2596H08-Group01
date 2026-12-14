@@ -19,13 +19,18 @@ public class PasswordService {
         if (!encoder.matches(current, user.getPasswordHash())) {
             throw new IllegalArgumentException("Current password is incorrect.");
         }
-        // BCrypt chỉ nhận tối đa 72 byte
-        if (next.length() < 8 || next.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
-            throw new IllegalArgumentException("New password must be 8 to 72 characters.");
-        }
-        if (!next.equals(confirm)) throw new IllegalArgumentException("Passwords do not match.");
+        checkNew(next, confirm);
         if (next.equals(current)) throw new IllegalArgumentException("Choose a different password.");
         user.setPasswordHash(encoder.encode(next));
         user.setMustChangePassword(false);
+    }
+
+    public static void checkNew(String next, String confirm) {
+        // BCrypt chỉ nhận tối đa 72 byte
+        if (next == null || next.length() < 8
+                || next.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+            throw new IllegalArgumentException("Password must be 8 to 72 characters.");
+        }
+        if (!next.equals(confirm)) throw new IllegalArgumentException("Passwords do not match.");
     }
 }

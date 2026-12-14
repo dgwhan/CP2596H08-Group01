@@ -41,7 +41,8 @@ public class SenderController {
     public String overview(Principal principal, Model model) {
         SenderAccount sender = senders.current(principal.getName());
         model.addAttribute("sender", sender);
-        model.addAttribute("canOrder", SenderService.canCreateOrder(sender, LocalDate.now()));
+        model.addAttribute("canOrder", SenderService.canCreateOrder(sender));
+        model.addAttribute("hasPrices", senders.priceTable(sender, LocalDate.now()).isPresent());
         return "sender/overview";
     }
 
@@ -66,10 +67,13 @@ public class SenderController {
     @GetMapping("/contract")
     public String contract(Principal principal, Model model) {
         SenderAccount sender = senders.current(principal.getName());
+        LocalDate today = LocalDate.now();
         model.addAttribute("contract", sender.getContract());
+        model.addAttribute("running", SenderService.hasRunningContract(sender, today));
         model.addAttribute("appendices", sender.getContract() == null ? List.of()
                 : appendices.findByContractIdOrderByEffectiveFromDesc(sender.getContract().getId()));
-        var table = sender.getContract() == null ? null : sender.getContract().getPriceTable();
+        var table = senders.priceTable(sender, today).orElse(null);
+        model.addAttribute("table", table);
         model.addAttribute("rates", table == null ? List.of()
                 : rates.findByPriceTableIdOrderByFromZoneIdAscToZoneIdAscServiceTypeAscWeightFromKgAsc(table.getId()));
         model.addAttribute("surcharges", table == null ? List.of()

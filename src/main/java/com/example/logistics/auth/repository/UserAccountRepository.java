@@ -9,4 +9,7 @@ import java.util.Optional;
 public interface UserAccountRepository extends JpaRepository<UserAccount, Long> {
     @EntityGraph(attributePaths = "role")
     Optional<UserAccount> findByEmailIgnoreCase(String email);
+
+    @EntityGraph(attributePaths = "customer")
+    Optional<UserAccount> findByVerifyTokenHash(String hash);
 }

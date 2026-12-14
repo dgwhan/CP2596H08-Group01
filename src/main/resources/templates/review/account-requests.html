@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<!-- SND-1, phía người duyệt. Dùng chung: Admin (/admin/account-requests) và Accountant (/bank-verifications). -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page(${title}, ${menu}, ~{::section})}">
+<body>
+<section>
+  <div class="page-header">
+    <div>
+      <h1 th:text="${title}">Requests</h1>
+      <p class="page-header__meta">Check the document, then approve or reject. Approved changes apply right away and are logged.</p>
+    </div>
+  </div>
+  <div th:replace="~{fragments/flash :: flash}"></div>
+
+  <div class="card">
+    <div class="card__header"><h2>Waiting for review</h2></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>No.</th><th>Customer</th><th>Current</th><th>Requested</th><th>Document</th><th>Decision</th></tr></thead>
+        <tbody>
+          <tr th:each="row : ${pending}" th:with="r=${row.request}">
+            <td th:text="${r.id}"></td>
+            <td>
+              <strong th:text="${r.customer.name}"></strong>
+              <div class="field__help" th:text="|${r.customer.code} - ${r.customer.customerType}|"></div>
+              <span class="badge badge--pending" th:if="${row.fields['customerType'] != null}">Upgrade to business</span>
+            </td>
+            <td><div th:each="f : ${row.old}" th:text="|${f.key}: ${f.value ?: '-'}|"></div></td>
+            <td><div th:each="f : ${row.fields}" th:text="|${f.key}: ${f.value}|"></div></td>
+            <td><a th:href="@{${base} + '/' + ${r.id} + '/document'}" target="_blank" rel="noopener">Open</a></td>
+            <td>
+              <form th:action="@{${base} + '/' + ${r.id} + '/approve'}" method="post">
+                <label class="field__label" th:for="|note-${r.id}|">Note (optional)</label>
+                <input class="input" th:id="|note-${r.id}|" name="note" maxlength="500">
+                <button class="btn btn--primary btn--sm" type="submit">Approve</button>
+              </form>
+              <form th:action="@{${base} + '/' + ${r.id} + '/reject'}" method="post">
+                <label class="field__label" th:for="|reason-${r.id}|">Reason for rejecting</label>
+                <input class="input" th:id="|reason-${r.id}|" name="note" required maxlength="500">
+                <button class="btn btn--danger btn--sm" type="submit">Reject</button>
+              </form>
+            </td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(pending)}"><td colspan="6">Nothing to review.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card__header"><h2>Recently reviewed</h2></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>No.</th><th>Customer</th><th>Requested</th><th>Result</th><th>By</th><th>Note</th></tr></thead>
+        <tbody>
+          <tr th:each="row : ${done}" th:with="r=${row.request}">
+            <td th:text="${r.id}"></td>
+            <td th:text="${r.customer.name}"></td>
+            <td><div th:each="f : ${row.fields}" th:text="|${f.key}: ${f.value}|"></div></td>
+            <td><span class="badge" th:classappend="${r.status.name() == 'REJECTED'} ? 'badge--rejected' : 'badge--delivered'"
+                      th:text="${r.status}"></span></td>
+            <td th:text="${r.reviewedBy?.email}"></td>
+            <td th:text="${r.reviewNote}"></td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(done)}"><td colspan="6">No reviews yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+</body>
+</html>

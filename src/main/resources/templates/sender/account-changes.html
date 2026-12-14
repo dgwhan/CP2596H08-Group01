@@ -25,6 +25,27 @@
     </div>
   </div>
 
+  <div class="card" th:if="${sender.customer.customerType.name() == 'INDIVIDUAL'}">
+    <div class="card__header"><h2>Upgrade to a business account</h2></div>
+    <div class="card__body">
+      <p class="field__help">Optional. After KARGO verifies your business, you can ask for a contract with your own prices
+        and payment terms. Until then, standard public prices apply.</p>
+      <form th:action="@{/sender/account-changes}" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="type" value="CUSTOMER">
+        <input type="hidden" name="upgrade" value="true">
+        <div class="field"><label class="field__label" for="bizName">Registered business name</label>
+          <input class="input" id="bizName" name="name" required maxlength="150"></div>
+        <div class="field"><label class="field__label" for="bizTax">Tax code</label>
+          <input class="input" id="bizTax" name="taxCode" required maxlength="14" pattern="\d{10}(-\d{3})?"></div>
+        <div class="field"><label class="field__label" for="bizRep">Legal representative</label>
+          <input class="input" id="bizRep" name="representativeName" required maxlength="150"></div>
+        <div class="field"><label class="field__label" for="bizFile">Business registration certificate (PDF, PNG, JPG)</label>
+          <input class="input" id="bizFile" name="file" type="file" required accept=".pdf,.png,.jpg,.jpeg"></div>
+        <button class="btn btn--primary" type="submit">Send upgrade request</button>
+      </form>
+    </div>
+  </div>
+
   <div class="card">
     <div class="card__header"><h2>Legal information</h2></div>
     <div class="card__body">

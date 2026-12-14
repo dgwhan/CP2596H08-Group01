@@ -48,4 +48,12 @@ public class UserAccount extends BaseEntity {
     @Column(nullable = false)
     private Short failedLoginCount = 0;
     private boolean mustChangePassword = false;
+
+    // null = chưa xác thực email; mặc định đã xác thực cho tài khoản do nhân viên tạo
+    private Instant emailVerifiedAt = Instant.now();
+
+    @Column(length = 64)
+    private String verifyTokenHash;
+
+    private Instant verifyExpiresAt;
 }

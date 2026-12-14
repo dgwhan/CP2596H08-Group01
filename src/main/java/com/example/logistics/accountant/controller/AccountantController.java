@@ -30,12 +30,6 @@ public class AccountantController {
                 "Payroll tools will appear here once this module is built.");
     }
 
-    @GetMapping("/bank-verifications")
-    public String bankVerifications(Model model) {
-        return placeholder(model, "Bank verification", "acc-bank",
-                "Bank verification tools will appear here once this module is built.");
-    }
-
     private String placeholder(Model model, String title, String active, String description) {
         model.addAttribute("pageTitle", title);
         model.addAttribute("activeMenu", active);

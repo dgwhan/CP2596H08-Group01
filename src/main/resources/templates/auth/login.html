@@ -10,8 +10,12 @@
             <div class="tag-hang">
                 <form class="tag" th:action="@{/login}" method="post">
                     <h1>Sign in</h1>
-                    <p class="auth__hint">For KARGO staff and business customers. Tracking a parcel needs no account.</p>
-                    <div class="alert alert--danger" th:if="${param.error}" role="alert">Incorrect email or password.</div>
+                    <p class="auth__hint">For KARGO staff and customers. Tracking a parcel needs no account.</p>
+                    <div class="alert alert--danger" th:if="${param.error}" role="alert">
+                        Incorrect email or password, or your email is not verified yet.
+                        <a th:href="@{/register/resend}">Resend verification link</a>
+                    </div>
+                    <div class="alert" th:if="${param.verified}" role="status">Your email is verified. You can sign in now.</div>
                     <div class="alert" th:if="${param.logout}" role="status">You have been signed out.</div>
                     <div class="field">
                         <label class="field__label" for="username">Email</label>
@@ -22,6 +26,7 @@
                         <input class="input" id="password" name="password" type="password" required autocomplete="current-password">
                     </div>
                     <button class="btn btn--primary btn--lg btn--block" type="submit">Sign in</button>
+                    <p class="auth__hint">New to KARGO? <a th:href="@{/register}">Create an account</a></p>
                 </form>
             </div>
         </div>
