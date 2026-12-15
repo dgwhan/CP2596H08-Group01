@@ -20,6 +20,8 @@ public class SecurityConfig {
                                 "/accountant/styles/**", "/accountant/scripts/**").permitAll()
                         .requestMatchers("/sender/**", "/orders/**", "/change-requests/**", "/complaints/**")
                         .hasRole("SENDER")
+                        .requestMatchers("/api/v1/sender/**").hasRole("SENDER")
+                        .requestMatchers("/api/v1/dispatcher/**").hasRole("DISPATCHER")
                         .requestMatchers("/dispatch/**", "/trips/**", "/incidents/**", "/scan/**",
                                 "/staff/**", "/vehicles/**", "/schedules/**")
                         .hasRole("DISPATCHER")
