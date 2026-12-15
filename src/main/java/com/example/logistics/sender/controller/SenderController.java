@@ -5,7 +5,9 @@ import com.example.logistics.common.util.Forms;
 import com.example.logistics.pricing.repository.SurchargeRepository;
 import com.example.logistics.sender.repository.ContractAppendixRepository;
 import com.example.logistics.sender.repository.PriceRateRepository;
+import com.example.logistics.entities.ContractAppendix;
 import com.example.logistics.entities.SenderAccount;
+import com.example.logistics.entities.enums.AppendixStatus;
 import com.example.logistics.sender.service.SenderService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
@@ -69,9 +71,16 @@ public class SenderController {
         SenderAccount sender = senders.current(principal.getName());
         LocalDate today = LocalDate.now();
         model.addAttribute("contract", sender.getContract());
-        model.addAttribute("running", SenderService.hasRunningContract(sender, today));
-        model.addAttribute("appendices", sender.getContract() == null ? List.of()
-                : appendices.findByContractIdOrderByEffectiveFromDesc(sender.getContract().getId()));
+        boolean running = SenderService.hasRunningContract(sender, today);
+        model.addAttribute("running", running);
+        model.addAttribute("ownPrices", running && sender.getContract().getPriceTable() != null);
+        // phụ lục nháp là tài liệu nội bộ, Sender không được thấy
+        var visible = sender.getContract() == null ? List.<ContractAppendix>of()
+                : appendices.findByContractIdAndStatusNotOrderByEffectiveFromDesc(
+                        sender.getContract().getId(), AppendixStatus.DRAFT);
+        var inEffect = visible.stream().filter(a -> running && SenderService.inEffect(a, today)).toList();
+        model.addAttribute("inEffect", inEffect);
+        model.addAttribute("otherAppendices", visible.stream().filter(a -> !inEffect.contains(a)).toList());
         var table = senders.priceTable(sender, today).orElse(null);
         model.addAttribute("table", table);
         model.addAttribute("rates", table == null ? List.of()

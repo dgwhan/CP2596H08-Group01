@@ -109,6 +109,24 @@ class ChangeRequestServiceTest {
     }
 
     @Test
+    void correctingHolderOfCurrentAccountKeepsItsEffectiveDate() {
+        LocalDate since = LocalDate.now().minusMonths(2);
+        BankAccount current = new BankAccount();
+        current.setBankName("ACB");
+        current.setAccountNumber("222222");
+        current.setDefault(true);
+        current.setEffectiveFrom(since);
+        when(bankAccounts.findByCustomerId(21L)).thenReturn(List.of(current));
+        ChangeRequest r = submitted(BANK, Map.of("bankName", "ACB", "accountNumber", "222222", "accountHolder", "NEW"));
+
+        service.approve("acc@test", BANK, r.getId(), null);
+
+        assertThat(current.getAccountHolder()).isEqualTo("NEW");
+        assertThat(current.isDefault()).isTrue();
+        assertThat(current.getEffectiveFrom()).isEqualTo(since);
+    }
+
+    @Test
     void rejectNeedsReasonAndRequestCanOnlyBeReviewedOnceByTheRightRole() {
         ChangeRequest r = submitted(BANK, Map.of("bankName", "ACB", "accountNumber", "222222", "accountHolder", "X"));
 

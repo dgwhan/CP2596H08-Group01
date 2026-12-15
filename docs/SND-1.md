@@ -6,13 +6,13 @@
 
 1. Khách tự đăng ký tại trang công khai `/register`: họ tên, email, số điện thoại, mật khẩu. Hệ thống tạo khách hàng loại `INDIVIDUAL`, trạng thái Chờ xác thực, và gửi link xác thực email.
 2. Khách bấm link xác thực: tài khoản chuyển sang Hoạt động, đăng nhập được và tạo đơn ngay theo bảng giá công khai (ACC-1).
-3. Sender tự cập nhật thông tin được phép: họ tên (khách cá nhân), người liên hệ, số điện thoại, email liên hệ. Email đăng nhập không đổi.
+3. Sender tự cập nhật thông tin được phép: người liên hệ (khách doanh nghiệp), số điện thoại, email liên hệ. Email đăng nhập không đổi.
 4. Quản lý danh sách địa chỉ lấy hàng thường xuyên: thêm, sửa, ngừng dùng, đặt địa chỉ mặc định; chọn tỉnh và xã/phường từ danh mục của ADM-1.
 5. Xem thông tin chỉ đọc: bảng giá đang áp dụng (bảng giá công khai, hoặc bảng giá của hợp đồng nếu có), hợp đồng, phụ lục và điều khoản (nếu có).
 6. Khai báo tài khoản ngân hàng nhận tiền COD; Accountant xác minh trước khi có hiệu lực (ACC-4).
 7. Tùy chọn **nâng cấp lên `BUSINESS`**: gửi yêu cầu kèm tên doanh nghiệp, mã số thuế, người đại diện và giấy đăng ký kinh doanh; trạng thái Chờ xác minh; Admin duyệt hoặc từ chối kèm lý do. Duyệt thì khách thành `BUSINESS`, vẫn dùng bảng giá công khai cho đến khi có hợp đồng.
 8. Khách `BUSINESS` muốn giá riêng hoặc trả sau thì liên hệ để Admin lập hợp đồng ở ADM-2. Hợp đồng kích hoạt thì gắn vào tài khoản Sender có sẵn, không tạo tài khoản mới.
-9. Với thông tin cần xác minh (tên doanh nghiệp, mã số thuế, người đại diện, tài khoản ngân hàng): gửi yêu cầu thay đổi kèm giấy tờ, trạng thái Chờ xác minh; Admin hoặc Accountant duyệt hoặc từ chối; Sender xem kết quả; thay đổi được duyệt có hiệu lực và ghi lịch sử.
+9. Với thông tin cần xác minh (tên khách hàng, mã số thuế, người đại diện, tài khoản ngân hàng): gửi yêu cầu thay đổi kèm giấy tờ, trạng thái Chờ xác minh; Admin hoặc Accountant duyệt hoặc từ chối; Sender xem kết quả; thay đổi được duyệt có hiệu lực và ghi lịch sử.
 
 ## Đầu vào
 

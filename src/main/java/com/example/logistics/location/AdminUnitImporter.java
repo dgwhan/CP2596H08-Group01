@@ -27,12 +27,12 @@ public class AdminUnitImporter {
         for (Prov p : data) {
             jdbc.update("""
                     insert into province(id, code, name) values (?, ?, ?)
-                    on conflict (code) do update set name = excluded.name, updated_at = now()
-                    """, p.code(), String.valueOf(p.code()), p.name());
+                    on conflict (id) do update set name = excluded.name, updated_at = now()
+                    """, p.code(), "%02d".formatted(p.code()), p.name()); // mã 2 chữ số như V8 và provinces.csv
             for(Ward w : p.wards()) {
                 jdbc.update("""
                         insert into ward_catalog(id, province_id, code, name) values (?,?, ?, ?)
-                        on conflict (province_id, code) do update set name = excluded.name, updated_at = now()
+                        on conflict (id) do update set name = excluded.name, updated_at = now()
                         """, w.code(), p.code(), String.valueOf(w.code()), w.name());
                 wards++;
             }
