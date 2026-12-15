@@ -20,19 +20,29 @@ Tài liệu nghiệp vụ gốc: *Quy trình nghiệp vụ Logistics V3*, gồm 
 
 Yêu cầu: **JDK 25 trở lên**. Không cần cài Maven, dự án dùng Maven Wrapper (`mvnw` / `mvnw.cmd`). Lần chạy đầu sẽ tải thư viện nên mất vài phút.
 
-Chạy ở chế độ dev (Windows dùng `.\mvnw.cmd`, macOS/Linux dùng `./mvnw`):
+Chạy app ở chế độ dev (Windows dùng `.\mvnw.cmd`, macOS/Linux dùng `./mvnw`):
 
 ```bash
 ./mvnw spring-boot:run
 ```
 
-Hoặc trên Windows (tự động import đủ 34 tỉnh/thành & 3.321 xã/phường qua `psql` hoặc Docker nếu DB chưa có, rồi chạy `mvnw spring-boot:run`):
+Flyway tự tạo schema theo thứ tự migration. V7.1 nạp 34 tỉnh và 3.321 xã/phường trước V8; không cần chạy seed bằng `psql` hay `run-dev.ps1` riêng.
 
-```powershell
-.\scripts\run-dev.ps1
+Flyway tạo bảng và seed dữ liệu trong database đã kết nối, nhưng không tạo database PostgreSQL. Nếu database `logistics` chưa tồn tại, hãy tạo nó trước hoặc dùng Docker Compose để tạo. Khi chạy PostgreSQL cục bộ, tạo database một lần:
+
+```sql
+CREATE DATABASE logistics;
+```
+
+Với volume PostgreSQL mới, Docker Compose tạo database `logistics` từ cấu hình `POSTGRES_DB`. Chạy app, PostgreSQL và Redis bằng:
+
+```bash
+docker compose up -d --build
 ```
 
 Khi log hiện `Tomcat started on port 8080`, mở http://localhost:8080. Dừng bằng `Ctrl+C`.
+
+Trên Windows, `scripts/run-dev.ps1` chỉ là wrapper tùy chọn; có thể chạy Maven Wrapper trực tiếp.
 
 Build file jar rồi chạy:
 
@@ -297,7 +307,7 @@ logistics-management/
     │       ├── application-dev.yml
     │       ├── application-prod.yml
     │       ├── messages.properties # văn bản giao diện (messages_vi.properties cho tiếng Việt)
-    │       ├── db/migration/       # Flyway: V10__order.sql, V20__fleet.sql, V30__delivery.sql, V40__finance.sql
+    │       ├── db/migration/       # Flyway migrations; V7.1 seeds provinces/wards before V8
     │       ├── static/
     │       │   ├── css/ js/ img/
     │       │   └── vendor/         # bootstrap, chart.js, html5-qrcode, leaflet
