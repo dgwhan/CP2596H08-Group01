@@ -1,6 +1,7 @@
 package com.example.logistics.sender.controller;
 
 import com.example.logistics.common.util.Forms;
+import com.example.logistics.entities.PickupAddress;
 import com.example.logistics.location.ProvinceRepository;
 import com.example.logistics.location.WardCatalogRepository;
 import com.example.logistics.sender.repository.PickupAddressRepository;
@@ -31,7 +32,10 @@ public class PickupAddressController {
     @GetMapping("/addresses")
     public String list(Principal principal, @RequestParam(required = false) Long edit, Model model) {
         Long senderId = senders.current(principal.getName()).getId();
-        model.addAttribute("addresses", addresses.findBySenderAccountIdOrderByIsDefaultDescIdAsc(senderId));
+        var list = addresses.findBySenderAccountIdOrderByIsDefaultDescIdAsc(senderId);
+        model.addAttribute("addresses", list);
+        model.addAttribute("outside", list.stream().filter(a -> !addresses.isServed(a.getWard().getId()))
+                .map(PickupAddress::getId).toList());
         model.addAttribute("provinces", provinces.findAllByOrderByName());
         var editing = edit == null ? null : addresses.findByIdAndSenderAccountId(edit, senderId).orElse(null);
         model.addAttribute("editing", editing);
@@ -51,8 +55,12 @@ public class PickupAddressController {
     public String save(Principal principal, @RequestParam(required = false) Long id, @RequestParam Long wardId,
                        @RequestParam String contactName, @RequestParam String contactPhone,
                        @RequestParam String addressLine, RedirectAttributes ra) {
-        return Forms.submit(ra, LIST, () -> service.save(
-                principal.getName(), id, wardId, contactName, contactPhone, addressLine));
+        return Forms.submit(ra, LIST, () -> {
+            if (!service.save(principal.getName(), id, wardId, contactName, contactPhone, addressLine)) {
+                ra.addFlashAttribute("warning",
+                        "This ward is outside the service area, so the address cannot be your default.");
+            }
+        });
     }
 
     @PostMapping("/addresses/{id}/default")

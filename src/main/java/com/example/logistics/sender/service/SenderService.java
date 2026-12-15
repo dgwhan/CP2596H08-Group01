@@ -4,9 +4,11 @@ import com.example.logistics.auth.repository.UserAccountRepository;
 import com.example.logistics.common.audit.AuditService;
 import com.example.logistics.common.util.Forms;
 import com.example.logistics.entities.Contract;
+import com.example.logistics.entities.ContractAppendix;
 import com.example.logistics.entities.Customer;
 import com.example.logistics.entities.PriceTable;
 import com.example.logistics.entities.SenderAccount;
+import com.example.logistics.entities.enums.AppendixStatus;
 import com.example.logistics.entities.enums.ContractStatus;
 import com.example.logistics.entities.enums.CustomerStatus;
 import com.example.logistics.entities.enums.CustomerType;
@@ -48,6 +50,12 @@ public class SenderService {
         return c != null && c.getStatus() == ContractStatus.ACTIVE
                 && !today.isBefore(c.getStartDate())
                 && (c.getEndDate() == null || !today.isAfter(c.getEndDate()));
+    }
+
+    public static boolean inEffect(ContractAppendix a, LocalDate today) {
+        return a.getStatus() == AppendixStatus.ACTIVE
+                && !today.isBefore(a.getEffectiveFrom())
+                && (a.getEffectiveTo() == null || !today.isAfter(a.getEffectiveTo()));
     }
 
     /** Bảng giá của hợp đồng đang chạy, không có thì bảng công khai. Rỗng: chưa có bảng nào, chưa tạo đơn được. */

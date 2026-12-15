@@ -8,8 +8,10 @@
     <div class="card__body">
       <p th:if="${table != null}">Price table in effect:
         <strong th:text="${table.code} + ' - ' + ${table.name}"></strong>
-        (from <span th:text="${table.effectiveFrom}"></span>)
-        <span th:unless="${running}"> - standard public prices</span></p>
+        (<span th:text="${table.effectiveFrom} + ' - ' + (${table.effectiveTo} ?: 'open-ended')"></span>),
+        <span th:text="${ownPrices} ? 'from your contract' : 'standard public prices'"></span></p>
+      <p th:if="${table != null}">Billable weight (kg) is the higher of the actual weight and
+        length × width × height (cm) / <span th:text="${table.volumetricDivisor}"></span>.</p>
       <p th:if="${table == null}">No price table is in effect right now.</p>
       <p th:if="${contract == null}">You have no contract. Business customers can ask KARGO for a contract with their own prices.</p>
     </div>
@@ -18,10 +20,40 @@
     <div class="card__body" th:object="${contract}">
       <p>Contract: <strong th:text="*{contractNo}"></strong> (<span th:text="*{status}"></span>)</p>
       <p>Period: <span th:text="*{startDate} + ' - ' + (*{endDate} ?: 'open-ended')"></span></p>
-      <p th:if="*{note}">Terms: <span th:text="*{note}"></span></p>
+      <p th:if="${not running and contract.note != null}">Past terms: <span th:text="*{note}"></span></p>
       <p th:unless="${running}">This contract is not in effect, so standard public prices apply.</p>
     </div>
   </div>
+
+  <div class="card" th:if="${running}">
+    <div class="card__header"><h2>Terms in effect</h2></div>
+    <div class="card__body">
+      <p th:if="${contract.note}" th:text="${contract.note}"></p>
+      <p th:each="a : ${inEffect}">
+        <strong th:text="${a.appendixNo}"></strong>
+        (<span th:text="${a.effectiveFrom} + ' - ' + (${a.effectiveTo} ?: 'open-ended')"></span>):
+        <span th:text="${a.content}"></span></p>
+      <p th:if="${contract.note == null and #lists.isEmpty(inEffect)}">No special terms.</p>
+    </div>
+  </div>
+
+  <div class="card" th:unless="${#lists.isEmpty(otherAppendices)}">
+    <div class="card__header"><h2>Appendices not in effect</h2></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>No.</th><th>Period</th><th>Status</th><th>Content</th></tr></thead>
+        <tbody>
+          <tr th:each="a : ${otherAppendices}">
+            <td th:text="${a.appendixNo}"></td>
+            <td th:text="${a.effectiveFrom} + ' - ' + (${a.effectiveTo} ?: 'open-ended')"></td>
+            <td th:text="${a.status}"></td>
+            <td th:text="${a.content}"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
   <div class="card">
     <div class="card__header"><h2>Rates</h2></div>
     <div class="table-wrap">
@@ -55,24 +87,6 @@
             <td th:text="${s.conditionType}"></td>
           </tr>
           <tr th:if="${#lists.isEmpty(surcharges)}"><td colspan="4">No surcharges.</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="card__header"><h2>Appendices</h2></div>
-    <div class="table-wrap">
-      <table class="table">
-        <thead><tr><th>No.</th><th>Effective</th><th>Status</th><th>Content</th></tr></thead>
-        <tbody>
-          <tr th:each="a : ${appendices}">
-            <td th:text="${a.appendixNo}"></td>
-            <td th:text="${a.effectiveFrom} + ' - ' + (${a.effectiveTo} ?: 'open-ended')"></td>
-            <td th:text="${a.status}"></td>
-            <td th:text="${a.content}"></td>
-          </tr>
-          <tr th:if="${#lists.isEmpty(appendices)}"><td colspan="4">No appendices.</td></tr>
         </tbody>
       </table>
     </div>

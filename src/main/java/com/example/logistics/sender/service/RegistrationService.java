@@ -49,7 +49,7 @@ public class RegistrationService {
         String tel = Forms.phone(phone);
         PasswordService.checkNew(password, confirm);
         if (users.findByEmailIgnoreCase(mail).isPresent()) {
-            throw new IllegalArgumentException("This email is already registered. Sign in or reset your password.");
+            throw new IllegalArgumentException("This email is already registered. Please sign in.");
         }
 
         Customer c = new Customer();

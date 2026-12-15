@@ -144,6 +144,7 @@ public class ChangeRequestService {
 
     private void applyBank(Customer c, SenderAccount sender, Map<String, String> f) {
         List<BankAccount> all = bankAccounts.findByCustomerId(c.getId());
+        BankAccount current = all.stream().filter(BankAccount::isDefault).findFirst().orElse(null);
         all.forEach(a -> a.setDefault(false));
         bankAccounts.flush(); // bỏ cờ cũ trước: unique index chỉ một tài khoản mặc định
         // tài khoản cũ giữ nguyên để kỳ đang chạy và kỳ đã chốt vẫn trả vào đó
@@ -158,7 +159,8 @@ public class ChangeRequestService {
         b.setAccountHolder(f.get("accountHolder"));
         b.setDefault(true);
         b.setActive(true);
-        b.setEffectiveFrom(LocalDate.now());
+        // chỉ sửa chủ tài khoản của tài khoản đang dùng thì giữ ngày cũ, nếu không kỳ đang chạy mất tài khoản nhận tiền
+        if (b != current) b.setEffectiveFrom(LocalDate.now());
         bankAccounts.save(b);
         sender.setBankAccount(b);
     }

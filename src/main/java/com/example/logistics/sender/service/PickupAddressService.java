@@ -16,9 +16,9 @@ public class PickupAddressService {
     private final WardCatalogRepository wards;
     private final SenderService senders;
 
-    /** id == null là thêm mới. */
+    /** id == null là thêm mới. Trả về false khi địa chỉ nằm ngoài vùng phục vụ (vẫn lưu, chỉ cảnh báo). */
     @Transactional
-    public void save(String loginEmail, Long id, Long wardId, String contactName, String contactPhone,
+    public boolean save(String loginEmail, Long id, Long wardId, String contactName, String contactPhone,
                      String addressLine) {
         PickupAddress a;
         if (id == null) {
@@ -29,8 +29,9 @@ public class PickupAddressService {
         }
         WardCatalog ward = wards.findById(wardId).filter(WardCatalog::isActive)
                 .orElseThrow(() -> new IllegalArgumentException("Choose a valid ward."));
+        boolean served = addresses.isServed(ward.getId());
         // địa chỉ mặc định không được rời khỏi vùng phục vụ
-        if (a.isDefault() && !addresses.isServed(ward.getId())) {
+        if (a.isDefault() && !served) {
             throw new IllegalArgumentException("The default address must be inside the service area.");
         }
         a.setWard(ward);
@@ -38,6 +39,7 @@ public class PickupAddressService {
         a.setContactPhone(Forms.phone(contactPhone));
         a.setAddressLine(Forms.required(addressLine, 255, "Street address"));
         addresses.save(a);
+        return served;
     }
 
     @Transactional
