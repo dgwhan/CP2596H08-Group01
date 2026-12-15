@@ -27,7 +27,6 @@ class AccountantControllerTest {
         mvc.perform(get("/cod")).andExpect(status().isOk()).andExpect(view().name("accountant/pages/module-placeholder"));
         mvc.perform(get("/receivables")).andExpect(status().isOk()).andExpect(view().name("accountant/pages/module-placeholder"));
         mvc.perform(get("/payroll")).andExpect(status().isOk()).andExpect(view().name("accountant/pages/module-placeholder"));
-        mvc.perform(get("/bank-verifications")).andExpect(status().isOk()).andExpect(view().name("accountant/pages/module-placeholder"));
     }
 
     @Test

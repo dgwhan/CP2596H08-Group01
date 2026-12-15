@@ -20,6 +20,9 @@ public interface ChangeRequestRepository extends JpaRepository<ChangeRequest, Lo
     @EntityGraph(attributePaths = "customer")
     List<ChangeRequest> findByEntityTypeAndStatusOrderById(String type, ChangeRequestStatus status);
 
+    @EntityGraph(attributePaths = {"customer", "reviewedBy"})
+    List<ChangeRequest> findTop20ByEntityTypeAndStatusNotOrderByReviewedAtDesc(String type, ChangeRequestStatus status);
+
     // khoá dòng để hai người không duyệt cùng một yêu cầu
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from ChangeRequest r where r.id = :id")

@@ -11,6 +11,8 @@ import jakarta.persistence.ManyToOne;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.time.LocalDate;
+
 @Getter
 @Setter
 @Entity
@@ -36,4 +38,8 @@ public class BankAccount extends BaseEntity {
     private boolean isDefault = false;
 
     private boolean isActive = true;
+
+    // ACC-4 dùng tài khoản có effective_from <= ngày bắt đầu kỳ đối soát
+    @Column(nullable = false)
+    private LocalDate effectiveFrom = LocalDate.now();
 }

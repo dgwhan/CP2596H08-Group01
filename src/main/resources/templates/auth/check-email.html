@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<!-- SND-1: sau khi đăng ký, hoặc gửi lại link xác thực (GET/POST /register/resend). -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/public :: page('Verify your email | KARGO', 'Verify your KARGO account.', ~{::#content})}">
+<body>
+<div id="content">
+    <header th:replace="~{shared/layout/public :: siteHeader}"></header>
+    <main id="main" class="auth">
+        <div class="container">
+            <div class="tag-hang">
+                <form class="tag" th:action="@{/register/resend}" method="post">
+                    <h1>Check your email</h1>
+                    <div class="alert alert--danger" th:if="${param.expired}" role="alert">
+                        This link is invalid or has expired. Enter your email to get a new one.
+                    </div>
+                    <div class="alert" th:if="${resent}" role="status">
+                        If this email has an unverified account, a new link is on its way.
+                    </div>
+                    <p class="auth__hint" th:if="${email != null and resent == null}">
+                        We sent a verification link to <strong th:text="${email}"></strong>.
+                        Open it within 24 hours to activate your account.
+                    </p>
+                    <div class="field">
+                        <label class="field__label" for="email">Didn't get it? Resend to</label>
+                        <input class="input" id="email" name="email" type="email" th:value="${email}" required autocomplete="email">
+                    </div>
+                    <button class="btn btn--secondary btn--block" type="submit">Resend link</button>
+                    <p class="auth__hint"><a th:href="@{/login}">Back to sign in</a></p>
+                </form>
+            </div>
+        </div>
+    </main>
+</div>
+</body>
+</html>

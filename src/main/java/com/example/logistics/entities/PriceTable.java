@@ -43,4 +43,7 @@ public class PriceTable extends BaseEntity {
 
     @Column(nullable = false)
     private Integer volumetricDivisor;
+
+    // áp dụng cho Sender không có hợp đồng đang chạy
+    private boolean isPublic = false;
 }
