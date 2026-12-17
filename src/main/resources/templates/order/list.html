@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Orders', 'snd-orders', ~{::section})}">
+<body>
+<section>
+  <div class="page-header">
+    <div>
+      <h1>Orders</h1>
+      <p class="page-header__meta" th:text="|${orders.totalElements} orders|"></p>
+    </div>
+    <div class="btn-group">
+      <a class="btn btn--secondary" th:href="@{/orders/import}">Import from Excel</a>
+      <a class="btn btn--primary" th:href="@{/orders/new}">New order</a>
+    </div>
+  </div>
+  <div th:replace="~{fragments/flash :: flash}"></div>
+
+  <div class="card">
+    <div class="card__body"><form class="btn-group" th:action="@{/orders}" method="get">
+      <label class="field__label" for="status">Status</label>
+      <div><select class="select" id="status" name="status">
+        <option value="">All</option>
+        <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.label}" th:selected="${s == status}"></option>
+      </select></div>
+      <button class="btn btn--secondary" type="submit">Filter</button>
+    </form></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Waybill</th><th>Recipient</th><th>Deliver to</th><th>Pickup date</th><th class="num">COD</th><th class="num">Fee</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr th:each="o : ${orders}">
+            <td><a class="code" th:href="@{/orders/{no}(no=${o.waybillNo})}" th:text="${o.waybillNo}"></a></td>
+            <td th:text="${o.recipientName}"></td>
+            <td th:text="|${o.deliveryWard.name}, ${o.deliveryWard.province.name}|"></td>
+            <td th:text="${#temporals.format(o.pickupDate, 'dd/MM/yyyy')}"></td>
+            <td class="num" th:text="|${#numbers.formatDecimal(o.codAmount, 1, 'COMMA', 0, 'POINT')} ₫|"></td>
+            <td class="num" th:text="${o.priceTable == null} ? '-' : |${#numbers.formatDecimal(o.totalFee, 1, 'COMMA', 0, 'POINT')} ₫|"></td>
+            <td><span th:replace="~{fragments/status-badge :: status(${o.status}, ${o.status.label})}"></span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="empty-state" th:if="${orders.empty}">
+      <svg class="icon" aria-hidden="true"><use href="#i-box"/></svg>
+      <p th:text="${status == null} ? 'You have no orders yet.' : 'No orders with this status.'"></p>
+    </div>
+    <nav th:replace="~{order/pager :: pager(${orders}, '/orders', ${status})}"></nav>
+  </div>
+</section>
+</body>
+</html>

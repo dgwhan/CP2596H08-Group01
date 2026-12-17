@@ -44,7 +44,7 @@
         <input type="hidden" name="id" th:if="${editing != null}" th:value="${editing?.id}">
         <div class="field">
           <label class="field__label" for="provinceId">Province or city</label>
-          <select class="input" id="provinceId" required th:data-url="@{/sender/wards}">
+          <select class="input" id="provinceId" required data-ward="wardId" th:data-url="@{/sender/wards}">
             <option value="">Choose a province</option>
             <option th:each="p : ${provinces}" th:value="${p.id}" th:text="${p.name}"
                     th:selected="${editing != null and editing.ward.province.id == p.id}"></option>

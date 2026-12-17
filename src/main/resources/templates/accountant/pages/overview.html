@@ -9,6 +9,14 @@
       <p class="page-header__meta">Summary of pricing, COD settlements, receivables, and payroll.</p>
     </div>
   </div>
+  <div class="alert alert--warning" th:unless="${#lists.isEmpty(priceAlerts)}" role="alert">
+    <div>
+      <div class="alert__title">Customers who could not send orders because no price table is in effect</div>
+      <div th:each="a : ${priceAlerts}"
+           th:text="|${a.actor.customer.code} - ${a.actor.customer.name} (${a.actor.email})|"></div>
+      <a th:href="@{/price-table-list}">Check price tables</a>
+    </div>
+  </div>
   <div class="card">
     <div class="empty-state">
       <svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg>

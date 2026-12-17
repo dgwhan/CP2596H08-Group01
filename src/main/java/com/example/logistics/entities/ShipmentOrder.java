@@ -2,15 +2,19 @@ package com.example.logistics.entities;
 
 import com.example.logistics.entities.enums.FeeSettlement;
 import com.example.logistics.entities.enums.OrderStatus;
+import com.example.logistics.entities.enums.PickupSlot;
 import com.example.logistics.entities.enums.ServiceType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.SequenceGenerator;
 import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -24,15 +28,19 @@ import java.time.LocalDate;
 public class ShipmentOrder extends BaseEntity {
 
     @Id
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "app_id")
+    @SequenceGenerator(name = "app_id", sequenceName = "app_id_seq", allocationSize = 1)
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     private Customer customer;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    // null: Sender không có hợp đồng đang chạy, tính theo bảng giá công khai
+    @ManyToOne(fetch = FetchType.LAZY)
     private Contract contract;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    // null: đơn Nháp chưa tính được phí
+    @ManyToOne(fetch = FetchType.LAZY)
     private PriceTable priceTable;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -82,8 +90,9 @@ public class ShipmentOrder extends BaseEntity {
     @Column(nullable = false)
     private LocalDate pickupDate;
 
+    @Enumerated(EnumType.STRING)
     @Column(length = 20)
-    private String pickupSlot;
+    private PickupSlot pickupSlot;
 
     @Column(nullable = false, length = 150)
     private String recipientName;
@@ -127,4 +136,6 @@ public class ShipmentOrder extends BaseEntity {
     private Short failedAttempts = 0;
 
     private boolean holdFromRecon = false;
+
+    private boolean isFragile = false;
 }

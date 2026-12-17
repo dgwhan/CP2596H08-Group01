@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Import orders', 'snd-order-new', ~{::section})}">
+<body>
+<section>
+  <div class="page-header">
+    <div>
+      <h1>Import orders</h1>
+      <p class="page-header__meta">Valid rows are sent to KARGO right away. Rows with errors are listed so you can fix them.</p>
+    </div>
+    <a class="btn btn--secondary" th:href="@{/orders/import/template}">Download template</a>
+  </div>
+  <div th:replace="~{fragments/flash :: flash}"></div>
+
+  <th:block th:if="${result != null}">
+    <div class="alert alert--success" role="status" th:unless="${#lists.isEmpty(result.created)}">
+      <div>
+        <div class="alert__title" th:text="|${#lists.size(result.created)} orders created|"></div>
+        <a th:href="@{/orders(status='PENDING')}">View pending orders</a>
+      </div>
+    </div>
+    <div class="card" th:unless="${#lists.isEmpty(result.errors)}">
+      <div class="card__header"><h2>Rows with errors</h2></div>
+      <p class="card__body">These rows were not created. Fix them and import a file with only these rows, so valid orders are not created twice.</p>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Row</th><th>Column</th><th>Problem</th></tr></thead>
+          <tbody>
+            <tr th:each="e : ${result.errors}">
+              <td th:text="${e.rowNumber}"></td>
+              <td th:text="${e.column}"></td>
+              <td th:text="${e.message}"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </th:block>
+
+  <div class="card">
+    <div class="card__body">
+      <form th:action="@{/orders/import}" method="post" enctype="multipart/form-data">
+        <div class="field">
+          <label class="field__label" for="file">Excel file (.xlsx, at most 500 orders and 5 MB)</label>
+          <input class="input" id="file" name="file" type="file" required accept=".xlsx">
+        </div>
+        <button class="btn btn--primary" type="submit">Import orders</button>
+      </form>
+    </div>
+  </div>
+</section>
+</body>
+</html>

@@ -9,7 +9,7 @@
 
 | Nghiệp vụ | API | Trạng thái trong project |
 |---|---|---|
-| SND-02 | Tính phí dự kiến | Đã có `POST /api/v1/sender/pricing/quotes`. Chưa lưu quote hoặc tạo đơn. |
+| SND-02 | Tính phí dự kiến | Đã có `POST /api/v1/sender/pricing/quotes`. Form tạo đơn (`/orders/new`) gọi API này để hiện phí dự kiến. |
 | SND-03 | Sender gửi yêu cầu đổi/hủy và xem lịch sử | Đã có `POST` và `GET /api/v1/sender/orders/{shipmentCode}/change-requests`. |
 | SND-03 | Dispatcher xem hàng chờ/chi tiết, duyệt/từ chối | Đã có các endpoint bên dưới. |
 
@@ -88,7 +88,7 @@ Response mẫu:
   "feeLines": [
     {
       "code": "BASE_RATE",
-      "name": "Cước cơ bản",
+      "name": "Base rate",
       "lineType": "BASE",
       "calculationType": "FIXED",
       "basisVnd": null,
@@ -101,14 +101,14 @@ Response mẫu:
       "lineType": "SURCHARGE",
       "calculationType": "PERCENT",
       "basisVnd": 1000000,
-      "rateValue": 0.0150,
-      "amountVnd": 150
+      "rateValue": 1.5000,
+      "amountVnd": 15000
     }
   ],
   "discountVnd": 0,
   "tax": {"included": null, "ratePercent": null, "amountVnd": null},
-  "totalVnd": 18150,
-  "warnings": ["Thuế VAT chưa được cấu hình trong bảng giá."]
+  "totalVnd": 33000,
+  "warnings": ["VAT is not configured in the price table."]
 }
 ```
 
@@ -204,10 +204,10 @@ Trạng thái API theo enum DB `RequestStatus`: `PENDING`, `APPROVED`, `REJECTED
 
 ## 6. Giới hạn hiện tại cần biết trước khi tích hợp
 
-- SND-02 quote chưa được lưu và chưa nối vào tạo đơn; backend tạo đơn phải tính lại và lưu snapshot riêng.
+- Quote không được lưu. Khi lưu hoặc gửi đơn, `order/service/OrderService` tính lại bằng cùng `PricingService` và lưu từng khoản phí vào `order_fee_line`.
 - Nếu hợp đồng có `discountPct > 0`, quote hiện trả `DISCOUNT_RULE_UNCONFIRMED`; VAT được trả `null` và có warning.
 - Các yêu cầu vận chuyển khác `FRAGILE` chưa hỗ trợ; khung giờ lấy chưa sinh phụ phí.
-- Surcharge percentage được hiểu là số phần trăm (chia cho 100). Accountant cần xác nhận các giá trị seed kiểu `0.0150` là `0.015%` hay fraction trước khi dùng làm giá thật.
+- Surcharge percentage được hiểu là số phần trăm (chia cho 100), ví dụ `1.5` là 1,5%. Migration `V35` đã sửa các giá trị seed ghi nhầm dạng phân số.
 - SND-03 chỉ cho phép gửi yêu cầu khi đơn ở `CONFIRMED`, `PICKED_UP`, `IN_TRANSIT`, `OUT_FOR_DELIVERY`; các trạng thái khác bị từ chối.
 - Theo service hiện tại, hủy sau pickup bị chặn với `RETURN_FEE_UNAVAILABLE` do chưa có giá chặng hoàn.
 - Đổi COD bị chặn với `REQUOTE_REQUIRED`; cần nối quote và lưu/kiểm tra fee difference trước khi cho gửi yêu cầu.

@@ -1,5 +1,6 @@
 package com.example.logistics.common.util;
 
+import com.example.logistics.common.exception.ApiException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -29,7 +30,7 @@ public final class Forms {
         try {
             action.run();
             ra.addFlashAttribute("ok", "Saved.");
-        } catch (IllegalArgumentException | IllegalStateException e) {
+        } catch (IllegalArgumentException | IllegalStateException | ApiException e) {
             ra.addFlashAttribute("error", e.getMessage());
         } catch (DataIntegrityViolationException e) {
             ra.addFlashAttribute("error", "This value is already in use");
