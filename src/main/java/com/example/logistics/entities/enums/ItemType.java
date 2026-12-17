@@ -7,5 +7,18 @@ public enum ItemType {
     BONUS,
     ALLOWANCE,
     PENALTY,
-    COD_DEBT
+    PENALTY_FAIL,
+    PENALTY_LATE,
+    PENALTY_VIOLATION,
+    WAIVED,
+    COD_DEBT;
+
+    public String getLabel() {
+        return switch (this) {
+            case PENALTY_FAIL -> "Failed delivery";
+            case PENALTY_LATE -> "Late delivery";
+            case PENALTY_VIOLATION -> "Violation";
+            default -> name();
+        };
+    }
 }

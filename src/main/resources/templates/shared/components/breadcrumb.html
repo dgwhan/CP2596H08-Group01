@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<nav th:fragment="trail(items)" class="breadcrumb" aria-label="Breadcrumb">
+  <th:block th:each="item, iter : ${items}">
+    <a th:if="${item.url != null and !item.current}"
+       th:href="@{${item.url}}"
+       th:text="${item.label}">Parent page</a>
+    <span th:if="${item.current}" aria-current="page" th:text="${item.label}">Current page</span>
+    <span th:if="${!iter.last}" class="breadcrumb__separator" aria-hidden="true">/</span>
+  </th:block>
+</nav>
+</body>
+</html>
