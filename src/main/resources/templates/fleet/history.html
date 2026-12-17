@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Status history', 'dsp-dashboard', ~{::section})}">
+<body>
+<section>
+  <div class="page-header">
+    <div>
+      <h1>Resource status history</h1>
+      <p class="page-header__meta">Status changes of drivers, couriers and vehicles.</p>
+    </div>
+    <a class="btn btn--secondary" th:href="@{/dispatch}">Back to overview</a>
+  </div>
+
+  <div class="card">
+    <div class="card__header"><h2>Current resource status</h2></div>
+    <div class="card__body">
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Resource</th><th>Available / active</th><th>Unavailable</th></tr></thead>
+          <tbody>
+            <tr><td>Drivers</td><td th:text="${summary.active_drivers}"></td><td th:text="${summary.unavailable_drivers}"></td></tr>
+            <tr><td>Couriers</td><td th:text="${summary.active_shippers}"></td><td th:text="${summary.unavailable_shippers}"></td></tr>
+            <tr><td>Vehicles</td><td th:text="${summary.available_vehicles}"></td><td th:text="${summary.unavailable_vehicles}"></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="page-header__meta">
+        This is a status summary, not trip utilization. Trip-based utilization and assignment history
+        will be connected when DSP-3 is implemented.
+      </p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card__header"><h2>Status change history</h2></div>
+    <div class="card__body">
+      <form class="btn-group" th:action="@{/dispatch/history}" method="get">
+        <select class="input" name="type" aria-label="Filter resource type">
+          <option value="ALL" th:selected="${type == 'ALL'}">All resources</option>
+          <option value="DRIVER" th:selected="${type == 'DRIVER'}">Drivers</option>
+          <option value="SHIPPER" th:selected="${type == 'SHIPPER'}">Couriers</option>
+          <option value="VEHICLE" th:selected="${type == 'VEHICLE'}">Vehicles</option>
+        </select>
+        <button class="btn btn--secondary" type="submit">Filter</button>
+      </form>
+
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr><th>Type</th><th>Code / Plate</th><th>Name</th><th>Previous</th><th>New</th><th>Reason</th><th>Changed by</th><th>Time</th></tr>
+          </thead>
+          <tbody>
+            <tr th:each="h : ${history}">
+              <td th:text="${h.resource_type}"></td>
+              <td th:text="${h.resource_code}"></td>
+              <td th:text="${h.resource_name}"></td>
+              <td th:text="${h.old_status == null ? 'New profile' : h.old_status}"></td>
+              <td th:text="${h.new_status}"></td>
+              <td th:text="${#strings.isEmpty(h.reason) ? '-' : h.reason}"></td>
+              <td th:text="${h.changed_by}"></td>
+              <td th:text="${h.changed_at}"></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(history)}"><td colspan="8">No status changes have been recorded yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="page-header__meta">Showing the latest 200 status changes.</p>
+    </div>
+  </div>
+</section>
+</body>
+</html>
