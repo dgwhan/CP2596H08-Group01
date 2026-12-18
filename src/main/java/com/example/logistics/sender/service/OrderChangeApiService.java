@@ -5,6 +5,7 @@ import com.example.logistics.common.exception.ApiException;
 import com.example.logistics.entities.*;
 import com.example.logistics.entities.enums.*;
 import com.example.logistics.location.WardCatalogRepository;
+import com.example.logistics.order.service.OrderService;
 import com.example.logistics.sender.dto.*;
 import com.example.logistics.sender.repository.OrderChangeRequestRepository;
 import com.example.logistics.sender.repository.SenderAccountRepository;
@@ -25,6 +26,7 @@ public class OrderChangeApiService {
     private final SenderAccountRepository senders;
     private final UserAccountRepository users;
     private final WardCatalogRepository wards;
+    private final OrderService orderService;
 
     @Transactional
     public OrderChangeRequestDto submit(String email, String waybill, CreateOrderChangeRequest input) {
@@ -71,9 +73,10 @@ public class OrderChangeApiService {
                 .orElseThrow(() -> failure("CHANGE_REQUEST_NOT_FOUND", "Không tìm thấy yêu cầu.", HttpStatus.NOT_FOUND));
         if (request.getStatus() != RequestStatus.PENDING)
             throw failure("REQUEST_ALREADY_DECIDED", "Yêu cầu đã được xử lý.", HttpStatus.CONFLICT);
-        if (approve) apply(request);
+        UserAccount decidedBy = users.findByEmailIgnoreCase(email).orElseThrow();
+        if (approve) apply(request, decidedBy);
         request.setStatus(approve ? RequestStatus.APPROVED : RequestStatus.REJECTED);
-        request.setDecidedBy(users.findByEmailIgnoreCase(email).orElseThrow());
+        request.setDecidedBy(decidedBy);
         request.setDecidedAt(Instant.now());
         request.setDecisionNote(note == null ? null : note.trim());
         return dto(request);
@@ -101,10 +104,10 @@ public class OrderChangeApiService {
         }
     }
 
-    private void apply(OrderChangeRequest request) {
+    private void apply(OrderChangeRequest request, UserAccount decidedBy) {
         ShipmentOrder order = request.getOrder();
         if (request.getRequestType() == ChangeType.CANCEL) {
-            order.setStatus(OrderStatus.CANCELLED);
+            orderService.move(order, OrderStatus.CANCELLED, decidedBy, request.getReason());
             order.setHoldFromRecon(true);
             return;
         }
@@ -120,7 +123,15 @@ public class OrderChangeApiService {
             order.setToZone(ward.getZone());
         }
         if (changes.containsKey("pickupDate")) order.setPickupDate(java.time.LocalDate.parse(string(changes, "pickupDate")));
-        if (changes.containsKey("pickupSlot")) order.setPickupSlot(string(changes, "pickupSlot"));
+        if (changes.containsKey("pickupSlot")) order.setPickupSlot(slot(string(changes, "pickupSlot")));
+    }
+
+    private PickupSlot slot(String value) {
+        try {
+            return PickupSlot.valueOf(value.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw failure("INVALID_CHANGE_FIELDS", "Giá trị pickupSlot không hợp lệ.", HttpStatus.BAD_REQUEST);
+        }
     }
 
     private String string(Map<String, Object> map, String key) {

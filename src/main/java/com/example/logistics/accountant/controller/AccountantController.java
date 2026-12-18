@@ -1,14 +1,19 @@
 package com.example.logistics.accountant.controller;
 
+import com.example.logistics.order.service.PriceTableAlert;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
 @Controller
+@RequiredArgsConstructor
 public class AccountantController {
+    private final PriceTableAlert priceAlerts;
 
     @GetMapping("/finance")
-    public String overview() {
+    public String overview(Model model) {
+        model.addAttribute("priceAlerts", priceAlerts.recent());
         return "accountant/pages/overview";
     }
 

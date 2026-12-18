@@ -2,6 +2,7 @@ package com.example.logistics.tracking.service;
 
 import com.example.logistics.entities.ShipmentOrder;
 import com.example.logistics.entities.WardCatalog;
+import com.example.logistics.entities.enums.OrderStatus;
 import com.example.logistics.tracking.dto.TrackingView;
 import com.example.logistics.tracking.repository.ShipmentOrderRepository;
 import lombok.RequiredArgsConstructor;
@@ -22,7 +23,9 @@ public class TrackingService {
 
     public Optional<TrackingView> find(String code) {
         if (code == null || code.isBlank()) return Optional.empty();
-        return orders.findByWaybillNo(code.trim().toUpperCase(Locale.ROOT)).map(this::toView);
+        return orders.findByWaybillNo(code.trim().toUpperCase(Locale.ROOT))
+                .filter(o -> o.getStatus() != OrderStatus.DRAFT) // đơn Nháp chưa gửi, không công khai
+                .map(this::toView);
     }
 
     private TrackingView toView(ShipmentOrder o) {

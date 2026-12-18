@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<!-- DSP-3, bước 1: tiếp nhận đơn Chờ xác nhận. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Orders to confirm', 'dsp-orders', ~{::section})}">
+<body>
+<section>
+  <div class="page-header">
+    <div>
+      <h1>Orders to confirm</h1>
+      <p class="page-header__meta" th:text="|${orders.totalElements} orders waiting, earliest pickup first|"></p>
+    </div>
+  </div>
+  <div th:replace="~{fragments/flash :: flash}"></div>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Waybill</th><th>Pickup</th><th>From</th><th>To</th><th>Goods</th><th class="num">COD</th><th>Decision</th></tr></thead>
+        <tbody>
+          <tr th:each="o : ${orders}">
+            <td><span class="code" th:text="${o.waybillNo}"></span>
+              <div class="field__help" th:text="${o.customer.name}"></div></td>
+            <td><th:block th:text="${#temporals.format(o.pickupDate, 'dd/MM/yyyy')}"/>
+              <div class="field__help" th:text="${o.pickupSlot?.label}"></div></td>
+            <td><th:block th:text="|${o.pickupContact} - ${o.pickupPhone}|"/>
+              <div class="field__help" th:text="|${o.pickupAddressLine}, ${o.pickupWard.name}, ${o.pickupWard.province.name}|"></div></td>
+            <td><th:block th:text="|${o.recipientName} - ${o.recipientPhone}|"/>
+              <div class="field__help" th:text="|${o.deliveryAddressLine}, ${o.deliveryWard.name}, ${o.deliveryWard.province.name}|"></div></td>
+            <td><th:block th:text="|${o.packageCount} packages, ${o.actualWeightKg.stripTrailingZeros().toPlainString()} kg|"/>
+              <div class="field__help" th:text="${o.serviceType} + (${o.fragile} ? ', fragile' : '')"></div></td>
+            <td class="num" th:text="|${#numbers.formatDecimal(o.codAmount, 1, 'COMMA', 0, 'POINT')} ₫|"></td>
+            <td>
+              <div class="btn-group">
+                <form method="post" th:action="@{/dispatch/orders/{no}/confirm(no=${o.waybillNo})}">
+                  <button class="btn btn--secondary btn--sm" type="submit" th:aria-label="|Confirm ${o.waybillNo}|">Confirm</button>
+                </form>
+                <button class="btn btn--ghost btn--sm" type="button" th:data-dialog-open="|reject-${o.waybillNo}|"
+                        th:aria-label="|Reject ${o.waybillNo}|">Reject</button>
+              </div>
+              <dialog class="modal" th:id="|reject-${o.waybillNo}|" th:aria-label="|Reject ${o.waybillNo}|">
+                <form method="post" th:action="@{/dispatch/orders/{no}/reject(no=${o.waybillNo})}">
+                  <h2 th:text="|Reject ${o.waybillNo}?|"></h2>
+                  <p>The customer will see this reason. A rejected order cannot be reopened.</p>
+                  <div class="field">
+                    <label class="field__label" th:for="|reason-${o.waybillNo}|">Reason<span class="field__required" aria-hidden="true">*</span></label>
+                    <input class="input" th:id="|reason-${o.waybillNo}|" name="reason" required maxlength="255">
+                  </div>
+                  <div class="btn-group">
+                    <button class="btn btn--danger" type="submit">Reject order</button>
+                    <button class="btn btn--secondary" type="button" data-dialog-close>Keep as is</button>
+                  </div>
+                </form>
+              </dialog>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="empty-state" th:if="${orders.empty}">
+      <svg class="icon" aria-hidden="true"><use href="#i-inbox"/></svg>
+      <p>No orders are waiting for confirmation.</p>
+    </div>
+    <nav th:replace="~{order/pager :: pager(${orders}, '/dispatch/orders', null)}"></nav>
+  </div>
+</section>
+</body>
+</html>

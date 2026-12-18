@@ -27,7 +27,7 @@ public class PickupAddressController {
     private final ProvinceRepository provinces;
     private final WardCatalogRepository wards;
 
-    record WardOption(Long id, String name) {}
+    record WardOption(Long id, String code, String name) {}
 
     @GetMapping("/addresses")
     public String list(Principal principal, @RequestParam(required = false) Long edit, Model model) {
@@ -48,7 +48,7 @@ public class PickupAddressController {
     @ResponseBody
     public List<WardOption> wardsOf(@RequestParam Long provinceId) {
         return wards.findByProvinceIdAndIsActiveTrueOrderByName(provinceId).stream()
-                .map(w -> new WardOption(w.getId(), w.getName())).toList();
+                .map(w -> new WardOption(w.getId(), w.getCode(), w.getName())).toList();
     }
 
     @PostMapping("/addresses")

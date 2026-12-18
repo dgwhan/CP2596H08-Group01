@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Order', 'snd-orders', ~{::section})}">
+<body>
+<section>
+  <div class="page-header">
+    <div>
+      <h1 class="code" th:text="${order.waybillNo}"></h1>
+      <span th:replace="~{fragments/status-badge :: status(${order.status}, ${order.status.label})}"></span>
+    </div>
+    <div class="btn-group">
+      <th:block th:if="${editable}">
+        <button class="btn btn--danger" type="button" data-dialog-open="cancel-order">Cancel order</button>
+        <a class="btn btn--secondary" th:href="@{/orders/{no}/edit(no=${order.waybillNo})}">Edit order</a>
+      </th:block>
+      <form th:if="${order.status.name() == 'DRAFT'}" method="post" th:action="@{/orders/{no}/send(no=${order.waybillNo})}">
+        <button class="btn btn--primary" type="submit">Send to KARGO</button>
+      </form>
+      <a class="btn btn--primary" th:if="${printable}" target="_blank" rel="noopener"
+         th:href="@{/orders/{no}/label(no=${order.waybillNo})}">Print label</a>
+    </div>
+  </div>
+  <div th:replace="~{fragments/flash :: flash}"></div>
+  <div class="alert alert--danger" th:if="${order.rejectReason != null}">
+    <div><div class="alert__title">KARGO rejected this order.</div><th:block th:text="${order.rejectReason}"/></div>
+  </div>
+
+  <div class="card">
+    <div class="card__header"><h2>Shipment</h2></div>
+    <div class="card__body form-grid">
+      <div>
+        <h3>From</h3>
+        <p th:text="|${order.pickupContact} - ${order.pickupPhone}|"></p>
+        <p th:text="|${order.pickupAddressLine}, ${order.pickupWard.name}, ${order.pickupWard.province.name}|"></p>
+        <p>Pickup <span th:text="${#temporals.format(order.pickupDate, 'dd/MM/yyyy')}"></span><th:block
+            th:if="${order.pickupSlot != null}" th:text="|, ${order.pickupSlot?.label}|"/></p>
+      </div>
+      <div>
+        <h3>To</h3>
+        <p th:text="|${order.recipientName} - ${order.recipientPhone}|"></p>
+        <p th:text="|${order.deliveryAddressLine}, ${order.deliveryWard.name}, ${order.deliveryWard.province.name}|"></p>
+      </div>
+      <div>
+        <h3>Goods</h3>
+        <p><th:block th:text="|${item.quantity} x ${goodsLabel}|"/><th:block th:if="${item.description != null}" th:text="|, ${item.description}|"/></p>
+        <p th:text="|${item.weightKg.stripTrailingZeros().toPlainString()} kg, ${item.lengthCm.stripTrailingZeros().toPlainString()} x ${item.widthCm.stripTrailingZeros().toPlainString()} x ${item.heightCm.stripTrailingZeros().toPlainString()} cm per package|"></p>
+        <p th:if="${item.declaredValue != null}" th:text="|Declared value ${#numbers.formatDecimal(item.declaredValue, 1, 'COMMA', 0, 'POINT')} ₫|"></p>
+        <p th:if="${order.fragile}">Fragile, handle with care</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card__header"><h2>Estimated fee</h2></div>
+    <div th:if="${order.priceTable != null}">
+      <table class="table">
+        <thead><tr><th>Fee</th><th class="num">Amount</th></tr></thead>
+        <tbody>
+          <tr th:each="f : ${fees}">
+            <td th:text="${f.description}"></td>
+            <td class="num" th:text="|${#numbers.formatDecimal(f.amount, 1, 'COMMA', 0, 'POINT')} ₫|"></td>
+          </tr>
+        </tbody>
+        <tfoot><tr><td>Total</td><td class="num" th:text="|${#numbers.formatDecimal(order.totalFee, 1, 'COMMA', 0, 'POINT')} ₫|"></td></tr></tfoot>
+      </table>
+    </div>
+    <div class="card__body">
+      <p th:if="${order.priceTable != null}" th:text="|Billable weight ${order.chargeableWeightKg.stripTrailingZeros().toPlainString()} kg, price table ${order.priceTable?.code}.|"></p>
+      <p th:if="${order.priceTable == null}">The fee has not been calculated yet.</p>
+      <p>COD to collect: <strong th:text="|${#numbers.formatDecimal(order.codAmount, 1, 'COMMA', 0, 'POINT')} ₫|"></strong></p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card__header"><h2>Journey</h2></div>
+    <div class="card__body">
+      <ol class="timeline">
+        <li class="timeline__item" th:each="s : ${steps}">
+          <span class="timeline__time"><th:block th:text="${#temporals.format(s.at, 'dd/MM/yyyy')}"/><br><th:block th:text="${#temporals.format(s.at, 'HH:mm')}"/></span>
+          <div class="timeline__body">
+            <div class="timeline__title" th:text="${s.status.label}"></div>
+            <div class="timeline__place" th:if="${s.note != null}" th:text="${s.note}"></div>
+          </div>
+        </li>
+      </ol>
+    </div>
+  </div>
+
+  <dialog class="modal" id="cancel-order" aria-labelledby="cancel-title" th:if="${editable}">
+    <form method="post" th:action="@{/orders/{no}/cancel(no=${order.waybillNo})}">
+      <h2 id="cancel-title">Cancel this order?</h2>
+      <p>A cancelled order cannot be sent again.</p>
+      <div class="field">
+        <label class="field__label" for="cancel-reason">Reason<span class="field__required" aria-hidden="true">*</span></label>
+        <input class="input" id="cancel-reason" name="reason" required maxlength="255">
+      </div>
+      <div class="btn-group">
+        <button class="btn btn--danger" type="submit">Cancel order</button>
+        <button class="btn btn--secondary" type="button" data-dialog-close>Keep as is</button>
+      </div>
+    </form>
+  </dialog>
+</section>
+</body>
+</html>

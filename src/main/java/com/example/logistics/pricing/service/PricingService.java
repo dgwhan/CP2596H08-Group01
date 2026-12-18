@@ -32,11 +32,12 @@ public class PricingService {
     private final NetworkVersionRepository networks;
     private final ServiceAreaRepository serviceAreas;
 
-    @Transactional(readOnly = true)
+    // noRollbackFor: lưu đơn Nháp vẫn chạy tiếp khi chưa tính được phí
+    @Transactional(readOnly = true, noRollbackFor = ApiException.class)
     public QuoteResponse quote(String loginEmail, QuoteRequest request) {
         SenderAccount sender = senders.current(loginEmail);
         if (!SenderService.canCreateOrder(sender)) {
-            throw error("SENDER_NOT_ACTIVE", "Tài khoản Sender hoặc khách hàng chưa được kích hoạt.", HttpStatus.FORBIDDEN);
+            throw error("SENDER_NOT_ACTIVE", "Your account is not active, so you cannot create orders.", HttpStatus.FORBIDDEN);
         }
 
         LocalDate pricingDate = request.pickupDate();
@@ -46,27 +47,27 @@ public class PricingService {
         if (activeContract && contract.getPriceTable() != null) {
             table = contract.getPriceTable();
         } else if (activeContract) {
-            throw error("NO_EFFECTIVE_PRICE_TABLE", "Hợp đồng đang hiệu lực nhưng chưa được gắn bảng giá.",
+            throw error("NO_EFFECTIVE_PRICE_TABLE", "Your contract has no price table yet.",
                     HttpStatus.UNPROCESSABLE_ENTITY);
         } else {
             table = senders.priceTable(sender, pricingDate).orElseThrow(() -> error(
-                    "NO_EFFECTIVE_PRICE_TABLE", "Không tìm thấy bảng giá đang hiệu lực.", HttpStatus.UNPROCESSABLE_ENTITY));
+                    "NO_EFFECTIVE_PRICE_TABLE", "No price table is in effect on the pickup date.", HttpStatus.UNPROCESSABLE_ENTITY));
         }
         if (table.getStatus() != PriceStatus.ACTIVE || pricingDate.isBefore(table.getEffectiveFrom())
                 || (table.getEffectiveTo() != null && pricingDate.isAfter(table.getEffectiveTo()))) {
-            throw error("NO_EFFECTIVE_PRICE_TABLE", "Bảng giá không hiệu lực vào ngày lấy hàng.", HttpStatus.UNPROCESSABLE_ENTITY);
+            throw error("NO_EFFECTIVE_PRICE_TABLE", "Your price table is not in effect on the pickup date.", HttpStatus.UNPROCESSABLE_ENTITY);
         }
 
         WardCatalog pickup = wards.findByCodeIgnoreCaseAndIsActiveTrue(request.pickupWardCode())
-                .orElseThrow(() -> error("WARD_NOT_FOUND", "Không tìm thấy xã/phường lấy hàng.", HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> error("WARD_NOT_FOUND", "The pickup ward was not found.", HttpStatus.NOT_FOUND));
         WardCatalog delivery = wards.findByCodeIgnoreCaseAndIsActiveTrue(request.deliveryWardCode())
-                .orElseThrow(() -> error("WARD_NOT_FOUND", "Không tìm thấy xã/phường giao hàng.", HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> error("WARD_NOT_FOUND", "The delivery ward was not found.", HttpStatus.NOT_FOUND));
         if (pickup.getZone() == null || delivery.getZone() == null) {
-            throw error("WARD_ZONE_NOT_CONFIGURED", "Xã/phường chưa được ánh xạ vào vùng tính giá.", HttpStatus.UNPROCESSABLE_ENTITY);
+            throw error("WARD_ZONE_NOT_CONFIGURED", "This ward has no pricing zone yet.", HttpStatus.UNPROCESSABLE_ENTITY);
         }
         if (request.requirements() != null && request.requirements().stream()
                 .anyMatch(code -> !SurchargeCondition.FRAGILE.name().equalsIgnoreCase(code))) {
-            throw error("UNSUPPORTED_REQUIREMENT", "Có yêu cầu vận chuyển chưa được cấu hình để tính phí.",
+            throw error("UNSUPPORTED_REQUIREMENT", "This transport requirement is not supported yet.",
                     HttpStatus.UNPROCESSABLE_ENTITY);
         }
         validateScope(contract, activeContract, request.serviceType(), delivery);
@@ -90,7 +91,7 @@ public class PricingService {
                         && rate.getServiceType() == request.serviceType())
                 .sorted(Comparator.comparing(PriceRate::getWeightFromKg)).toList();
         if (candidates.isEmpty()) {
-            throw error("NO_MATCHING_RATE", "Không có cước cho tuyến và dịch vụ đã chọn.", HttpStatus.UNPROCESSABLE_ENTITY);
+            throw error("NO_MATCHING_RATE", "There is no rate for this route and service.", HttpStatus.UNPROCESSABLE_ENTITY);
         }
         PriceRate matched = candidates.stream()
                 .filter(rate -> chargeableKg.compareTo(rate.getWeightFromKg()) >= 0
@@ -103,18 +104,18 @@ public class PricingService {
                 matched = last;
                 excessKg = chargeableKg.subtract(last.getWeightToKg()).max(BigDecimal.ZERO);
             } else {
-                throw error("NO_MATCHING_RATE", "Không có bậc cước phù hợp với cân tính cước.", HttpStatus.UNPROCESSABLE_ENTITY);
+                throw error("NO_MATCHING_RATE", "There is no rate for this billable weight.", HttpStatus.UNPROCESSABLE_ENTITY);
             }
         }
 
         List<QuoteResponse.FeeLine> lines = new ArrayList<>();
         long baseVnd = wholeVnd(matched.getBasePrice());
-        lines.add(new QuoteResponse.FeeLine("BASE_RATE", "Cước cơ bản", "BASE", "FIXED", null,
+        lines.add(new QuoteResponse.FeeLine("BASE_RATE", "Base rate", "BASE", "FIXED", null,
                 matched.getBasePrice(), baseVnd));
         long excessVnd = 0;
         if (excessKg.signum() > 0) {
             excessVnd = wholeVnd(excessKg.multiply(matched.getExtraPricePerKg()));
-            lines.add(new QuoteResponse.FeeLine("OVERWEIGHT", "Cước vượt bậc cân", "BASE", "FIXED", null,
+            lines.add(new QuoteResponse.FeeLine("OVERWEIGHT", "Overweight charge", "BASE", "FIXED", null,
                     matched.getExtraPricePerKg(), excessVnd));
         }
         long transportVnd = baseVnd + excessVnd;
@@ -144,7 +145,7 @@ public class PricingService {
         BigDecimal discountPct = activeContract ? contract.getDiscountPct() : BigDecimal.ZERO;
         if (discountPct != null && discountPct.signum() > 0) {
             throw error("DISCOUNT_RULE_UNCONFIRMED",
-                    "Hợp đồng có chiết khấu nhưng phạm vi áp dụng chưa được xác nhận để tính báo giá.",
+                    "Your contract discount is not set up for pricing yet. Please contact KARGO.",
                     HttpStatus.UNPROCESSABLE_ENTITY);
         }
         long surchargeTotal = lines.stream().filter(line -> "SURCHARGE".equals(line.lineType()))
@@ -159,7 +160,7 @@ public class PricingService {
                         volumetricKg.setScale(3, RoundingMode.HALF_UP), chargeableKg),
                 transportVnd, List.copyOf(lines), 0,
                 new QuoteResponse.Tax(null, null, null), total,
-                List.of("Thuế VAT chưa được cấu hình trong bảng giá."));
+                List.of("VAT is not configured in the price table."));
     }
 
     private void validateScope(Contract contract, boolean activeContract, ServiceType service, WardCatalog delivery) {
@@ -168,15 +169,15 @@ public class PricingService {
         if (contractScopes.isEmpty()) return;
         boolean matches = contractScopes.stream().anyMatch(scope -> scope.getServiceType() == service
                 && (scope.getProvince() == null || scope.getProvince().getId().equals(delivery.getProvince().getId())));
-        if (!matches) throw error("CONTRACT_OUT_OF_SCOPE", "Dịch vụ hoặc tỉnh giao nằm ngoài phạm vi hợp đồng.", HttpStatus.UNPROCESSABLE_ENTITY);
+        if (!matches) throw error("CONTRACT_OUT_OF_SCOPE", "Your contract does not cover this service or delivery province.", HttpStatus.UNPROCESSABLE_ENTITY);
     }
 
     private void validateServiceArea(WardCatalog pickup, WardCatalog delivery, LocalDate date) {
         NetworkVersion network = networks.findFirstByStatusAndEffectiveFromLessThanEqualOrderByEffectiveFromDescVersionNoDesc(
                 NetworkStatus.PUBLISHED, date).orElseThrow(() -> error("SERVICE_NETWORK_NOT_CONFIGURED",
-                "Chưa có phiên bản mạng lưới phục vụ đang hiệu lực.", HttpStatus.UNPROCESSABLE_ENTITY));
+                "No service network is in effect on the pickup date.", HttpStatus.UNPROCESSABLE_ENTITY));
         if (serviceAreas.findFirstByNetworkVersionIdAndWardId(network.getId(), delivery.getId()).isEmpty()) {
-            throw error("WARD_NOT_SERVICEABLE", "Xã/phường giao ngoài vùng phục vụ.", HttpStatus.UNPROCESSABLE_ENTITY);
+            throw error("WARD_NOT_SERVICEABLE", "The delivery ward is outside the service area.", HttpStatus.UNPROCESSABLE_ENTITY);
         }
     }
 
@@ -184,7 +185,7 @@ public class PricingService {
         if (cod.signum() == 0 || !activeContract) return;
         BigDecimal limit = contract.getCodLimitPerOrder();
         if (limit != null && cod.compareTo(limit) > 0) {
-            throw error("COD_LIMIT_EXCEEDED", "Số tiền COD vượt hạn mức mỗi đơn của hợp đồng.", HttpStatus.UNPROCESSABLE_ENTITY);
+            throw error("COD_LIMIT_EXCEEDED", "The COD amount is over the per-order limit in your contract.", HttpStatus.UNPROCESSABLE_ENTITY);
         }
     }
 
