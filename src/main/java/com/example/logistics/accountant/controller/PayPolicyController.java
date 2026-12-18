@@ -148,7 +148,7 @@ public class PayPolicyController {
 
     private void addPageData(Model model, StaffType staffType, PolicyEffectivity effectivity) {
         model.addAttribute("policies", service.list(staffType, effectivity));
-        model.addAttribute("staffTypes", List.of(StaffType.DRIVER, StaffType.SHIPPER));
+        model.addAttribute("staffTypes", List.of(StaffType.DRIVER, StaffType.DELIVERY));
         model.addAttribute("bonusMetrics", BonusMetric.values());
         model.addAttribute("allowanceModes", AllowanceMode.values());
         model.addAttribute("effectivities", PolicyEffectivity.values());

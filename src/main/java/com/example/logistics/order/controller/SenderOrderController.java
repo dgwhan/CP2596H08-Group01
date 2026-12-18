@@ -2,9 +2,9 @@ package com.example.logistics.order.controller;
 
 import com.example.logistics.common.exception.ApiException;
 import com.example.logistics.common.util.Forms;
+import com.example.logistics.entities.Customer;
 import com.example.logistics.entities.OrderItem;
 import com.example.logistics.entities.PickupAddress;
-import com.example.logistics.entities.SenderAccount;
 import com.example.logistics.entities.ShipmentOrder;
 import com.example.logistics.entities.enums.GoodsType;
 import com.example.logistics.entities.enums.OrderStatus;
@@ -100,7 +100,7 @@ public class SenderOrderController {
 
     @GetMapping("/new")
     public String createForm(Principal p, Model model) {
-        SenderAccount sender = senders.current(p.getName());
+        Customer sender = senders.current(p.getName());
         PickupAddress address = savedAddresses(sender).stream()
                 .filter(PickupAddress::isDefault).findFirst().orElse(null);
         return form(model, sender, OrderForm.blank(sender, address), null);
@@ -208,7 +208,7 @@ public class SenderOrderController {
                 .body(imports.template());
     }
 
-    private String form(Model model, SenderAccount sender, OrderForm form, ShipmentOrder existing) {
+    private String form(Model model, Customer sender, OrderForm form, ShipmentOrder existing) {
         model.addAttribute("form", form);
         model.addAttribute("existing", existing);
         model.addAttribute("provinces", provinces.findAllByOrderByName());
@@ -229,13 +229,13 @@ public class SenderOrderController {
                 provinceId == null ? List.of() : wards.findByProvinceIdAndIsActiveTrueOrderByName(provinceId));
     }
 
-    private List<PickupAddress> savedAddresses(SenderAccount sender) {
-        return addresses.findBySenderAccountIdOrderByIsDefaultDescIdAsc(sender.getId()).stream()
+    private List<PickupAddress> savedAddresses(Customer sender) {
+        return addresses.findByCustomerIdOrderByIsDefaultDescIdAsc(sender.getId()).stream()
                 .filter(PickupAddress::isActive).toList();
     }
 
     private Long customerId(Principal p) {
-        return senders.current(p.getName()).getCustomer().getId();
+        return senders.current(p.getName()).getId();
     }
 
     private ShipmentOrder own(Principal p, String waybillNo) {

@@ -22,7 +22,7 @@ public class PickupAddress extends BaseEntity {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    private SenderAccount senderAccount;
+    private Customer customer;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     private WardCatalog ward;

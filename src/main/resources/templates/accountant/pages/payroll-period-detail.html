@@ -43,7 +43,7 @@
       <tr th:if="${#lists.isEmpty(detail.lines)}"><td colspan="11" class="empty-state">No staff lines in this period.</td></tr>
       <tr th:each="entry : ${detail.lines}">
         <td><strong th:text="${entry.line.staff.user.email}">driver@example.com</strong><small class="subtext" th:text="|Policy: ${#temporals.format(entry.line.payPolicy.effectiveFrom, 'dd/MM/yyyy')} – ${entry.line.payPolicy.effectiveTo != null ? #temporals.format(entry.line.payPolicy.effectiveTo, 'dd/MM/yyyy') : 'open-ended'}|">Policy details</small></td>
-        <td th:text="${entry.line.staff.staffType.label}">Driver · pickup staff</td>
+        <td th:text="${entry.line.staff.staffType.name()}">DRIVER</td>
         <td class="num" th:text="${detail.period.calculatedAt == null ? '—' : entry.orderCount}">—</td>
         <td class="num" th:text="${detail.period.calculatedAt == null ? '—' : entry.tripCount}">—</td>
         <td class="num" th:text="${detail.period.calculatedAt == null ? '—' : T(com.example.logistics.common.ui.MoneyDisplay).vnd(entry.line.orderAmount)}">—</td>

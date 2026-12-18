@@ -1,8 +1,8 @@
 package com.example.logistics.order.service;
 
 import com.example.logistics.common.exception.ApiException;
+import com.example.logistics.entities.Customer;
 import com.example.logistics.entities.PickupAddress;
-import com.example.logistics.entities.SenderAccount;
 import com.example.logistics.location.WardCatalogRepository;
 import com.example.logistics.order.dto.OrderForm;
 import com.example.logistics.pricing.dto.RowError;
@@ -52,8 +52,8 @@ public class OrderImportService {
 
     // không @Transactional: mỗi dòng là một giao dịch riêng, dòng lỗi không làm mất dòng đã tạo
     public Result run(String email, MultipartFile file) {
-        SenderAccount sender = senders.current(email);
-        PickupAddress from = addresses.findBySenderAccountIdOrderByIsDefaultDescIdAsc(sender.getId()).stream()
+        Customer sender = senders.current(email);
+        PickupAddress from = addresses.findByCustomerIdOrderByIsDefaultDescIdAsc(sender.getId()).stream()
                 .filter(PickupAddress::isDefault).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Set a default pickup address before importing orders."));
         List<OrderExcel.ExcelRow> rows;

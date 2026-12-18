@@ -12,4 +12,6 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
 
     @EntityGraph(attributePaths = "customer")
     Optional<UserAccount> findByVerifyTokenHash(String hash);
+
+    Optional<UserAccount> findByCustomerId(Long customerId);
 }

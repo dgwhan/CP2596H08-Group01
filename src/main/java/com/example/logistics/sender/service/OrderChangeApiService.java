@@ -7,8 +7,8 @@ import com.example.logistics.entities.enums.*;
 import com.example.logistics.location.WardCatalogRepository;
 import com.example.logistics.order.service.OrderService;
 import com.example.logistics.sender.dto.*;
+import com.example.logistics.sender.repository.CustomerRepository;
 import com.example.logistics.sender.repository.OrderChangeRequestRepository;
-import com.example.logistics.sender.repository.SenderAccountRepository;
 import com.example.logistics.tracking.repository.ShipmentOrderRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -23,15 +23,15 @@ import java.util.*;
 public class OrderChangeApiService {
     private final OrderChangeRequestRepository requests;
     private final ShipmentOrderRepository orders;
-    private final SenderAccountRepository senders;
+    private final CustomerRepository customers;
     private final UserAccountRepository users;
     private final WardCatalogRepository wards;
     private final OrderService orderService;
 
     @Transactional
     public OrderChangeRequestDto submit(String email, String waybill, CreateOrderChangeRequest input) {
-        SenderAccount sender = senders.findByLoginEmail(email).orElseThrow();
-        ShipmentOrder order = orders.findByWaybillNoAndCustomerId(waybill, sender.getCustomer().getId())
+        Customer customer = customers.findByLoginEmail(email).orElseThrow();
+        ShipmentOrder order = orders.findByWaybillNoAndCustomerId(waybill, customer.getId())
                 .orElseThrow(() -> failure("ORDER_NOT_FOUND", "Không tìm thấy đơn hàng.", HttpStatus.NOT_FOUND));
         if (requests.existsByOrderIdAndStatus(order.getId(), RequestStatus.PENDING))
             throw failure("PENDING_REQUEST_EXISTS", "Đơn đang có yêu cầu chờ duyệt.", HttpStatus.CONFLICT);
@@ -50,8 +50,8 @@ public class OrderChangeApiService {
 
     @Transactional(readOnly = true)
     public List<OrderChangeRequestDto> senderHistory(String email, String waybill) {
-        SenderAccount sender = senders.findByLoginEmail(email).orElseThrow();
-        ShipmentOrder order = orders.findByWaybillNoAndCustomerId(waybill, sender.getCustomer().getId())
+        Customer customer = customers.findByLoginEmail(email).orElseThrow();
+        ShipmentOrder order = orders.findByWaybillNoAndCustomerId(waybill, customer.getId())
                 .orElseThrow(() -> failure("ORDER_NOT_FOUND", "Không tìm thấy đơn hàng.", HttpStatus.NOT_FOUND));
         return requests.findByOrderIdOrderByIdDesc(order.getId()).stream().map(this::dto).toList();
     }

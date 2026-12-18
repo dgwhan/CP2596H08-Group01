@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Couriers', 'dsp-staff', ~{::section})}">
+<body>
+<section>
+  <div class="page-header">
+    <h1>Couriers</h1>
+    <a class="btn btn--secondary" th:href="@{/staff}">Drivers</a>
+  </div>
+  <div th:replace="~{fragments/flash :: flash}"></div>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Code</th><th>Name</th><th>Phone</th><th>Hub</th><th>Vehicle</th><th>Orders/day</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+          <tr th:each="s : ${shippers}">
+            <td th:text="${s.employeeCode}"></td>
+            <td th:text="${s.fullName}"></td>
+            <td th:text="${s.phone}"></td>
+            <td th:text="${s.hub.name}"></td>
+            <td th:text="${s.vehicleType}"></td>
+            <td th:text="${s.dailyCapacity}"></td>
+            <td th:text="${s.status.label}"></td>
+            <td>
+              <a class="btn btn--ghost btn--sm" th:href="@{/staff/shippers(edit=${s.id})}">Edit</a>
+              <span th:if="${s.user != null}">Has account</span>
+              <span th:if="${s.user == null and #sets.contains(requested, s.id)}">Account requested</span>
+              <form th:if="${s.user == null and !#sets.contains(requested, s.id)}"
+                    th:action="@{/staff/request-account}" method="post" style="display:inline">
+                <input type="hidden" name="id" th:value="${s.id}">
+                <input type="hidden" name="back" value="/staff/shippers">
+                <button class="btn btn--ghost btn--sm" type="submit">Request account</button>
+              </form>
+            </td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(shippers)}"><td colspan="8">No couriers found.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <form class="btn-group" th:if="${editing == null}" th:action="@{/staff/shippers}" method="get">
+    <select class="input" name="hubId" aria-label="Hub">
+      <option th:each="h : ${hubs}" th:value="${h.id}" th:text="${h.name}" th:selected="${h.id == hubId}"></option>
+    </select>
+    <button class="btn btn--secondary" type="submit">Choose hub</button>
+  </form>
+
+  <div class="card">
+    <div class="card__header"><h2 th:text="${editing == null} ? 'Add courier' : 'Edit courier'"></h2></div>
+    <div class="card__body">
+      <form th:action="@{/staff/shippers}" method="post">
+        <input type="hidden" name="id" th:if="${editing != null}" th:value="${editing?.id}">
+        <input type="hidden" name="hubId" th:value="${hubId}">
+        <div class="field">
+          <label class="field__label" for="employeeCode">Employee code</label>
+          <input class="input" id="employeeCode" name="employeeCode" required maxlength="30" th:value="${editing?.employeeCode}">
+        </div>
+        <div class="field">
+          <label class="field__label" for="fullName">Full name</label>
+          <input class="input" id="fullName" name="fullName" required maxlength="150" th:value="${editing?.fullName}">
+        </div>
+        <div class="field">
+          <label class="field__label" for="phone">Phone</label>
+          <input class="input" id="phone" name="phone" required maxlength="20" th:value="${editing?.phone}">
+        </div>
+        <div class="field">
+          <label class="field__label" for="vehicleType">Vehicle type</label>
+          <select class="input" id="vehicleType" name="vehicleType">
+            <option th:each="t : ${ {'Motorbike','Tricycle','Van'} }" th:value="${t}" th:text="${t}"
+                    th:selected="${editing != null and editing.vehicleType == t}"></option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field__label" for="dailyCapacity">Orders per day</label>
+          <input class="input" id="dailyCapacity" name="dailyCapacity" type="number" min="1" max="500" required th:value="${editing?.dailyCapacity}">
+        </div>
+        <fieldset class="field">
+          <legend class="field__label">Service wards</legend>
+          <label th:each="w : ${wards}">
+            <input type="checkbox" name="wardIds" th:value="${w.id}" th:checked="${#lists.contains(selected, w.id)}">
+            <span th:text="${w.name}"></span>
+          </label>
+        </fieldset>
+        <div class="field">
+          <label class="field__label" for="status">Status</label>
+          <select class="input" id="status" name="status">
+            <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.label}"
+                    th:selected="${editing != null and editing.status == s}"></option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field__label" for="statusNote">Reason (on leave or inactive)</label>
+          <input class="input" id="statusNote" name="statusNote" maxlength="255" th:value="${editing?.statusNote}">
+        </div>
+        <button class="btn btn--primary" type="submit">Save courier</button>
+      </form>
+    </div>
+  </div>
+</section>
+</body>
+</html>

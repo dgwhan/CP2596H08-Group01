@@ -50,4 +50,10 @@ public class Customer extends BaseEntity {
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     @Column(nullable = false, columnDefinition = "customer_status")
     private CustomerStatus status = CustomerStatus.PENDING;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    private Contract contract;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    private BankAccount bankAccount;
 }

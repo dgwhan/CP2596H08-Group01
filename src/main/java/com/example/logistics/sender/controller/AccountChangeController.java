@@ -4,7 +4,7 @@ import com.example.logistics.sender.repository.ChangeRequestRepository;
 import com.example.logistics.sender.service.ChangeRequestService;
 import com.example.logistics.common.util.Forms;
 import com.example.logistics.entities.ChangeRequest;
-import com.example.logistics.entities.SenderAccount;
+import com.example.logistics.entities.Customer;
 import com.example.logistics.sender.service.SenderService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
@@ -31,9 +31,9 @@ public class AccountChangeController {
 
     @GetMapping(PAGE)
     public String page(Principal principal, Model model) {
-        SenderAccount sender = senders.current(principal.getName());
+        Customer sender = senders.current(principal.getName());
         model.addAttribute("sender", sender);
-        model.addAttribute("rows", requests.findByCustomerIdOrderByIdDesc(sender.getCustomer().getId()).stream()
+        model.addAttribute("rows", requests.findByCustomerIdOrderByIdDesc(sender.getId()).stream()
                 .map(r -> new Row(r, service.read(r).fields())).toList());
         return "sender/account-changes";
     }

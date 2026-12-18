@@ -82,13 +82,13 @@ public class PayrollPeriodService {
     @Transactional(readOnly = true)
     public List<StaffProfile> candidates() {
         return staffProfiles.findPayrollCandidates(UserStatus.ACTIVE,
-                List.of(StaffType.DRIVER, StaffType.SHIPPER));
+                List.of(StaffType.DRIVER, StaffType.DELIVERY));
     }
 
     @Transactional(readOnly = true)
     public java.util.Set<StaffType> staffTypesWithPolicies() {
         return policies.findStaffTypesWithPolicies().stream()
-                .filter(type -> type == StaffType.DRIVER || type == StaffType.SHIPPER)
+                .filter(type -> type == StaffType.DRIVER || type == StaffType.DELIVERY)
                 .collect(java.util.stream.Collectors.toSet());
     }
 
@@ -105,7 +105,7 @@ public class PayrollPeriodService {
         if (selected.size() != ids.size()) throw new IllegalArgumentException("One or more selected staff members no longer exist.");
         selected.forEach(s -> {
             if (s.getUser() == null || s.getUser().getStatus() != UserStatus.ACTIVE
-                    || (s.getStaffType() != StaffType.DRIVER && s.getStaffType() != StaffType.SHIPPER)) {
+                    || (s.getStaffType() != StaffType.DRIVER && s.getStaffType() != StaffType.DELIVERY)) {
                 throw new IllegalArgumentException("Only active Driver and Shipper staff can be included in payroll.");
             }
             List<PayPolicy> covering = policies.findCovering(s.getStaffType(), form.getFromDate(), form.getToDate());

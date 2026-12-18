@@ -23,7 +23,7 @@ public class PickupAddressService {
         PickupAddress a;
         if (id == null) {
             a = new PickupAddress();
-            a.setSenderAccount(senders.current(loginEmail));
+            a.setCustomer(senders.current(loginEmail));
         } else {
             a = own(loginEmail, id);
         }
@@ -50,7 +50,7 @@ public class PickupAddressService {
             throw new IllegalStateException("This ward is outside the service area and cannot be the default.");
         }
         // bỏ cờ cũ trước vì có unique index một địa chỉ mặc định
-        addresses.clearDefault(a.getSenderAccount().getId());
+        addresses.clearDefault(a.getCustomer().getId());
         a.setDefault(true);
     }
 
@@ -62,7 +62,7 @@ public class PickupAddressService {
     }
 
     private PickupAddress own(String loginEmail, Long id) {
-        return addresses.findByIdAndSenderAccountId(id, senders.current(loginEmail).getId())
+        return addresses.findByIdAndCustomerId(id, senders.current(loginEmail).getId())
                 .orElseThrow(() -> new IllegalArgumentException("Address not found."));
     }
 }

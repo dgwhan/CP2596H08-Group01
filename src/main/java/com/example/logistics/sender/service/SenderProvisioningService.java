@@ -4,9 +4,10 @@ import com.example.logistics.auth.repository.RoleRepository;
 import com.example.logistics.auth.repository.UserAccountRepository;
 import com.example.logistics.common.constant.RoleConstant;
 import com.example.logistics.common.util.Forms;
-import com.example.logistics.entities.*;
+import com.example.logistics.entities.Contract;
+import com.example.logistics.entities.Customer;
+import com.example.logistics.entities.UserAccount;
 import com.example.logistics.entities.enums.ContractStatus;
-import com.example.logistics.sender.repository.SenderAccountRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -19,7 +20,6 @@ import java.util.Base64;
 @Service
 @RequiredArgsConstructor
 public class SenderProvisioningService {
-    private final SenderAccountRepository senders;
     private final UserAccountRepository users;
     private final RoleRepository roles;
     private final PasswordEncoder encoder;
@@ -32,13 +32,13 @@ public class SenderProvisioningService {
             throw new IllegalStateException("The contract is not active.");
         }
         Customer customer = contract.getCustomer();
-        // khách đã có tài khoản (gia hạn) thì chỉ trỏ sang hợp đồng mới
-        senders.findByCustomerId(customer.getId()).ifPresentOrElse(
-                sender -> sender.setContract(contract),
-                () -> createAccount(customer, contract));
+        customer.setContract(contract);
+        if (users.findByCustomerId(customer.getId()).isEmpty()) {
+            createAccount(customer);
+        }
     }
 
-    private void createAccount(Customer customer, Contract contract) {
+    private void createAccount(Customer customer) {
         String email = Forms.email(customer.getEmail());
         if (users.findByEmailIgnoreCase(email).isPresent()) {
             throw new IllegalStateException("The customer email already belongs to another account.");
@@ -55,14 +55,6 @@ public class SenderProvisioningService {
         user.setPasswordHash(encoder.encode(tempPassword));
         user.setMustChangePassword(true);
         users.save(user);
-
-        SenderAccount sender = new SenderAccount();
-        sender.setCustomer(customer);
-        sender.setContract(contract);
-        sender.setCode("SND" + customer.getId());
-        sender.setDisplayName(customer.getName());
-        sender.setPhone(customer.getPhone());
-        senders.save(sender);
 
         events.publishEvent(new SenderCreated(email, tempPassword));
     }

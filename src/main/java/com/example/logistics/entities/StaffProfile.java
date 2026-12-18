@@ -1,17 +1,14 @@
 package com.example.logistics.entities;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.Id;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.OneToOne;
+import com.example.logistics.entities.enums.StaffStatus;
 import com.example.logistics.entities.enums.StaffType;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import java.time.LocalDate;
 
 @Getter
 @Setter
@@ -19,6 +16,8 @@ import lombok.Setter;
 public class StaffProfile extends BaseEntity {
 
     @Id
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "app_id")
+    @SequenceGenerator(name = "app_id", sequenceName = "app_id_seq", allocationSize = 1)
     private Long id;
 
     @OneToOne(fetch = FetchType.LAZY)
@@ -27,8 +26,33 @@ public class StaffProfile extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     private Hub hub;
 
+    private String employeeCode;
+    private String fullName;
+    private String phone;
+
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
-    @jakarta.persistence.Column(nullable = false, columnDefinition = "staff_type")
+    @Column(nullable = false, columnDefinition = "staff_type")
     private StaffType staffType;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
+    @Column(columnDefinition = "staff_status")
+    private StaffStatus status = StaffStatus.ACTIVE;
+
+    private String statusNote;
+    private String licenseNo;
+    private String licenseClass;
+    private LocalDate licenseExpiry;
+    private Short dailyCapacity;
+    private String vehicleType;
+
+    public boolean isLicenseExpired() {
+        return licenseExpiry != null && licenseExpiry.isBefore(LocalDate.now());
+    }
+
+    public boolean isLicenseExpiringSoon() {
+        return !isLicenseExpired() && licenseExpiry != null
+                && !licenseExpiry.isAfter(LocalDate.now().plusDays(30));
+    }
 }

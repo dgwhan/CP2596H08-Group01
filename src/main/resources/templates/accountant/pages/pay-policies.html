@@ -19,7 +19,7 @@
 
   <div class="pricing-surface" style="padding: 1.5rem; margin-bottom: 1.5rem;" th:if="${endingPolicy != null}">
     <h2>End used policy</h2>
-    <p class="page-header__meta" th:text="|${endingPolicy.staffType.label} · starts ${endingPolicy.effectiveFrom}|">Policy detail</p>
+    <p class="page-header__meta" th:text="|${endingPolicy.staffType.name()} · starts ${endingPolicy.effectiveFrom}|">Policy detail</p>
     <p>A policy that has been used in payroll cannot be edited. Set its final effective date, then create a new policy.</p>
     <form th:action="@{/payroll/policies/{id}/end(id=${endingPolicy.id})}" method="post">
       <label>
@@ -52,7 +52,7 @@
           Staff type
           <select class="input" th:field="*{staffType}" required>
             <option value="">Choose staff type</option>
-            <option th:each="type : ${staffTypes}" th:value="${type}" th:text="${type.label}"></option>
+            <option th:each="type : ${staffTypes}" th:value="${type}" th:text="${type.name()}"></option>
           </select>
           <span class="field-error" th:if="${#fields.hasErrors('staffType')}" th:errors="*{staffType}"></span>
         </label>
@@ -193,7 +193,7 @@
           Staff type
           <select class="input" name="staffType">
             <option value="">All staff types</option>
-            <option th:each="type : ${staffTypes}" th:value="${type}" th:text="${type.label}" th:selected="${type == selectedStaffType}"></option>
+            <option th:each="type : ${staffTypes}" th:value="${type}" th:text="${type.name()}" th:selected="${type == selectedStaffType}"></option>
           </select>
         </label>
         <label>
@@ -225,7 +225,7 @@
         <tbody>
         <tr th:each="item : ${policies}">
           <td><button type="button" class="policy-detail-trigger" data-policy-detail
-                     th:data-staff="${item.policy.staffType.label}"
+                     th:data-staff="${item.policy.staffType.name()}"
                      th:data-period="${item.policy.effectiveTo != null ? item.policy.effectiveFrom + ' — ' + item.policy.effectiveTo : 'From ' + item.policy.effectiveFrom}"
                      th:data-order="${item.policy.perOrderAmount}"
                      th:data-trip="${item.policy.perTripAmount}"
@@ -236,7 +236,7 @@
                      th:data-edit-url="@{/payroll/policies(edit=${item.policy.id})}"
                      th:data-in-use="${item.inUse}"
                      th:data-end-url="@{/payroll/policies(end=${item.policy.id})}"
-                     th:text="${item.policy.staffType.label}">Driver · pickup staff</button></td>
+                     th:text="${item.policy.staffType.name()}">DRIVER</button></td>
           <td th:text="${item.policy.effectiveTo != null ? #temporals.format(item.policy.effectiveFrom, 'dd/MM/yyyy') + ' — ' + #temporals.format(item.policy.effectiveTo, 'dd/MM/yyyy') : 'From ' + #temporals.format(item.policy.effectiveFrom, 'dd/MM/yyyy')}">17/12/2026 — 31/12/2026</td>
           <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(item.policy.perOrderAmount)}">—</td>
           <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(item.policy.perTripAmount)}">—</td>

@@ -37,7 +37,7 @@
         <div th:if="${#lists.isEmpty(staffCandidates)}" class="page-header__meta">No active Driver or Shipper profiles found.</div>
           <label th:each="staff : ${staffCandidates}" th:if="${staffTypesWithPolicies.contains(staff.staffType)}" style="display:flex;gap:.6rem;align-items:center;padding:.4rem 0">
           <input type="checkbox" th:field="*{staffIds}" th:value="${staff.id}">
-          <span th:text="|${staff.user.email} · ${staff.staffType.label}|">staff</span>
+          <span th:text="|${staff.user.email} · ${staff.staffType.name()}|">staff</span>
         </label>
           <p class="page-header__meta" th:if="${!hasDriverPolicy}">No DRIVER pay policy yet. <a th:href="@{/payroll/policies}">Create one</a> before including Drivers.</p>
           <p class="page-header__meta" th:if="${!hasShipperPolicy}">No SHIPPER pay policy yet. <a th:href="@{/payroll/policies}">Create one</a> before including Shippers.</p>

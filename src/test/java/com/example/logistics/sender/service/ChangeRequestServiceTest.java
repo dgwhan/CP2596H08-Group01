@@ -8,7 +8,6 @@ import com.example.logistics.entities.enums.CustomerType;
 import com.example.logistics.sender.repository.BankAccountRepository;
 import com.example.logistics.sender.repository.ChangeRequestRepository;
 import com.example.logistics.sender.repository.CustomerRepository;
-import com.example.logistics.sender.repository.SenderAccountRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -31,27 +30,22 @@ class ChangeRequestServiceTest {
     private final ChangeRequestRepository requests = mock(ChangeRequestRepository.class);
     private final UserAccountRepository users = mock(UserAccountRepository.class);
     private final SenderService senders = mock(SenderService.class);
-    private final SenderAccountRepository senderAccounts = mock(SenderAccountRepository.class);
     private final CustomerRepository customers = mock(CustomerRepository.class);
     private final BankAccountRepository bankAccounts = mock(BankAccountRepository.class);
     private final DocumentStore documents = mock(DocumentStore.class);
     private final AuditService audit = mock(AuditService.class);
     private final JsonMapper json = JsonMapper.builder().build();
     private final ChangeRequestService service = new ChangeRequestService(
-            requests, users, senders, senderAccounts, customers, bankAccounts, documents, audit, json);
+            requests, users, senders, customers, bankAccounts, documents, audit, json);
 
     private final Customer customer = new Customer();
-    private final SenderAccount sender = new SenderAccount();
 
     @BeforeEach
     void setUp() {
         customer.setId(21L);
         customer.setName("Le Chau");
         customer.setCustomerType(CustomerType.INDIVIDUAL);
-        sender.setCustomer(customer);
-        sender.setDisplayName("Le Chau");
-        when(senders.current("me@test")).thenReturn(sender);
-        when(senderAccounts.findByCustomerId(21L)).thenReturn(Optional.of(sender));
+        when(senders.current("me@test")).thenReturn(customer);
         when(users.findByEmailIgnoreCase(anyString())).thenReturn(Optional.of(new UserAccount()));
         when(documents.save(any())).thenReturn("doc.pdf");
     }
@@ -72,7 +66,6 @@ class ChangeRequestServiceTest {
         assertThat(customer.getCustomerType()).isEqualTo(CustomerType.BUSINESS);
         assertThat(customer.getTaxCode()).isEqualTo("0312345678");
         assertThat(customer.getName()).isEqualTo("Chau Co");
-        assertThat(sender.getDisplayName()).isEqualTo("Chau Co");
         assertThat(r.getStatus()).isEqualTo(ChangeRequestStatus.APPROVED);
         verify(audit).record(any(), eq("CUSTOMER"), eq(21L), eq("APPROVE_LEGAL_CHANGE"), any(), any());
     }
@@ -105,7 +98,7 @@ class ChangeRequestServiceTest {
         assertThat(old.isActive()).isTrue();
         assertThat(saved.getValue().isDefault()).isTrue();
         assertThat(saved.getValue().getEffectiveFrom()).isEqualTo(LocalDate.now());
-        assertThat(sender.getBankAccount()).isSameAs(saved.getValue());
+        assertThat(customer.getBankAccount()).isSameAs(saved.getValue());
     }
 
     @Test

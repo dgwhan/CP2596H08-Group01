@@ -273,7 +273,7 @@ public class PayPolicyService {
         List<String> items = new java.util.ArrayList<>();
         for (ItemType type : List.of(ItemType.PENALTY_FAIL, ItemType.PENALTY_LATE, ItemType.PENALTY_VIOLATION)) {
             Object amount = rule.get(type.name());
-            if (amount != null) items.add(type.getLabel() + ": " + MoneyDisplay.vnd(new BigDecimal(amount.toString())));
+            if (amount != null) items.add(type.name() + ": " + MoneyDisplay.vnd(new BigDecimal(amount.toString())));
         }
         return items.isEmpty() ? "—" : String.join("; ", items);
     }

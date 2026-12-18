@@ -71,7 +71,7 @@ class ContractPageTest {
 
     @Test
     void senderWithoutContractSeesPublicPrices() throws Exception {
-        SenderAccount s = new SenderAccount();
+        Customer s = new Customer();
         when(senders.current("me@test")).thenReturn(s);
         when(senders.priceTable(any(), any())).thenReturn(Optional.of(table()));
 
@@ -89,7 +89,7 @@ class ContractPageTest {
         c.setEndDate(end);
         c.setNote("Main terms");
         c.setPriceTable(table());
-        SenderAccount s = new SenderAccount();
+        Customer s = new Customer();
         s.setContract(c);
         when(senders.current("me@test")).thenReturn(s);
         when(senders.priceTable(any(), any())).thenReturn(Optional.of(table()));

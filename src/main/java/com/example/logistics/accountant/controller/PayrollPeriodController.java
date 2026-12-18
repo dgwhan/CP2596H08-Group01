@@ -72,7 +72,7 @@ public class PayrollPeriodController {
         for (var entry : detail.lines()) {
             var line = entry.line();
             writer.write(csv(line.getStaff().getUser().getEmail()) + ",");
-            writer.write(csv(line.getStaff().getStaffType().getLabel()) + ",");
+            writer.write(csv(line.getStaff().getStaffType().name()) + ",");
             writer.write(calculated ? Long.toString(entry.orderCount()) : ""); writer.write(',');
             writer.write(calculated ? Long.toString(entry.tripCount()) : ""); writer.write(',');
             writer.write(calculated ? csv(line.getOrderAmount().toPlainString()) : ""); writer.write(',');
@@ -126,7 +126,7 @@ public class PayrollPeriodController {
                 .toList());
         model.addAttribute("staffTypesWithPolicies", staffTypesWithPolicies);
         model.addAttribute("hasDriverPolicy", staffTypesWithPolicies.contains(com.example.logistics.entities.enums.StaffType.DRIVER));
-        model.addAttribute("hasShipperPolicy", staffTypesWithPolicies.contains(com.example.logistics.entities.enums.StaffType.SHIPPER));
+        model.addAttribute("hasShipperPolicy", staffTypesWithPolicies.contains(com.example.logistics.entities.enums.StaffType.DELIVERY));
         model.addAttribute("canOpenPeriod", !staffTypesWithPolicies.isEmpty());
         model.addAttribute("periodTypes", PayrollPeriodForm.PeriodType.values());
         model.addAttribute("periodStatuses", java.util.List.of(PayrollStatus.DRAFT, PayrollStatus.CLOSED,
