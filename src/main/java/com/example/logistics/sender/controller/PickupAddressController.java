@@ -31,13 +31,13 @@ public class PickupAddressController {
 
     @GetMapping("/addresses")
     public String list(Principal principal, @RequestParam(required = false) Long edit, Model model) {
-        Long senderId = senders.current(principal.getName()).getId();
-        var list = addresses.findBySenderAccountIdOrderByIsDefaultDescIdAsc(senderId);
+        Long customerId = senders.current(principal.getName()).getId();
+        var list = addresses.findByCustomerIdOrderByIsDefaultDescIdAsc(customerId);
         model.addAttribute("addresses", list);
         model.addAttribute("outside", list.stream().filter(a -> !addresses.isServed(a.getWard().getId()))
                 .map(PickupAddress::getId).toList());
         model.addAttribute("provinces", provinces.findAllByOrderByName());
-        var editing = edit == null ? null : addresses.findByIdAndSenderAccountId(edit, senderId).orElse(null);
+        var editing = edit == null ? null : addresses.findByIdAndCustomerId(edit, customerId).orElse(null);
         model.addAttribute("editing", editing);
         model.addAttribute("wards", editing == null ? List.of()
                 : wardsOf(editing.getWard().getProvince().getId()));

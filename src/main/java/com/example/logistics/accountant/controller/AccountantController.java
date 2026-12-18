@@ -31,8 +31,7 @@ public class AccountantController {
 
     @GetMapping("/payroll")
     public String payroll(Model model) {
-        return placeholder(model, "Payroll", "acc-payroll",
-                "Payroll tools will appear here once this module is built.");
+        return "redirect:/payroll/periods";
     }
 
     private String placeholder(Model model, String title, String active, String description) {

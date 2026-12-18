@@ -8,6 +8,23 @@
       <h1 th:text="${hub != null} ? ${hub.name} : 'Dispatch'"></h1>
       <p class="page-header__meta" th:if="${hub != null}" th:text="${hub.code}"></p>
     </div>
+    <a class="btn btn--secondary" th:href="@{/dispatch/history}">Status history</a>
+  </div>
+
+  <div class="card">
+    <div class="card__header"><h2>Document alerts</h2></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Alert</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr th:each="a : ${alerts}">
+            <td th:text="${a.message}"></td>
+            <td th:text="${a.expired} ? 'Expired - not eligible' : 'Expiring soon'"></td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(alerts)}"><td colspan="2">No document alerts.</td></tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 </section>
 </body>

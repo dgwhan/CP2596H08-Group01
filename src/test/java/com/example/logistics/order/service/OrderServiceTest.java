@@ -56,9 +56,7 @@ class OrderServiceTest {
     void setUp() {
         customer.setId(1L);
         customer.setStatus(CustomerStatus.ACTIVE);
-        SenderAccount sender = new SenderAccount();
-        sender.setCustomer(customer);
-        when(senders.current("me@test")).thenReturn(sender);
+        when(senders.current("me@test")).thenReturn(customer);
         when(users.findByEmailIgnoreCase(anyString())).thenReturn(Optional.of(new UserAccount()));
         WardCatalog ward = new WardCatalog();
         ward.setCode("W1");

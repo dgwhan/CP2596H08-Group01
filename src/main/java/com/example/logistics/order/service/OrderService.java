@@ -3,10 +3,10 @@ package com.example.logistics.order.service;
 import com.example.logistics.auth.repository.UserAccountRepository;
 import com.example.logistics.common.exception.ApiException;
 import com.example.logistics.common.util.Forms;
+import com.example.logistics.entities.Customer;
 import com.example.logistics.entities.OrderFeeLine;
 import com.example.logistics.entities.OrderItem;
 import com.example.logistics.entities.OrderStatusHistory;
-import com.example.logistics.entities.SenderAccount;
 import com.example.logistics.entities.ShipmentOrder;
 import com.example.logistics.entities.Surcharge;
 import com.example.logistics.entities.UserAccount;
@@ -68,13 +68,13 @@ public class OrderService {
     /** {@code waybillNo} null là tạo mới. {@code send} false thì giữ nguyên trạng thái Nháp hoặc Chờ xác nhận. */
     @Transactional
     public Saved save(String email, String waybillNo, OrderForm form, boolean send) {
-        SenderAccount sender = activeSender(email);
+        Customer sender = activeSender(email);
         ShipmentOrder o;
         OrderItem item;
         if (waybillNo == null) {
             o = new ShipmentOrder();
             o.setWaybillNo(orders.nextWaybillNo());
-            o.setCustomer(sender.getCustomer());
+            o.setCustomer(sender);
             o.setCreatedBy(user(email));
             o.setStatus(OrderStatus.DRAFT);
             o.setFeeSettlement(FeeSettlement.SENDER_PAY);
@@ -91,7 +91,7 @@ public class OrderService {
     /** Gửi đơn Nháp đã lưu cho KARGO. Phí tính lại theo bảng giá hiện hành. */
     @Transactional
     public void send(String email, String waybillNo) {
-        SenderAccount sender = activeSender(email);
+        Customer sender = activeSender(email);
         ShipmentOrder o = editable(sender, waybillNo);
         if (o.getStatus() != OrderStatus.DRAFT) throw new IllegalStateException("This order was already sent.");
         if (o.getPickupDate().isBefore(LocalDate.now())) {
@@ -124,7 +124,7 @@ public class OrderService {
         o.setStatus(to);
     }
 
-    private Saved store(String email, SenderAccount sender, ShipmentOrder o, OrderItem item, boolean send) {
+    private Saved store(String email, Customer sender, ShipmentOrder o, OrderItem item, boolean send) {
         boolean isNew = o.getId() == null;
         // đơn đang Chờ xác nhận mà sửa thì cũng phải tính được phí
         boolean mustPrice = send || o.getStatus() == OrderStatus.PENDING;
@@ -148,9 +148,9 @@ public class OrderService {
         return new Saved(o.getWaybillNo(), problem);
     }
 
-    private ApiException blocked(ApiException e, String email, SenderAccount sender) {
+    private ApiException blocked(ApiException e, String email, Customer sender) {
         if (!NO_PRICE_TABLE.equals(e.getCode())) return e;
-        events.publishEvent(new PriceTableMissing(email, sender.getCustomer().getId()));
+        events.publishEvent(new PriceTableMissing(email, sender.getId()));
         return new ApiException(e.getCode(), e.getMessage() + " KARGO accounting has been notified.", e.getStatus());
     }
 
@@ -194,7 +194,7 @@ public class OrderService {
     }
 
     /** Chụp lại phí lúc lưu để sửa bảng giá sau này không làm đổi đơn cũ. */
-    private void applyFees(ShipmentOrder o, SenderAccount sender, QuoteResponse q) {
+    private void applyFees(ShipmentOrder o, Customer sender, QuoteResponse q) {
         boolean priced = q != null;
         o.setPriceTable(priced ? priceTables.getReferenceById(q.priceTable().id()) : null);
         o.setContract(SenderService.hasRunningContract(sender, o.getPickupDate()) ? sender.getContract() : null);
@@ -231,8 +231,8 @@ public class OrderService {
         history.save(h);
     }
 
-    private SenderAccount activeSender(String email) {
-        SenderAccount sender = senders.current(email);
+    private Customer activeSender(String email) {
+        Customer sender = senders.current(email);
         if (!SenderService.canCreateOrder(sender)) {
             throw new IllegalStateException("Your account is suspended, so you cannot create or send orders.");
         }
@@ -245,9 +245,9 @@ public class OrderService {
     }
 
     // khóa dòng: Sender sửa hoặc hủy không chạy chồng lên lúc Dispatcher xác nhận
-    private ShipmentOrder editable(SenderAccount sender, String waybillNo) {
+    private ShipmentOrder editable(Customer sender, String waybillNo) {
         ShipmentOrder o = orders.lockByWaybillNo(waybillNo)
-                .filter(x -> x.getCustomer().getId().equals(sender.getCustomer().getId()))
+                .filter(x -> x.getCustomer().getId().equals(sender.getId()))
                 .orElseThrow(() -> new IllegalArgumentException("Order not found."));
         if (!isEditable(o)) {
             throw new IllegalStateException("This order is already " + o.getStatus().getLabel().toLowerCase()

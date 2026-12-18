@@ -6,7 +6,7 @@ import com.example.logistics.pricing.repository.SurchargeRepository;
 import com.example.logistics.sender.repository.ContractAppendixRepository;
 import com.example.logistics.sender.repository.PriceRateRepository;
 import com.example.logistics.entities.ContractAppendix;
-import com.example.logistics.entities.SenderAccount;
+import com.example.logistics.entities.Customer;
 import com.example.logistics.entities.enums.AppendixStatus;
 import com.example.logistics.sender.service.SenderService;
 import lombok.RequiredArgsConstructor;
@@ -41,7 +41,7 @@ public class SenderController {
 
     @GetMapping
     public String overview(Principal principal, Model model) {
-        SenderAccount sender = senders.current(principal.getName());
+        Customer sender = senders.current(principal.getName());
         model.addAttribute("sender", sender);
         model.addAttribute("canOrder", SenderService.canCreateOrder(sender));
         model.addAttribute("hasPrices", senders.priceTable(sender, LocalDate.now()).isPresent());
@@ -50,10 +50,10 @@ public class SenderController {
 
     @GetMapping("/profile")
     public String profile(Principal principal, Model model) {
-        SenderAccount sender = senders.current(principal.getName());
+        Customer sender = senders.current(principal.getName());
         model.addAttribute("sender", sender);
         model.addAttribute("history", audits
-                .findTop20ByEntityTypeAndEntityIdOrderByIdDesc("CUSTOMER", sender.getCustomer().getId()).stream()
+                .findTop20ByEntityTypeAndEntityIdOrderByIdDesc("CUSTOMER", sender.getId()).stream()
                 .map(a -> new History(TIME.format(a.getCreatedAt()), a.getAction(), a.getOldValue(), a.getNewValue()))
                 .toList());
         return "sender/profile";
@@ -68,7 +68,7 @@ public class SenderController {
 
     @GetMapping("/contract")
     public String contract(Principal principal, Model model) {
-        SenderAccount sender = senders.current(principal.getName());
+        Customer sender = senders.current(principal.getName());
         LocalDate today = LocalDate.now();
         model.addAttribute("contract", sender.getContract());
         boolean running = SenderService.hasRunningContract(sender, today);

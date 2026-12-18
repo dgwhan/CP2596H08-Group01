@@ -9,10 +9,10 @@
   <div class="card">
     <div class="card__header"><h2>Verified information</h2></div>
     <div class="card__body">
-      <p>Name: <strong th:text="${sender.customer.name}"></strong></p>
-      <th:block th:if="${sender.customer.customerType.name() == 'BUSINESS'}">
-        <p>Tax code: <span th:text="${sender.customer.taxCode}"></span></p>
-        <p>Legal representative: <span th:text="${sender.customer.representativeName}"></span></p>
+      <p>Name: <strong th:text="${sender.name}"></strong></p>
+      <th:block th:if="${sender.customerType.name() == 'BUSINESS'}">
+        <p>Tax code: <span th:text="${sender.taxCode}"></span></p>
+        <p>Legal representative: <span th:text="${sender.representativeName}"></span></p>
       </th:block>
       <p>COD bank account:
         <span th:if="${sender.bankAccount != null}"
@@ -27,17 +27,17 @@
     <div class="card__header"><h2>Contact information</h2></div>
     <div class="card__body">
       <form th:action="@{/sender/profile}" method="post">
-        <div class="field" th:if="${sender.customer.customerType.name() == 'BUSINESS'}">
+        <div class="field" th:if="${sender.customerType.name() == 'BUSINESS'}">
           <label class="field__label" for="contactName">Contact person</label>
-          <input class="input" id="contactName" name="contactName" required maxlength="150" th:value="${sender.customer.contactName}">
+          <input class="input" id="contactName" name="contactName" required maxlength="150" th:value="${sender.contactName}">
         </div>
         <div class="field">
           <label class="field__label" for="phone">Phone</label>
-          <input class="input" id="phone" name="phone" required pattern="0\d{9,10}" th:value="${sender.customer.phone}">
+          <input class="input" id="phone" name="phone" required pattern="0\d{9,10}" th:value="${sender.phone}">
         </div>
         <div class="field">
           <label class="field__label" for="email">Contact email</label>
-          <input class="input" id="email" name="email" type="email" required maxlength="150" th:value="${sender.customer.email}">
+          <input class="input" id="email" name="email" type="email" required maxlength="150" th:value="${sender.email}">
         </div>
         <button class="btn btn--primary" type="submit">Save</button>
       </form>

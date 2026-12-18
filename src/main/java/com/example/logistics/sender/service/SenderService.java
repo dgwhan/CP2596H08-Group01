@@ -7,14 +7,13 @@ import com.example.logistics.entities.Contract;
 import com.example.logistics.entities.ContractAppendix;
 import com.example.logistics.entities.Customer;
 import com.example.logistics.entities.PriceTable;
-import com.example.logistics.entities.SenderAccount;
 import com.example.logistics.entities.enums.AppendixStatus;
 import com.example.logistics.entities.enums.ContractStatus;
 import com.example.logistics.entities.enums.CustomerStatus;
 import com.example.logistics.entities.enums.CustomerType;
 import com.example.logistics.entities.enums.PriceStatus;
 import com.example.logistics.pricing.repository.PriceTableRepository;
-import com.example.logistics.sender.repository.SenderAccountRepository;
+import com.example.logistics.sender.repository.CustomerRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,27 +25,27 @@ import java.util.Optional;
 @Service
 @RequiredArgsConstructor
 public class SenderService {
-    private final SenderAccountRepository senders;
+    private final CustomerRepository customers;
     private final UserAccountRepository users;
     private final AuditService audit;
     private final PriceTableRepository priceTables;
 
-    public SenderAccount current(String email) {
-        return senders.findByLoginEmail(email)
-                .orElseThrow(() -> new IllegalStateException("No sender account for this user."));
+    public Customer current(String email) {
+        return customers.findByLoginEmail(email)
+                .orElseThrow(() -> new IllegalStateException("No customer profile for this user."));
     }
 
     /**
      * Module tạo đơn phải gọi hàm này và {@link #priceTable} trước khi lưu đơn.
      * Hợp đồng không bắt buộc; chỉ khách bị khóa hoặc chưa xác thực mới không tạo được đơn.
      */
-    public static boolean canCreateOrder(SenderAccount sender) {
-        return sender.isActive() && sender.getCustomer().getStatus() == CustomerStatus.ACTIVE;
+    public static boolean canCreateOrder(Customer customer) {
+        return customer.getStatus() == CustomerStatus.ACTIVE;
     }
 
     /** Hợp đồng ACTIVE và hôm nay nằm trong thời hạn. Hết hạn thì quay về bảng giá công khai, mất trả sau. */
-    public static boolean hasRunningContract(SenderAccount sender, LocalDate today) {
-        Contract c = sender.getContract();
+    public static boolean hasRunningContract(Customer customer, LocalDate today) {
+        Contract c = customer.getContract();
         return c != null && c.getStatus() == ContractStatus.ACTIVE
                 && !today.isBefore(c.getStartDate())
                 && (c.getEndDate() == null || !today.isAfter(c.getEndDate()));
@@ -59,9 +58,9 @@ public class SenderService {
     }
 
     /** Bảng giá của hợp đồng đang chạy, không có thì bảng công khai. Rỗng: chưa có bảng nào, chưa tạo đơn được. */
-    public Optional<PriceTable> priceTable(SenderAccount sender, LocalDate today) {
-        if (hasRunningContract(sender, today) && sender.getContract().getPriceTable() != null) {
-            return Optional.of(sender.getContract().getPriceTable());
+    public Optional<PriceTable> priceTable(Customer customer, LocalDate today) {
+        if (hasRunningContract(customer, today) && customer.getContract().getPriceTable() != null) {
+            return Optional.of(customer.getContract().getPriceTable());
         }
         return priceTables.findPublic(PriceStatus.ACTIVE, today);
     }
@@ -69,15 +68,13 @@ public class SenderService {
     /** Chỉ các trường được tự sửa. Email đăng nhập (user_account.email) không đổi. */
     @Transactional
     public void updateContact(String loginEmail, String contactName, String phone, String email) {
-        SenderAccount sender = current(loginEmail);
-        Customer c = sender.getCustomer();
+        Customer c = current(loginEmail);
         Map<String, String> before = contact(c);
 
         c.setContactName(c.getCustomerType() == CustomerType.BUSINESS
                 ? Forms.required(contactName, 150, "Contact person") : null);
         c.setPhone(Forms.phone(phone));
         c.setEmail(Forms.email(email));
-        sender.setPhone(c.getPhone());
 
         audit.record(users.findByEmailIgnoreCase(loginEmail).orElseThrow(),
                 "CUSTOMER", c.getId(), "UPDATE_CONTACT", before, contact(c));

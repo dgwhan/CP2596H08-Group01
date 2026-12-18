@@ -6,7 +6,6 @@ import com.example.logistics.entities.*;
 import com.example.logistics.entities.enums.CustomerStatus;
 import com.example.logistics.entities.enums.CustomerType;
 import com.example.logistics.sender.repository.CustomerRepository;
-import com.example.logistics.sender.repository.SenderAccountRepository;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -22,12 +21,11 @@ import static org.mockito.Mockito.*;
 
 class RegistrationServiceTest {
     private final CustomerRepository customers = mock(CustomerRepository.class);
-    private final SenderAccountRepository senders = mock(SenderAccountRepository.class);
     private final UserAccountRepository users = mock(UserAccountRepository.class);
     private final RoleRepository roles = mock(RoleRepository.class);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
     private final RegistrationService service = new RegistrationService(
-            customers, senders, users, roles, new BCryptPasswordEncoder(), events);
+            customers, users, roles, new BCryptPasswordEncoder(), events);
 
     @Test
     void registersUnverifiedIndividualWithoutContract() {
@@ -38,18 +36,16 @@ class RegistrationServiceTest {
 
         ArgumentCaptor<Customer> c = ArgumentCaptor.forClass(Customer.class);
         ArgumentCaptor<UserAccount> u = ArgumentCaptor.forClass(UserAccount.class);
-        ArgumentCaptor<SenderAccount> s = ArgumentCaptor.forClass(SenderAccount.class);
         ArgumentCaptor<VerifyEmail> e = ArgumentCaptor.forClass(VerifyEmail.class);
         verify(customers).save(c.capture());
         verify(users).save(u.capture());
-        verify(senders).save(s.capture());
         verify(events).publishEvent(e.capture());
 
         assertThat(c.getValue().getCustomerType()).isEqualTo(CustomerType.INDIVIDUAL);
         assertThat(c.getValue().getStatus()).isEqualTo(CustomerStatus.PENDING);
+        assertThat(c.getValue().getContract()).isNull();
         assertThat(u.getValue().getEmail()).isEqualTo("an@mail.test");
         assertThat(u.getValue().getEmailVerifiedAt()).isNull();
-        assertThat(s.getValue().getContract()).isNull();
         // DB chỉ giữ hash của token gửi qua mail
         assertThat(u.getValue().getVerifyTokenHash()).isEqualTo(RegistrationService.hash(e.getValue().token()));
     }

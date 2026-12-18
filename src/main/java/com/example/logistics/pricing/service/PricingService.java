@@ -35,7 +35,7 @@ public class PricingService {
     // noRollbackFor: lưu đơn Nháp vẫn chạy tiếp khi chưa tính được phí
     @Transactional(readOnly = true, noRollbackFor = ApiException.class)
     public QuoteResponse quote(String loginEmail, QuoteRequest request) {
-        SenderAccount sender = senders.current(loginEmail);
+        Customer sender = senders.current(loginEmail);
         if (!SenderService.canCreateOrder(sender)) {
             throw error("SENDER_NOT_ACTIVE", "Your account is not active, so you cannot create orders.", HttpStatus.FORBIDDEN);
         }

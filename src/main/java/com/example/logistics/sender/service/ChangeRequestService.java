@@ -9,7 +9,6 @@ import com.example.logistics.entities.enums.CustomerType;
 import com.example.logistics.sender.repository.BankAccountRepository;
 import com.example.logistics.sender.repository.ChangeRequestRepository;
 import com.example.logistics.sender.repository.CustomerRepository;
-import com.example.logistics.sender.repository.SenderAccountRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,18 +21,16 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
 public class ChangeRequestService {
-    public static final String CUSTOMER = "CUSTOMER";         // Admin duyệt: pháp lý và nâng cấp BUSINESS
-    public static final String BANK = "BANK_ACCOUNT";         // Accountant duyệt
+    public static final String CUSTOMER = "CUSTOMER"; // Admin duyệt: pháp lý và nâng cấp BUSINESS
+    public static final String BANK = "BANK_ACCOUNT"; // Accountant duyệt
 
     private final ChangeRequestRepository requests;
     private final UserAccountRepository users;
     private final SenderService senders;
-    private final SenderAccountRepository senderAccounts;
     private final CustomerRepository customers;
     private final BankAccountRepository bankAccounts;
     private final DocumentStore documents;
@@ -41,43 +38,47 @@ public class ChangeRequestService {
     private final JsonMapper json;
 
     /** Nội dung cột new_value. */
-    public record Change(Map<String, String> fields, String file) {}
+    public record Change(Map<String, String> fields, String file) {
+    }
 
     public Change read(ChangeRequest r) {
         return json.readValue(r.getNewValue(), Change.class);
     }
 
     public Map<String, String> old(ChangeRequest r) {
-        return r.getOldValue() == null ? Map.of() : json.readValue(r.getOldValue(), new TypeReference<>() {});
+        return r.getOldValue() == null ? Map.of() : json.readValue(r.getOldValue(), new TypeReference<>() {
+        });
     }
 
     @Transactional
     public void submit(String loginEmail, String type, Map<String, String> input, MultipartFile file) {
-        SenderAccount sender = senders.current(loginEmail);
-        Customer c = sender.getCustomer();
+        Customer c = senders.current(loginEmail);
         Map<String, String> fields = new LinkedHashMap<>();
         Map<String, String> old = new LinkedHashMap<>();
 
         if (BANK.equals(type)) {
             fields.put("bankName", Forms.required(input.get("bankName"), 100, "Bank name"));
             String number = Forms.required(input.get("accountNumber"), 30, "Account number");
-            if (!number.matches("\\d{6,30}")) throw new IllegalArgumentException("Account number must be digits.");
+            if (!number.matches("\\d{6,30}"))
+                throw new IllegalArgumentException("Account number must be digits.");
             fields.put("accountNumber", number);
             fields.put("accountHolder", Forms.required(input.get("accountHolder"), 150, "Account holder"));
-            BankAccount b = sender.getBankAccount();
+            BankAccount b = c.getBankAccount();
             if (b != null) {
                 old.put("bankName", b.getBankName());
                 old.put("accountNumber", b.getAccountNumber());
                 old.put("accountHolder", b.getAccountHolder());
             }
         } else if (CUSTOMER.equals(type)) {
-            // khách cá nhân gửi kèm upgrade=true là yêu cầu nâng cấp BUSINESS, chung hàng chờ với thay đổi pháp lý
+            // khách cá nhân gửi kèm upgrade=true là yêu cầu nâng cấp BUSINESS, chung hàng
+            // chờ với thay đổi pháp lý
             boolean upgrade = c.getCustomerType() == CustomerType.INDIVIDUAL && "true".equals(input.get("upgrade"));
             fields.put("name", Forms.required(input.get("name"), 150, "Name"));
             old.put("name", c.getName());
             if (c.getCustomerType() == CustomerType.BUSINESS || upgrade) {
                 String tax = Forms.required(input.get("taxCode"), 20, "Tax code");
-                if (!tax.matches("\\d{10}(-\\d{3})?")) throw new IllegalArgumentException("Tax code is not valid.");
+                if (!tax.matches("\\d{10}(-\\d{3})?"))
+                    throw new IllegalArgumentException("Tax code is not valid.");
                 fields.put("taxCode", tax);
                 fields.put("representativeName",
                         Forms.required(input.get("representativeName"), 150, "Legal representative"));
@@ -105,15 +106,19 @@ public class ChangeRequestService {
         requests.save(r);
     }
 
-    /** Duyệt: thay đổi có hiệu lực ngay và ghi lịch sử. {@code type} lấy từ trang của người duyệt. */
+    /**
+     * Duyệt: thay đổi có hiệu lực ngay và ghi lịch sử. {@code type} lấy từ trang
+     * của người duyệt.
+     */
     @Transactional
     public void approve(String reviewerEmail, String type, Long id, String note) {
         ChangeRequest r = pending(type, id);
         Map<String, String> f = read(r).fields();
         Customer c = r.getCustomer();
-        SenderAccount sender = senderAccounts.findByCustomerId(c.getId()).orElseThrow();
-        if (CUSTOMER.equals(type)) applyCustomer(c, sender, f);
-        else applyBank(c, sender, f);
+        if (CUSTOMER.equals(type))
+            applyCustomer(c, f);
+        else
+            applyBank(c, f);
 
         UserAccount reviewer = close(r, reviewerEmail, ChangeRequestStatus.APPROVED,
                 note == null || note.isBlank() ? null : Forms.required(note, 500, "Note"));
@@ -127,22 +132,21 @@ public class ChangeRequestService {
         close(r, reviewerEmail, ChangeRequestStatus.REJECTED, Forms.required(reason, 500, "Reason"));
     }
 
-    private void applyCustomer(Customer c, SenderAccount sender, Map<String, String> f) {
+    private void applyCustomer(Customer c, Map<String, String> f) {
         String tax = f.get("taxCode");
         if (tax != null && customers.existsByTaxCodeAndIdNot(tax, c.getId())) {
             throw new IllegalStateException("Another customer already uses this tax code.");
         }
-        // tên hiển thị chỉ đổi theo khi trước đó trùng tên khách (Sender tự đặt tên kho thì giữ)
-        if (Objects.equals(sender.getDisplayName(), c.getName())) sender.setDisplayName(f.get("name"));
         c.setName(f.get("name"));
         if (tax != null) {
             c.setTaxCode(tax);
             c.setRepresentativeName(f.get("representativeName"));
         }
-        if (CustomerType.BUSINESS.name().equals(f.get("customerType"))) c.setCustomerType(CustomerType.BUSINESS);
+        if (CustomerType.BUSINESS.name().equals(f.get("customerType")))
+            c.setCustomerType(CustomerType.BUSINESS);
     }
 
-    private void applyBank(Customer c, SenderAccount sender, Map<String, String> f) {
+    private void applyBank(Customer c, Map<String, String> f) {
         List<BankAccount> all = bankAccounts.findByCustomerId(c.getId());
         BankAccount current = all.stream().filter(BankAccount::isDefault).findFirst().orElse(null);
         all.forEach(a -> a.setDefault(false));
@@ -159,10 +163,12 @@ public class ChangeRequestService {
         b.setAccountHolder(f.get("accountHolder"));
         b.setDefault(true);
         b.setActive(true);
-        // chỉ sửa chủ tài khoản của tài khoản đang dùng thì giữ ngày cũ, nếu không kỳ đang chạy mất tài khoản nhận tiền
-        if (b != current) b.setEffectiveFrom(LocalDate.now());
+        // chỉ sửa chủ tài khoản của tài khoản đang dùng thì giữ ngày cũ, nếu không kỳ
+        // đang chạy mất tài khoản nhận tiền
+        if (b != current)
+            b.setEffectiveFrom(LocalDate.now());
         bankAccounts.save(b);
-        sender.setBankAccount(b);
+        c.setBankAccount(b);
     }
 
     private ChangeRequest pending(String type, Long id) {

@@ -1,8 +1,8 @@
 package com.example.logistics.order.dto;
 
+import com.example.logistics.entities.Customer;
 import com.example.logistics.entities.OrderItem;
 import com.example.logistics.entities.PickupAddress;
-import com.example.logistics.entities.SenderAccount;
 import com.example.logistics.entities.ShipmentOrder;
 import com.example.logistics.entities.enums.GoodsType;
 import com.example.logistics.entities.enums.PickupSlot;
@@ -91,9 +91,9 @@ public class OrderForm {
     private BigDecimal codAmount; // trống là không thu hộ
 
     /** Form mới: người gửi mặc định theo hồ sơ và địa chỉ lấy hàng mặc định (có thể null). */
-    public static OrderForm blank(SenderAccount sender, PickupAddress address) {
+    public static OrderForm blank(Customer sender, PickupAddress address) {
         OrderForm f = new OrderForm();
-        f.pickupContact = sender.getDisplayName();
+        f.pickupContact = sender.getName();
         f.pickupPhone = sender.getPhone();
         if (address != null) {
             f.pickupContact = address.getContactName();

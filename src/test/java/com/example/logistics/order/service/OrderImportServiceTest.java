@@ -1,9 +1,9 @@
 package com.example.logistics.order.service;
 
 import com.example.logistics.common.exception.ApiException;
+import com.example.logistics.entities.Customer;
 import com.example.logistics.entities.PickupAddress;
 import com.example.logistics.entities.Province;
-import com.example.logistics.entities.SenderAccount;
 import com.example.logistics.entities.WardCatalog;
 import com.example.logistics.location.WardCatalogRepository;
 import com.example.logistics.order.dto.OrderForm;
@@ -53,7 +53,7 @@ class OrderImportServiceTest {
         messages.setBasename("messages");
         service = new OrderImportService(new OrderExcel(), orders, senders, addresses, wards, validator, messages);
 
-        SenderAccount sender = new SenderAccount();
+        Customer sender = new Customer();
         sender.setId(1L);
         when(senders.current("me@test")).thenReturn(sender);
         Province province = new Province();
@@ -67,7 +67,7 @@ class OrderImportServiceTest {
         address.setContactPhone("0901000001");
         address.setAddressLine("1 A");
         address.setDefault(true);
-        when(addresses.findBySenderAccountIdOrderByIsDefaultDescIdAsc(1L)).thenReturn(List.of(address));
+        when(addresses.findByCustomerIdOrderByIsDefaultDescIdAsc(1L)).thenReturn(List.of(address));
         when(wards.findAllActive()).thenReturn(List.of(ward));
     }
 

@@ -1,7 +1,7 @@
 package com.example.logistics.sender.service;
 
+import com.example.logistics.entities.Customer;
 import com.example.logistics.entities.PickupAddress;
-import com.example.logistics.entities.SenderAccount;
 import com.example.logistics.entities.WardCatalog;
 import com.example.logistics.location.WardCatalogRepository;
 import com.example.logistics.sender.repository.PickupAddressRepository;
@@ -25,13 +25,13 @@ class PickupAddressServiceTest {
         WardCatalog ward = new WardCatalog();
         ward.setId(4L);
         ward.setActive(true);
-        SenderAccount sender = new SenderAccount();
+        Customer sender = new Customer();
         sender.setId(1L);
         PickupAddress a = new PickupAddress();
         a.setWard(ward);
         when(wards.findById(4L)).thenReturn(Optional.of(ward));
         when(senders.current("me@test")).thenReturn(sender);
-        when(addresses.findByIdAndSenderAccountId(7L, 1L)).thenReturn(Optional.of(a));
+        when(addresses.findByIdAndCustomerId(7L, 1L)).thenReturn(Optional.of(a));
         when(addresses.isServed(4L)).thenReturn(false);
 
         assertThat(service.save("me@test", null, 4L, "An", "0909000111", "1 Street")).isFalse();

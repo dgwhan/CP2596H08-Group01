@@ -6,12 +6,10 @@ import com.example.logistics.auth.service.PasswordService;
 import com.example.logistics.common.constant.RoleConstant;
 import com.example.logistics.common.util.Forms;
 import com.example.logistics.entities.Customer;
-import com.example.logistics.entities.SenderAccount;
 import com.example.logistics.entities.UserAccount;
 import com.example.logistics.entities.enums.CustomerStatus;
 import com.example.logistics.entities.enums.CustomerType;
 import com.example.logistics.sender.repository.CustomerRepository;
-import com.example.logistics.sender.repository.SenderAccountRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -36,7 +34,6 @@ public class RegistrationService {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final CustomerRepository customers;
-    private final SenderAccountRepository senders;
     private final UserAccountRepository users;
     private final RoleRepository roles;
     private final PasswordEncoder encoder;
@@ -70,13 +67,6 @@ public class RegistrationService {
         u.setEmailVerifiedAt(null);
         String token = issueToken(u);
         users.save(u);
-
-        SenderAccount s = new SenderAccount();
-        s.setCustomer(c);
-        s.setCode("SND" + c.getId());
-        s.setDisplayName(fullName);
-        s.setPhone(tel);
-        senders.save(s);
 
         events.publishEvent(new VerifyEmail(mail, token));
     }

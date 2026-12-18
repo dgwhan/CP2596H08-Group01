@@ -7,5 +7,9 @@ public enum ItemType {
     BONUS,
     ALLOWANCE,
     PENALTY,
+    PENALTY_FAIL,
+    PENALTY_LATE,
+    PENALTY_VIOLATION,
+    WAIVED,
     COD_DEBT
 }

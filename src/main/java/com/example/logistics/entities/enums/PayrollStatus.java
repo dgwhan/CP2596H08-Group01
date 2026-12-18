@@ -5,5 +5,6 @@ public enum PayrollStatus {
     CALCULATED,
     APPROVED,
     PAID,
-    CLOSED
+    CLOSED,
+    CANCELLED
 }
