@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 @Getter
 @RequiredArgsConstructor
 public enum OrderStatus {
+    DRAFT("Draft"),
     PENDING("Pending"),
     CONFIRMED("Confirmed"),
     PICKED_UP("Picked up"),

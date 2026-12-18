@@ -20,19 +20,29 @@ Tài liệu nghiệp vụ gốc: *Quy trình nghiệp vụ Logistics V3*, gồm 
 
 Yêu cầu: **JDK 25 trở lên**. Không cần cài Maven, dự án dùng Maven Wrapper (`mvnw` / `mvnw.cmd`). Lần chạy đầu sẽ tải thư viện nên mất vài phút.
 
-Chạy ở chế độ dev (Windows dùng `.\mvnw.cmd`, macOS/Linux dùng `./mvnw`):
+Chạy app ở chế độ dev (Windows dùng `.\mvnw.cmd`, macOS/Linux dùng `./mvnw`):
 
 ```bash
 ./mvnw spring-boot:run
 ```
 
-Hoặc trên Windows (tự động import đủ 34 tỉnh/thành & 3.321 xã/phường qua `psql` hoặc Docker nếu DB chưa có, rồi chạy `mvnw spring-boot:run`):
+Flyway tự tạo schema theo thứ tự migration. V7.1 nạp 34 tỉnh và 3.321 xã/phường trước V8; không cần chạy seed bằng `psql` hay `run-dev.ps1` riêng.
 
-```powershell
-.\scripts\run-dev.ps1
+Flyway tạo bảng và seed dữ liệu trong database đã kết nối, nhưng không tạo database PostgreSQL. Nếu database `logistics` chưa tồn tại, hãy tạo nó trước hoặc dùng Docker Compose để tạo. Khi chạy PostgreSQL cục bộ, tạo database một lần:
+
+```sql
+CREATE DATABASE logistics;
+```
+
+Với volume PostgreSQL mới, Docker Compose tạo database `logistics` từ cấu hình `POSTGRES_DB`. Chạy app, PostgreSQL và Redis bằng:
+
+```bash
+docker compose up -d --build
 ```
 
 Khi log hiện `Tomcat started on port 8080`, mở http://localhost:8080. Dừng bằng `Ctrl+C`.
+
+Trên Windows, `scripts/run-dev.ps1` chỉ là wrapper tùy chọn; có thể chạy Maven Wrapper trực tiếp.
 
 Build file jar rồi chạy:
 
@@ -151,19 +161,19 @@ Từ Đã lấy hàng đến Đang giao, Sender chỉ được đổi thông tin
 
 | Mã | Quy trình | Điểm chính |
 |---|---|---|
-| ACC-1 | Quản lý bảng giá và phụ phí | Nháp, chạy thử, phát hành rồi khóa; bậc cân liên tục, không chồng; thiếu cặp vùng thì chặn phát hành. Phí = giá theo (vùng đi, vùng đến, dịch vụ, bậc cân) + phụ phí − chiết khấu hợp đồng; trọng lượng tính phí = max(thực, D × R × C / hệ số). **Không tính theo km** |
+| ACC-1 | Quản lý bảng giá và phụ phí | Nháp, chạy thử, phát hành rồi khóa; bậc cân liên tục, không chồng; thiếu cặp vùng thì chặn phát hành. Luôn có đúng một **bảng giá công khai** đang hiệu lực, áp dụng cho Sender không có hợp đồng. Phí = giá theo (vùng đi, vùng đến, dịch vụ, bậc cân) + phụ phí − chiết khấu hợp đồng; trọng lượng tính phí = max(thực, D × R × C / hệ số). **Không tính theo km** |
 | ACC-2 | Thù lao tài xế và shipper | Chính sách riêng cho Driver và Shipper; tiền đơn + tiền chuyến + thưởng + phụ cấp − phạt − nợ COD; miễn phạt khi DSP-4 đánh dấu khách quan; chốt kỳ thì chỉ điều chỉnh ở kỳ sau |
 | ACC-3 | Công nợ phải thu doanh nghiệp | Chốt kỳ cước, lập hóa đơn, ghi nhận thanh toán một phần, nhắc và đánh dấu quá hạn, bảng đối chiếu, báo cáo tuổi nợ 0-30/31-60/61-90/>90 |
 | ACC-4 | Thu hộ COD và đối soát với Sender | A: nhân sự nộp COD, lập phiếu nộp, chênh lệch thành nợ nhân sự. B: đối soát theo kỳ, chốt thì không sửa, chuyển khoản kèm mã giao dịch |
 | ACC-D | Dashboard tài chính | Doanh thu, công nợ, COD theo trạng thái, chi phí (thù lao + bồi thường), xuất Excel |
 
-Quy tắc **mỗi đơn thanh toán phí đúng một lần**: đơn có COD đã nộp thì trừ phí vào COD; COD không đủ thì phần thiếu thành phải thu (ACC-3); đơn không COD của hợp đồng trả sau thì lập hóa đơn.
+Quy tắc **mỗi đơn thanh toán phí đúng một lần**: đơn có COD đã nộp thì trừ phí vào COD; COD không đủ thì phần thiếu thành phải thu (ACC-3); đơn không COD của hợp đồng trả sau thì lập hóa đơn. Sender không có hợp đồng thì không có trả sau: phí đơn không COD cũng trừ vào kỳ đối soát COD (ACC-4), thiếu thì thành phải thu.
 
-### Sender: khách hàng doanh nghiệp
+### Sender: khách hàng cá nhân và doanh nghiệp
 
 | Mã | Quy trình | Điểm chính |
 |---|---|---|
-| SND-1 | Hồ sơ và tài khoản | Tài khoản tự tạo khi hợp đồng kích hoạt (ADM-2), không đăng ký tự do; sổ địa chỉ lấy hàng; thay đổi pháp lý và tài khoản ngân hàng phải qua xác minh, tài khoản mới áp dụng từ kỳ đối soát kế tiếp |
+| SND-1 | Hồ sơ và tài khoản | Tự đăng ký, xác thực email; mặc định khách cá nhân (`INDIVIDUAL`) dùng bảng giá công khai; tùy chọn nâng cấp `BUSINESS` kèm giấy tờ, Admin duyệt; hợp đồng giá riêng không bắt buộc (ADM-2); sổ địa chỉ lấy hàng; thay đổi pháp lý và tài khoản ngân hàng phải qua xác minh, tài khoản ngân hàng mới áp dụng từ kỳ đối soát kế tiếp |
 | SND-2 | Tạo đơn và theo dõi | Nhập tay hoặc import Excel (trả dòng lỗi kèm số dòng); chọn ngày, khung giờ lấy hàng; tính phí dự kiến theo ACC-1; mã vận đơn sinh từ sequence trong cùng transaction; in nhãn PDF có QR sau khi được xác nhận |
 | SND-3 | Yêu cầu đổi hoặc hủy đơn | Dispatcher duyệt; tính lại phí và hiển thị chênh lệch; mỗi đơn chỉ một yêu cầu chờ duyệt |
 | SND-4 | Khiếu nại và bồi thường | Loại: giao chậm, thất lạc, hư hỏng, sai hàng, sai COD; kèm chứng từ; Admin xử lý ở ADM-4; khiếu nại sai COD tạm giữ đơn khỏi kỳ đối soát |
@@ -184,7 +194,7 @@ Quy tắc **mỗi đơn thanh toán phí đúng một lần**: đơn có COD đ�
 | Mã | Quy trình | Điểm chính |
 |---|---|---|
 | ADM-1 | Mạng lưới bưu cục và vùng phục vụ | Bưu cục, danh mục tỉnh và xã/phường, gán vùng phục vụ, vùng giá, tuyến trung chuyển; công bố theo phiên bản có ngày hiệu lực; không xóa bưu cục còn hàng hoặc còn tuyến |
-| ADM-2 | Hợp đồng và khách hàng doanh nghiệp | Xác minh pháp lý, chọn bảng giá, chiết khấu, điều khoản thanh toán; duyệt hai cấp (Accountant thẩm định, Admin phê duyệt); kích hoạt thì tạo tài khoản Sender |
+| ADM-2 | Hợp đồng và khách hàng doanh nghiệp | Duyệt yêu cầu nâng cấp `BUSINESS` và thay đổi pháp lý từ SND-1; lập hợp đồng cho Sender `BUSINESS` đã xác minh: chọn bảng giá, chiết khấu, điều khoản thanh toán; duyệt hai cấp (Accountant thẩm định, Admin phê duyệt); kích hoạt thì gắn hợp đồng vào tài khoản Sender có sẵn |
 | ADM-3 | Nhân viên và phân quyền | Tài khoản cho mọi vai trò, phạm vi dữ liệu theo chi nhánh; khóa/mở bắt buộc lý do; luôn còn ít nhất một Admin hoạt động |
 | ADM-4 | Giải quyết khiếu nại và bồi thường | Thu thập chứng cứ (trạng thái, lần quét, bằng chứng giao, sự cố, COD); duyệt theo ngưỡng; chuyển Accountant hạch toán |
 | ADM-D | Dashboard quản trị | Bưu cục, tài khoản, hợp đồng, khiếu nại theo trạng thái, xuất Excel |
@@ -207,7 +217,8 @@ Dùng để xếp thứ tự làm và thống nhất giao diện giữa các th�
 |---|---|---|
 | ADM-1 | ACC-1, SND-1, SND-2, DSP-3 | Vùng giá, danh mục xã/phường, vùng phục vụ, tuyến trung chuyển |
 | ACC-1 | ADM-2, SND-2, SND-3 | Bảng giá đã phát hành, công thức tính phí dự kiến |
-| ADM-2 | SND-1, SND-2, ACC-3, ACC-4 | Tài khoản Sender, hợp đồng hiệu lực, điều khoản thanh toán, chu kỳ chốt cước và đối soát, chiết khấu |
+| SND-1 | ADM-2, ACC-4 | Yêu cầu nâng cấp `BUSINESS` và thay đổi pháp lý chờ duyệt, tài khoản ngân hàng chờ xác minh |
+| ADM-2 | SND-1, SND-2, ACC-3, ACC-4 | Kết quả duyệt pháp lý, hợp đồng hiệu lực, điều khoản thanh toán, chu kỳ chốt cước và đối soát, chiết khấu |
 | SND-2, SND-3 | DSP-3 | Đơn Chờ xác nhận, yêu cầu đổi hoặc hủy chờ duyệt |
 | DSP-1, DSP-2 | DSP-3, ACC-2 | Nhân sự và xe đủ điều kiện, lịch làm việc, số ca |
 | DSP-3 | EXE, SND-D | Chuyến đã phân công, danh sách điểm dừng |
@@ -220,7 +231,7 @@ Dùng để xếp thứ tự làm và thống nhất giao diện giữa các th�
 
 Không tính vào các quy trình nhưng mọi chức năng đều phụ thuộc; Duy làm cùng ADM-3.
 
-- **Đăng nhập:** form login của Spring Security, mật khẩu băm BCrypt, session và cookie, bảo vệ CSRF cho mọi form Thymeleaf. Sau đăng nhập chuyển tới trang chủ theo vai trò; truy cập sai quyền hiện trang 403. Trang tra cứu công khai (EXE-5) là ngoại lệ duy nhất.
+- **Đăng nhập:** form login của Spring Security, mật khẩu băm BCrypt, session và cookie, bảo vệ CSRF cho mọi form Thymeleaf. Sau đăng nhập chuyển tới trang chủ theo vai trò; truy cập sai quyền hiện trang 403. Trang tra cứu công khai (EXE-5) và trang đăng ký Sender (SND-1) là hai ngoại lệ duy nhất.
 - **Nhật ký hoạt động:** mọi thay đổi trạng thái đơn, tiền, phân công, hợp đồng, quyền hạn ghi vào `audit_log` (người làm, thời điểm, đối tượng, giá trị cũ, giá trị mới). Chỉ thêm, không sửa, không xóa.
 
 ### Phân quyền
@@ -232,7 +243,7 @@ Không tính vào các quy trình nhưng mọi chức năng đều phụ thuộc
 | `DRIVER`, `SHIPPER` | Chuyến của mình (DSP-3), EXE-1 đến EXE-4, nộp COD (ACC-4 giai đoạn A), phiếu lương của mình (ACC-2), nghỉ phép và đổi ca (DSP-2) |
 | `ACCOUNTANT` | ACC-1 đến ACC-4, ACC-D; thẩm định ADM-2; xác minh ngân hàng ở SND-1; hạch toán bồi thường ở ADM-4 |
 | `SENDER` | SND-1 đến SND-4, SND-D, chỉ trên dữ liệu của chính Sender |
-| Công khai | EXE-5 |
+| Công khai | EXE-5, đăng ký Sender (SND-1) |
 
 ## Cấu trúc thư mục
 
@@ -296,7 +307,7 @@ logistics-management/
     │       ├── application-dev.yml
     │       ├── application-prod.yml
     │       ├── messages.properties # văn bản giao diện (messages_vi.properties cho tiếng Việt)
-    │       ├── db/migration/       # Flyway: V10__order.sql, V20__fleet.sql, V30__delivery.sql, V40__finance.sql
+    │       ├── db/migration/       # Flyway migrations; V7.1 seeds provinces/wards before V8
     │       ├── static/
     │       │   ├── css/ js/ img/
     │       │   └── vendor/         # bootstrap, chart.js, html5-qrcode, leaflet

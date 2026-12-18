@@ -5,12 +5,15 @@
 <section>
   <div class="page-header">
     <div>
-      <h1 th:text="${sender.displayName}"></h1>
+      <h1 th:text="${sender.name}"></h1>
       <p class="page-header__meta" th:text="${sender.code}"></p>
     </div>
   </div>
   <div class="alert alert--warning" th:unless="${canOrder}" role="alert">
-    Your contract is expired or suspended. You can view past data but cannot create new orders.
+    Your account is suspended. You can view past data but cannot create new orders.
+  </div>
+  <div class="alert alert--warning" th:if="${canOrder and not hasPrices}" role="alert">
+    No price table is in effect right now, so new orders are paused. Please contact KARGO.
   </div>
 </section>
 </body>

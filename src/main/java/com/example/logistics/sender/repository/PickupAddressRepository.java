@@ -12,15 +12,15 @@ import java.util.Optional;
 
 public interface PickupAddressRepository extends JpaRepository<PickupAddress, Long> {
     @EntityGraph(attributePaths = {"ward", "ward.province"})
-    List<PickupAddress> findBySenderAccountIdOrderByIsDefaultDescIdAsc(Long senderId);
+    List<PickupAddress> findByCustomerIdOrderByIsDefaultDescIdAsc(Long customerId);
 
     // luôn lọc theo chủ sở hữu: không tin id gửi lên từ form
     @EntityGraph(attributePaths = {"ward", "ward.province"})
-    Optional<PickupAddress> findByIdAndSenderAccountId(Long id, Long senderId);
+    Optional<PickupAddress> findByIdAndCustomerId(Long id, Long customerId);
 
     @Modifying(flushAutomatically = true)
-    @Query("update PickupAddress a set a.isDefault = false where a.senderAccount.id = :senderId and a.isDefault = true")
-    void clearDefault(@Param("senderId") Long senderId);
+    @Query("update PickupAddress a set a.isDefault = false where a.customer.id = :customerId and a.isDefault = true")
+    void clearDefault(@Param("customerId") Long customerId);
 
     @Query(value = """
             select exists(select 1 from service_area where ward_id = :wardId

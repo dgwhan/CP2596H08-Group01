@@ -1,14 +1,19 @@
 package com.example.logistics.accountant.controller;
 
+import com.example.logistics.order.service.PriceTableAlert;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
 @Controller
+@RequiredArgsConstructor
 public class AccountantController {
+    private final PriceTableAlert priceAlerts;
 
     @GetMapping("/finance")
-    public String overview() {
+    public String overview(Model model) {
+        model.addAttribute("priceAlerts", priceAlerts.recent());
         return "accountant/pages/overview";
     }
 
@@ -26,14 +31,7 @@ public class AccountantController {
 
     @GetMapping("/payroll")
     public String payroll(Model model) {
-        return placeholder(model, "Payroll", "acc-payroll",
-                "Payroll tools will appear here once this module is built.");
-    }
-
-    @GetMapping("/bank-verifications")
-    public String bankVerifications(Model model) {
-        return placeholder(model, "Bank verification", "acc-bank",
-                "Bank verification tools will appear here once this module is built.");
+        return "redirect:/payroll/periods";
     }
 
     private String placeholder(Model model, String title, String active, String description) {

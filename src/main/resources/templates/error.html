@@ -28,6 +28,11 @@
           <p class="error-page__lead">This page does not support the type of request you submitted. Please navigate to this page using the menu instead of entering its URL directly.</p>
         </th:block>
 
+        <th:block th:case="413">
+          <h1 class="error-page__title">File Too Large</h1>
+          <p class="error-page__lead">Documents can be up to 5 MB. Please go back and attach a smaller file.</p>
+        </th:block>
+
         <th:block th:case="*">
           <h1 class="error-page__title" th:text="${status >= 500} ? 'Something Went Wrong' : 'Unable to Process Your Request'">Something Went Wrong</h1>
           <p class="error-page__lead" th:text="${status >= 500} ? 'A server-side error occurred. This is not your fault. Please try again in a few minutes. If the problem persists, contact the administrator and provide the error code shown on this page.' : 'Your request could not be completed. Please go back and try again.'">

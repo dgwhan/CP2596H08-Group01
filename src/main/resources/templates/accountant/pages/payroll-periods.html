@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Payroll periods', 'acc-payroll', ~{::section})}">
+<body>
+<section class="pricing-page payroll-ui">
+  <link rel="stylesheet" th:href="@{/accountant/styles/accountant.css}">
+  <nav th:replace="~{shared/components/breadcrumb :: trail(${breadcrumbs})}"></nav>
+  <nav th:replace="~{shared/components/payroll-nav :: tabs(${payrollSection})}"></nav>
+  <div class="page-header">
+    <div><h1>Payroll periods</h1><p class="page-header__meta">Open and manage payroll periods for selected active Drivers and Shippers.</p></div>
+    <button class="btn btn--primary" type="button" data-open-period-dialog th:if="${canOpenPeriod}">Open payroll period</button>
+  </div>
+  <div th:replace="~{accountant/components/toast-region :: toastRegion}"></div>
+  <div class="pricing-surface" style="padding:1rem 1.25rem" th:if="${formError != null and !canOpenPeriod}">
+    <p class="toast toast--error" role="alert" th:text="${formError}"></p>
+    <a class="btn btn--secondary" th:href="@{/payroll/policies}">Create a pay policy</a>
+  </div>
+
+  <dialog class="period-dialog" id="open-period-dialog" th:if="${canOpenPeriod}" th:attr="data-open=${formError != null}">
+  <div class="pricing-surface period-dialog__surface" style="padding:1.5rem">
+    <h2>Open a payroll period</h2>
+    <p class="page-header__meta">Select the period dates and the staff to include. Each person must have exactly one pay policy covering the full period.</p>
+    <p class="toast toast--error" role="alert" th:if="${formError}" th:text="${formError}"></p>
+      <p class="page-header__meta" th:if="${formError}"><a th:href="@{/payroll/policies}">Manage pay policies</a></p>
+    <form th:action="@{/payroll/periods}" th:object="${periodForm}" method="post" style="display:grid;gap:1rem;max-width:760px">
+      <div style="display:flex;gap:1rem;flex-wrap:wrap">
+        <label>Period type
+          <select class="input" th:field="*{periodType}" required>
+            <option th:each="type : ${periodTypes}" th:value="${type}" th:text="${type.label}"></option>
+          </select>
+        </label>
+        <label>From <input class="input" type="date" th:field="*{fromDate}" required></label>
+        <label>To <input class="input" type="date" th:field="*{toDate}" required></label>
+      </div>
+      <fieldset style="border:1px solid var(--line,#d7dce5);border-radius:12px;padding:1rem">
+        <legend>Staff included</legend>
+        <div th:if="${#lists.isEmpty(staffCandidates)}" class="page-header__meta">No active Driver or Shipper profiles found.</div>
+          <label th:each="staff : ${staffCandidates}" th:if="${staffTypesWithPolicies.contains(staff.staffType)}" style="display:flex;gap:.6rem;align-items:center;padding:.4rem 0">
+          <input type="checkbox" th:field="*{staffIds}" th:value="${staff.id}">
+          <span th:text="|${staff.user.email} · ${staff.staffType.name()}|">staff</span>
+        </label>
+          <p class="page-header__meta" th:if="${!hasDriverPolicy}">No DRIVER pay policy yet. <a th:href="@{/payroll/policies}">Create one</a> before including Drivers.</p>
+          <p class="page-header__meta" th:if="${!hasShipperPolicy}">No SHIPPER pay policy yet. <a th:href="@{/payroll/policies}">Create one</a> before including Shippers.</p>
+      </fieldset>
+      <div style="display:flex;justify-content:flex-end;gap:.75rem">
+        <button class="btn btn--secondary" type="button" data-close-period-dialog>Cancel</button>
+        <button class="btn btn--primary" type="submit">Open draft period</button>
+      </div>
+    </form>
+  </div>
+  </dialog>
+
+  <div class="payroll-summary-grid">
+    <article class="pricing-surface payroll-summary-card"><span>Periods</span><strong th:text="${periodCount}">0</strong></article>
+    <article class="pricing-surface payroll-summary-card"><span>Staff lines</span><strong th:text="${staffCount}">0</strong></article>
+    <article class="pricing-surface payroll-summary-card"><span>Calculated net pay</span><strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(netPayTotal)}">—</strong></article>
+    <article class="pricing-surface payroll-summary-card"><span>Awaiting calculation</span><strong th:text="${uncalculatedCount}">0</strong></article>
+  </div>
+
+  <div class="pricing-surface payroll-period-list">
+    <div class="payroll-list-heading"><div><h2>Payroll periods</h2><p class="page-header__meta">Filter periods, then open a specific period to review its roster and pay breakdown.</p></div></div>
+    <form class="payroll-filters" th:action="@{/payroll/periods}" method="get">
+      <label>Period type
+        <select class="input" name="type">
+          <option value="">All types</option>
+          <option th:each="typeOption : ${periodTypes}" th:value="${typeOption}" th:text="${typeOption.label}" th:selected="${typeOption.name() == selectedPeriodType}"></option>
+        </select>
+      </label>
+      <label>Status
+        <select class="input" name="status">
+          <option value="">All statuses</option>
+          <option th:each="statusOption : ${periodStatuses}" th:value="${statusOption}" th:text="${statusOption}" th:selected="${statusOption == selectedPeriodStatus}"></option>
+        </select>
+      </label>
+      <button class="btn btn--secondary" type="submit">Filter</button>
+      <a class="btn btn--ghost" th:href="@{/payroll/periods}">Clear</a>
+    </form>
+    <div class="table-wrap"><table class="data-table payroll-period-table">
+      <thead><tr><th>Period</th><th>Date range</th><th class="num">Staff</th><th class="num">Total net pay</th><th>Status</th><th>Created by / at</th><th>Closed at</th><th>Action</th></tr></thead>
+      <tbody>
+      <tr th:if="${#lists.isEmpty(periods) and !hasAnyPeriods}"><td colspan="8" class="empty-state">
+        <strong>No payroll periods yet</strong>
+        <span th:if="${canOpenPeriod}">Create the first period, then review its roster and pay details.</span>
+        <button class="btn btn--primary" type="button" data-open-period-dialog th:if="${canOpenPeriod}">Open first payroll period</button>
+        <span th:unless="${canOpenPeriod}">Create a pay policy before opening a period.</span>
+        <a class="btn btn--primary" th:href="@{/payroll/policies}" th:unless="${canOpenPeriod}">Create first pay policy</a>
+      </td></tr>
+      <tr th:if="${#lists.isEmpty(periods) and hasAnyPeriods}"><td colspan="8" class="empty-state">
+        <strong>No periods match these filters.</strong><a class="btn btn--ghost" th:href="@{/payroll/periods}">Clear filters</a>
+      </td></tr>
+      <tr th:each="row : ${periods}">
+        <td th:text="${row.period.periodType == 'WEEKLY' ? 'Weekly' : 'Monthly'}">Weekly</td>
+        <td th:text="|${#temporals.format(row.period.fromDate, 'dd/MM/yyyy')} – ${#temporals.format(row.period.toDate, 'dd/MM/yyyy')}|">17/12/2026 – 31/12/2026</td>
+        <td class="num" th:text="${row.staffCount}">0</td>
+        <td class="num" th:text="${row.period.calculatedAt == null ? 'Not calculated' : T(com.example.logistics.common.ui.MoneyDisplay).vnd(row.totalNetPay)}">Not calculated</td>
+        <td><span class="badge" th:classappend="${row.period.status.name() == 'DRAFT' ? 'badge--draft' : (row.period.status.name() == 'PAID' ? 'badge--paid' : (row.period.status.name() == 'CANCELLED' ? 'badge--cancelled' : 'badge--closed'))}" th:text="${row.period.status}">DRAFT</span></td>
+        <td><span th:text="${row.period.createdBy != null ? row.period.createdBy.email : '—'}">accountant@kargo.vn</span><small class="subtext" th:text="${#temporals.format(row.period.createdAt, 'dd/MM/yyyy HH:mm')}">17/12/2026 15:00</small></td>
+        <td th:text="${row.period.closedAt != null ? #temporals.format(row.period.closedAt, 'dd/MM/yyyy HH:mm') : '—'}">—</td>
+        <td><a class="btn btn--ghost btn--sm" th:href="@{/payroll/periods/{id}(id=${row.period.id})}">View details</a></td>
+      </tr>
+      </tbody>
+    </table></div>
+  </div>
+  <script th:src="@{/accountant/scripts/payroll-periods-page.js}" defer></script>
+  <style>
+    .period-dialog { width:min(820px,calc(100vw - 2rem)); max-height:calc(100dvh - 2rem); padding:0; border:0; border-radius:16px; background:transparent; }
+    .period-dialog::backdrop { background:rgba(20,33,58,.42); }
+    .period-dialog__surface { max-height:calc(100dvh - 2rem); overflow:auto; margin:0 !important; }
+    .period-empty { text-align:center; padding:2.5rem 1rem !important; }
+    .payroll-summary-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1rem; }
+    .payroll-summary-card { display:grid; gap:.5rem; padding:1rem 1.25rem; }
+    .payroll-summary-card span { color:var(--text-muted); font-size:.82rem; }
+    .payroll-summary-card strong { font-size:1.2rem; font-variant-numeric:tabular-nums; }
+    .payroll-list-heading { padding:1.25rem 1.5rem .25rem; }
+    .payroll-list-heading h2 { margin:0; }
+    .payroll-filters { display:flex; align-items:end; flex-wrap:wrap; gap:.75rem; padding:1rem 1.5rem; }
+    .payroll-filters label { min-width:160px; }
+    .payroll-period-table { min-width:1050px; }
+    .subtext { display:block; margin-top:.2rem; color:var(--text-muted); font-size:.76rem; }
+    @media(max-width:800px) { .payroll-summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media(max-width:460px) { .payroll-summary-grid { grid-template-columns:1fr; } }
+  </style>
+</section>
+</body>
+</html>

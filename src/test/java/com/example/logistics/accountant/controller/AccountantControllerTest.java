@@ -1,11 +1,13 @@
 package com.example.logistics.accountant.controller;
 
 import com.example.logistics.auth.SecurityConfig;
+import com.example.logistics.order.service.PriceTableAlert;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -17,6 +19,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import(SecurityConfig.class)
 class AccountantControllerTest {
 
+    @MockitoBean PriceTableAlert priceAlerts;
     @Autowired
     private MockMvc mvc;
 
@@ -27,7 +30,6 @@ class AccountantControllerTest {
         mvc.perform(get("/cod")).andExpect(status().isOk()).andExpect(view().name("accountant/pages/module-placeholder"));
         mvc.perform(get("/receivables")).andExpect(status().isOk()).andExpect(view().name("accountant/pages/module-placeholder"));
         mvc.perform(get("/payroll")).andExpect(status().isOk()).andExpect(view().name("accountant/pages/module-placeholder"));
-        mvc.perform(get("/bank-verifications")).andExpect(status().isOk()).andExpect(view().name("accountant/pages/module-placeholder"));
     }
 
     @Test

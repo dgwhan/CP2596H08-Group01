@@ -5,7 +5,9 @@ import com.example.logistics.common.util.Forms;
 import com.example.logistics.pricing.repository.SurchargeRepository;
 import com.example.logistics.sender.repository.ContractAppendixRepository;
 import com.example.logistics.sender.repository.PriceRateRepository;
-import com.example.logistics.entities.SenderAccount;
+import com.example.logistics.entities.ContractAppendix;
+import com.example.logistics.entities.Customer;
+import com.example.logistics.entities.enums.AppendixStatus;
 import com.example.logistics.sender.service.SenderService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
@@ -39,18 +41,19 @@ public class SenderController {
 
     @GetMapping
     public String overview(Principal principal, Model model) {
-        SenderAccount sender = senders.current(principal.getName());
+        Customer sender = senders.current(principal.getName());
         model.addAttribute("sender", sender);
-        model.addAttribute("canOrder", SenderService.canCreateOrder(sender, LocalDate.now()));
+        model.addAttribute("canOrder", SenderService.canCreateOrder(sender));
+        model.addAttribute("hasPrices", senders.priceTable(sender, LocalDate.now()).isPresent());
         return "sender/overview";
     }
 
     @GetMapping("/profile")
     public String profile(Principal principal, Model model) {
-        SenderAccount sender = senders.current(principal.getName());
+        Customer sender = senders.current(principal.getName());
         model.addAttribute("sender", sender);
         model.addAttribute("history", audits
-                .findTop20ByEntityTypeAndEntityIdOrderByIdDesc("CUSTOMER", sender.getCustomer().getId()).stream()
+                .findTop20ByEntityTypeAndEntityIdOrderByIdDesc("CUSTOMER", sender.getId()).stream()
                 .map(a -> new History(TIME.format(a.getCreatedAt()), a.getAction(), a.getOldValue(), a.getNewValue()))
                 .toList());
         return "sender/profile";
@@ -65,11 +68,21 @@ public class SenderController {
 
     @GetMapping("/contract")
     public String contract(Principal principal, Model model) {
-        SenderAccount sender = senders.current(principal.getName());
+        Customer sender = senders.current(principal.getName());
+        LocalDate today = LocalDate.now();
         model.addAttribute("contract", sender.getContract());
-        model.addAttribute("appendices", sender.getContract() == null ? List.of()
-                : appendices.findByContractIdOrderByEffectiveFromDesc(sender.getContract().getId()));
-        var table = sender.getContract() == null ? null : sender.getContract().getPriceTable();
+        boolean running = SenderService.hasRunningContract(sender, today);
+        model.addAttribute("running", running);
+        model.addAttribute("ownPrices", running && sender.getContract().getPriceTable() != null);
+        // phụ lục nháp là tài liệu nội bộ, Sender không được thấy
+        var visible = sender.getContract() == null ? List.<ContractAppendix>of()
+                : appendices.findByContractIdAndStatusNotOrderByEffectiveFromDesc(
+                        sender.getContract().getId(), AppendixStatus.DRAFT);
+        var inEffect = visible.stream().filter(a -> running && SenderService.inEffect(a, today)).toList();
+        model.addAttribute("inEffect", inEffect);
+        model.addAttribute("otherAppendices", visible.stream().filter(a -> !inEffect.contains(a)).toList());
+        var table = senders.priceTable(sender, today).orElse(null);
+        model.addAttribute("table", table);
         model.addAttribute("rates", table == null ? List.of()
                 : rates.findByPriceTableIdOrderByFromZoneIdAscToZoneIdAscServiceTypeAscWeightFromKgAsc(table.getId()));
         model.addAttribute("surcharges", table == null ? List.of()

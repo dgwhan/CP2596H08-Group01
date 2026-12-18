@@ -1,0 +1,205 @@
+package com.example.logistics.pricing.service;
+
+import com.example.logistics.entities.*;
+import com.example.logistics.entities.enums.*;
+import com.example.logistics.common.exception.ApiException;
+import com.example.logistics.location.WardCatalogRepository;
+import com.example.logistics.pricing.dto.QuoteRequest;
+import com.example.logistics.pricing.dto.QuoteResponse;
+import com.example.logistics.pricing.repository.*;
+import com.example.logistics.sender.repository.PriceRateRepository;
+import com.example.logistics.sender.service.SenderService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.util.*;
+
+@Service
+@RequiredArgsConstructor
+public class PricingService {
+    private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
+
+    private final SenderService senders;
+    private final WardCatalogRepository wards;
+    private final PriceRateRepository rates;
+    private final SurchargeRepository surcharges;
+    private final ContractScopeRepository scopes;
+    private final NetworkVersionRepository networks;
+    private final ServiceAreaRepository serviceAreas;
+
+    // noRollbackFor: lưu đơn Nháp vẫn chạy tiếp khi chưa tính được phí
+    @Transactional(readOnly = true, noRollbackFor = ApiException.class)
+    public QuoteResponse quote(String loginEmail, QuoteRequest request) {
+        Customer sender = senders.current(loginEmail);
+        if (!SenderService.canCreateOrder(sender)) {
+            throw error("SENDER_NOT_ACTIVE", "Your account is not active, so you cannot create orders.", HttpStatus.FORBIDDEN);
+        }
+
+        LocalDate pricingDate = request.pickupDate();
+        Contract contract = sender.getContract();
+        boolean activeContract = SenderService.hasRunningContract(sender, pricingDate);
+        PriceTable table;
+        if (activeContract && contract.getPriceTable() != null) {
+            table = contract.getPriceTable();
+        } else if (activeContract) {
+            throw error("NO_EFFECTIVE_PRICE_TABLE", "Your contract has no price table yet.",
+                    HttpStatus.UNPROCESSABLE_ENTITY);
+        } else {
+            table = senders.priceTable(sender, pricingDate).orElseThrow(() -> error(
+                    "NO_EFFECTIVE_PRICE_TABLE", "No price table is in effect on the pickup date.", HttpStatus.UNPROCESSABLE_ENTITY));
+        }
+        if (table.getStatus() != PriceStatus.ACTIVE || pricingDate.isBefore(table.getEffectiveFrom())
+                || (table.getEffectiveTo() != null && pricingDate.isAfter(table.getEffectiveTo()))) {
+            throw error("NO_EFFECTIVE_PRICE_TABLE", "Your price table is not in effect on the pickup date.", HttpStatus.UNPROCESSABLE_ENTITY);
+        }
+
+        WardCatalog pickup = wards.findByCodeIgnoreCaseAndIsActiveTrue(request.pickupWardCode())
+                .orElseThrow(() -> error("WARD_NOT_FOUND", "The pickup ward was not found.", HttpStatus.NOT_FOUND));
+        WardCatalog delivery = wards.findByCodeIgnoreCaseAndIsActiveTrue(request.deliveryWardCode())
+                .orElseThrow(() -> error("WARD_NOT_FOUND", "The delivery ward was not found.", HttpStatus.NOT_FOUND));
+        if (pickup.getZone() == null || delivery.getZone() == null) {
+            throw error("WARD_ZONE_NOT_CONFIGURED", "This ward has no pricing zone yet.", HttpStatus.UNPROCESSABLE_ENTITY);
+        }
+        if (request.requirements() != null && request.requirements().stream()
+                .anyMatch(code -> !SurchargeCondition.FRAGILE.name().equalsIgnoreCase(code))) {
+            throw error("UNSUPPORTED_REQUIREMENT", "This transport requirement is not supported yet.",
+                    HttpStatus.UNPROCESSABLE_ENTITY);
+        }
+        validateScope(contract, activeContract, request.serviceType(), delivery);
+        validateServiceArea(pickup, delivery, pricingDate);
+        validateCod(contract, activeContract, request.codAmountVnd());
+
+        BigDecimal actualKg = BigDecimal.ZERO;
+        BigDecimal volumetricKg = BigDecimal.ZERO;
+        for (QuoteRequest.Item item : request.items()) {
+            BigDecimal multiplier = BigDecimal.valueOf(item.quantity());
+            actualKg = actualKg.add(item.weightKg().multiply(multiplier));
+            BigDecimal volume = item.lengthCm().multiply(item.widthCm()).multiply(item.heightCm())
+                    .divide(BigDecimal.valueOf(table.getVolumetricDivisor()), 6, RoundingMode.HALF_UP);
+            volumetricKg = volumetricKg.add(volume.multiply(multiplier));
+        }
+        BigDecimal chargeableKg = actualKg.max(volumetricKg).setScale(3, RoundingMode.HALF_UP);
+
+        List<PriceRate> candidates = rates.findByPriceTableIdOrderByFromZoneIdAscToZoneIdAscServiceTypeAscWeightFromKgAsc(table.getId())
+                .stream().filter(rate -> rate.getFromZone().getId().equals(pickup.getZone().getId())
+                        && rate.getToZone().getId().equals(delivery.getZone().getId())
+                        && rate.getServiceType() == request.serviceType())
+                .sorted(Comparator.comparing(PriceRate::getWeightFromKg)).toList();
+        if (candidates.isEmpty()) {
+            throw error("NO_MATCHING_RATE", "There is no rate for this route and service.", HttpStatus.UNPROCESSABLE_ENTITY);
+        }
+        PriceRate matched = candidates.stream()
+                .filter(rate -> chargeableKg.compareTo(rate.getWeightFromKg()) >= 0
+                        && chargeableKg.compareTo(rate.getWeightToKg()) < 0)
+                .findFirst().orElse(null);
+        BigDecimal excessKg = BigDecimal.ZERO;
+        if (matched == null) {
+            PriceRate last = candidates.get(candidates.size() - 1);
+            if (chargeableKg.compareTo(last.getWeightToKg()) >= 0 && last.getExtraPricePerKg() != null) {
+                matched = last;
+                excessKg = chargeableKg.subtract(last.getWeightToKg()).max(BigDecimal.ZERO);
+            } else {
+                throw error("NO_MATCHING_RATE", "There is no rate for this billable weight.", HttpStatus.UNPROCESSABLE_ENTITY);
+            }
+        }
+
+        List<QuoteResponse.FeeLine> lines = new ArrayList<>();
+        long baseVnd = wholeVnd(matched.getBasePrice());
+        lines.add(new QuoteResponse.FeeLine("BASE_RATE", "Base rate", "BASE", "FIXED", null,
+                matched.getBasePrice(), baseVnd));
+        long excessVnd = 0;
+        if (excessKg.signum() > 0) {
+            excessVnd = wholeVnd(excessKg.multiply(matched.getExtraPricePerKg()));
+            lines.add(new QuoteResponse.FeeLine("OVERWEIGHT", "Overweight charge", "BASE", "FIXED", null,
+                    matched.getExtraPricePerKg(), excessVnd));
+        }
+        long transportVnd = baseVnd + excessVnd;
+
+        Set<String> conditions = new HashSet<>();
+        if (request.requirements() != null) request.requirements().forEach(value -> conditions.add(value.toUpperCase(Locale.ROOT)));
+        request.items().forEach(item -> conditions.add(item.itemType().toUpperCase(Locale.ROOT)));
+        if (delivery.getZone().getCode().toUpperCase(Locale.ROOT).contains("REMOTE")) {
+            conditions.add(SurchargeCondition.REMOTE_AREA.name());
+        }
+        for (Surcharge surcharge : surcharges.findByPriceTableIdAndIsActiveTrueOrderByCode(table.getId())) {
+            String condition = normalizeCondition(surcharge.getConditionType());
+            boolean applies = SurchargeCondition.ALWAYS.name().equals(condition)
+                    || (SurchargeCondition.COD.name().equals(condition) && request.codAmountVnd().signum() > 0)
+                    || conditions.contains(condition);
+            if (!applies) continue;
+            BigDecimal basis = SurchargeCondition.COD.name().equals(condition)
+                    ? request.codAmountVnd() : BigDecimal.valueOf(transportVnd);
+            long amount = surcharge.getCalcType() == CalcType.PERCENT
+                    ? wholeVnd(basis.multiply(surcharge.getValue()).divide(HUNDRED, 8, RoundingMode.HALF_UP))
+                    : wholeVnd(surcharge.getValue());
+            lines.add(new QuoteResponse.FeeLine(surcharge.getCode(), surcharge.getName(), "SURCHARGE",
+                    surcharge.getCalcType().name(), surcharge.getCalcType() == CalcType.PERCENT ? wholeVnd(basis) : null,
+                    surcharge.getValue(), amount));
+        }
+
+        BigDecimal discountPct = activeContract ? contract.getDiscountPct() : BigDecimal.ZERO;
+        if (discountPct != null && discountPct.signum() > 0) {
+            throw error("DISCOUNT_RULE_UNCONFIRMED",
+                    "Your contract discount is not set up for pricing yet. Please contact KARGO.",
+                    HttpStatus.UNPROCESSABLE_ENTITY);
+        }
+        long surchargeTotal = lines.stream().filter(line -> "SURCHARGE".equals(line.lineType()))
+                .mapToLong(QuoteResponse.FeeLine::amountVnd).sum();
+        long total = transportVnd + surchargeTotal;
+
+        return new QuoteResponse(UUID.randomUUID().toString(), "VND",
+                new QuoteResponse.PriceTableInfo(table.getId(), table.getCode(), table.getEffectiveFrom(),
+                        table.getEffectiveTo(), table.getVolumetricDivisor()),
+                new QuoteResponse.Route(pickup.getZone().getCode(), delivery.getZone().getCode()),
+                new QuoteResponse.Weights(actualKg.setScale(3, RoundingMode.HALF_UP),
+                        volumetricKg.setScale(3, RoundingMode.HALF_UP), chargeableKg),
+                transportVnd, List.copyOf(lines), 0,
+                new QuoteResponse.Tax(null, null, null), total,
+                List.of("VAT is not configured in the price table."));
+    }
+
+    private void validateScope(Contract contract, boolean activeContract, ServiceType service, WardCatalog delivery) {
+        if (!activeContract) return;
+        List<ContractScope> contractScopes = scopes.findByContractId(contract.getId());
+        if (contractScopes.isEmpty()) return;
+        boolean matches = contractScopes.stream().anyMatch(scope -> scope.getServiceType() == service
+                && (scope.getProvince() == null || scope.getProvince().getId().equals(delivery.getProvince().getId())));
+        if (!matches) throw error("CONTRACT_OUT_OF_SCOPE", "Your contract does not cover this service or delivery province.", HttpStatus.UNPROCESSABLE_ENTITY);
+    }
+
+    private void validateServiceArea(WardCatalog pickup, WardCatalog delivery, LocalDate date) {
+        NetworkVersion network = networks.findFirstByStatusAndEffectiveFromLessThanEqualOrderByEffectiveFromDescVersionNoDesc(
+                NetworkStatus.PUBLISHED, date).orElseThrow(() -> error("SERVICE_NETWORK_NOT_CONFIGURED",
+                "No service network is in effect on the pickup date.", HttpStatus.UNPROCESSABLE_ENTITY));
+        if (serviceAreas.findFirstByNetworkVersionIdAndWardId(network.getId(), delivery.getId()).isEmpty()) {
+            throw error("WARD_NOT_SERVICEABLE", "The delivery ward is outside the service area.", HttpStatus.UNPROCESSABLE_ENTITY);
+        }
+    }
+
+    private void validateCod(Contract contract, boolean activeContract, BigDecimal cod) {
+        if (cod.signum() == 0 || !activeContract) return;
+        BigDecimal limit = contract.getCodLimitPerOrder();
+        if (limit != null && cod.compareTo(limit) > 0) {
+            throw error("COD_LIMIT_EXCEEDED", "The COD amount is over the per-order limit in your contract.", HttpStatus.UNPROCESSABLE_ENTITY);
+        }
+    }
+
+    private String normalizeCondition(String raw) {
+        if (raw == null || raw.isBlank() || "ALL".equalsIgnoreCase(raw)) return SurchargeCondition.ALWAYS.name();
+        if ("REMOTE".equalsIgnoreCase(raw)) return SurchargeCondition.REMOTE_AREA.name();
+        return raw.trim().toUpperCase(Locale.ROOT);
+    }
+
+    private long wholeVnd(BigDecimal amount) {
+        return amount.setScale(0, RoundingMode.HALF_UP).longValueExact();
+    }
+
+    private ApiException error(String code, String message, HttpStatus status) {
+        return new ApiException(code, message, status);
+    }
+}

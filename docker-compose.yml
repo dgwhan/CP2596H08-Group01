@@ -21,6 +21,8 @@ services:
       - "6379:6379"
 
   app:
+    # Pin build/runtime platform to match the Windows Docker Desktop host (x86_64).
+    platform: linux/amd64
     build: .
     ports:
       - "8080:8080"

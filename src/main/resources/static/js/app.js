@@ -32,4 +32,21 @@
       d.querySelector('summary')?.focus();
     });
   });
+
+  // Modal xác nhận: <dialog> tự giữ focus, đóng bằng Esc và trả focus về nút đã mở.
+  document.addEventListener('click', (e) => {
+    const opener = e.target.closest('[data-dialog-open]');
+    if (opener) document.getElementById(opener.dataset.dialogOpen).showModal();
+    e.target.closest('[data-dialog-close]')?.closest('dialog').close();
+  });
+
+  // Chống gửi đúp form POST. Trang được khôi phục từ bfcache thì cho gửi lại.
+  document.addEventListener('submit', (e) => {
+    if (e.defaultPrevented || e.target.method !== 'post') return;
+    if (e.target.dataset.sending) e.preventDefault();
+    e.target.dataset.sending = 'true';
+  });
+  window.addEventListener('pageshow', () => {
+    document.querySelectorAll('form[data-sending]').forEach((f) => delete f.dataset.sending);
+  });
 })();

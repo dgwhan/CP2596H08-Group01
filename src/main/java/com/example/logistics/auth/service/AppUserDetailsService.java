@@ -24,7 +24,7 @@ public class AppUserDetailsService implements UserDetailsService {
                 // chưa đổi mật khẩu tạm thì chưa cấp role thật
                 .roles(u.isMustChangePassword() ? "PASSWORD_CHANGE" : u.getRole().getCode())
                 .accountLocked(u.getStatus() == UserStatus.LOCKED)
-                .disabled(u.getStatus() == UserStatus.DISABLED)
+                .disabled(u.getStatus() == UserStatus.DISABLED || u.getEmailVerifiedAt() == null)
                 .build();
     }
 }

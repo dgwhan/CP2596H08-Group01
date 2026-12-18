@@ -48,6 +48,7 @@ class LoginFlowTest {
     @Test
     void loginPageIsPublic() throws Exception {
         mvc.perform(get("/login")).andExpect(status().isOk());
+        mvc.perform(get("/login?verified")).andExpect(status().isOk());
     }
 
     @Test

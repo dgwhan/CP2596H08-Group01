@@ -14,11 +14,14 @@ public class SecurityConfig {
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/", "/tracking", "/error",
+                        // "/login" ở đây để mọi query (vd ?verified) đều mở, formLogin().permitAll() chỉ mở ?error và ?logout
+                        .requestMatchers("/", "/tracking", "/error", "/login", "/register", "/register/**",
                                 "/css/**", "/js/**", "/img/**", "/video/**", "/vendor/**",
                                 "/accountant/styles/**", "/accountant/scripts/**").permitAll()
                         .requestMatchers("/sender/**", "/orders/**", "/change-requests/**", "/complaints/**")
                         .hasRole("SENDER")
+                        .requestMatchers("/api/v1/sender/**").hasRole("SENDER")
+                        .requestMatchers("/api/v1/dispatcher/**").hasRole("DISPATCHER")
                         .requestMatchers("/dispatch/**", "/trips/**", "/incidents/**", "/scan/**",
                                 "/staff/**", "/vehicles/**", "/schedules/**")
                         .hasRole("DISPATCHER")

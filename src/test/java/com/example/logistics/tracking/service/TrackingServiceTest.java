@@ -68,6 +68,14 @@ class TrackingServiceTest {
     }
 
     @Test
+    void draftOrderIsNotPublic() {
+        ShipmentOrder draft = order();
+        draft.setStatus(OrderStatus.DRAFT);
+        when(orders.findByWaybillNo("KG123")).thenReturn(Optional.of(draft));
+        assertThat(service.find("KG123")).isEmpty();
+    }
+
+    @Test
     void blankCodeDoesNotHitDatabase() {
         assertThat(service.find("  ")).isEmpty();
         assertThat(service.find(null)).isEmpty();
