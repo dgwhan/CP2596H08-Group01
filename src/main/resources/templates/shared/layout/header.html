@@ -7,7 +7,7 @@
     currentHubName            bưu cục đang làm việc (Dispatcher, nhân viên bưu cục)
     unreadNotificationCount   số thông báo chưa đọc
 -->
-<header th:fragment="header(title)" class="app-header">
+<header th:fragment="header(title)" class="app-header" th:classappend="${title == 'Payroll'} ? ' app-header--payroll'">
   <button type="button" class="btn btn--icon app-header__menu" data-nav-toggle
           aria-controls="sidebar" aria-expanded="false" aria-label="Open menu">
     <svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>

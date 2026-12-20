@@ -39,6 +39,7 @@ public class PayrollLine {
     @Column(nullable = false, precision = 18, scale = 2)
     private BigDecimal penaltyAmount;
 
+    // Legacy database field retained for schema compatibility; COD remittances are not payroll deductions.
     @Column(nullable = false, precision = 18, scale = 2)
     private BigDecimal codDebtDeduct;
 

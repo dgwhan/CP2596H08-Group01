@@ -27,6 +27,10 @@ public class PayrollLineItem {
     @ManyToOne(fetch = FetchType.LAZY)
     private Incident incident;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "pay_policy_id")
+    private PayPolicy payPolicy;
+
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     @Column(nullable = false, columnDefinition = "item_type")

@@ -5,6 +5,7 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.Valid;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -52,23 +53,7 @@ public class PayPolicyForm {
     @Digits(integer = 16, fraction = 2)
     private BigDecimal allowanceAmount;
 
-    @DecimalMin("0.00")
-    @Digits(integer = 16, fraction = 2)
-    private BigDecimal penaltyFailAmount;
-
-    private boolean penaltyFailEnabled;
-
-    @DecimalMin("0.00")
-    @Digits(integer = 16, fraction = 2)
-    private BigDecimal penaltyLateAmount;
-
-    private boolean penaltyLateEnabled;
-
-    @DecimalMin("0.00")
-    @Digits(integer = 16, fraction = 2)
-    private BigDecimal penaltyViolationAmount;
-
-    private boolean penaltyViolationEnabled;
+    private List<@Valid EventAdjustmentForm> eventAdjustments = new ArrayList<>();
 
     public enum BonusMetric {
         DELIVERED_ORDERS("Successfully delivered orders"),
@@ -82,7 +67,7 @@ public class PayPolicyForm {
 
     public enum AllowanceMode {
         PER_SHIFT("For each worked shift"),
-        FIXED_PER_PERIOD("Fixed for the pay period");
+        FIXED_PER_PERIOD("Fixed for the monthly payroll period");
 
         private final String label;
         AllowanceMode(String label) { this.label = label; }

@@ -8,10 +8,19 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.time.LocalDate;
 
 public interface StaffPayrollRepository extends JpaRepository<StaffProfile, Long> {
-    @Query("select s from StaffProfile s join fetch s.user u " +
-            "where u.status = :status and s.staffType in :types order by s.staffType, u.email")
+    @Query("""
+            select s
+            from StaffProfile s
+            join fetch s.user u
+            where u.status = :status
+              and s.staffType in :types
+              and (s.employmentStartDate is null or s.employmentStartDate <= :periodEnd)
+            order by s.staffType, u.email
+            """)
     List<StaffProfile> findPayrollCandidates(@Param("status") UserStatus status,
-                                            @Param("types") List<StaffType> types);
+                                            @Param("types") List<StaffType> types,
+                                            @Param("periodEnd") LocalDate periodEnd);
 }

@@ -29,15 +29,22 @@
 - **Giai đoạn A — Nhận nộp COD từ Driver/Shipper:**
   - Chọn nhân sự → liệt kê các `cod_collection` chưa nộp (`COLLECTED`).
   - Nhập số tiền thực nhận, lập `cod_remittance` → đơn chuyển `REMITTED`.
-  - Nếu thiếu tiền so với tổng phải nộp → tự sinh `staff_cod_debt` để trừ lương ở ACC-2.
+  - COD là khoản thu hộ; nhân sự giao hàng nộp lại cho công ty trong ngày theo quy trình vận hành. Kế toán ghi nhận số tiền đã nộp trong `cod_remittance` để đối soát; chênh lệch (nếu có) cần xác minh và xử lý riêng, không tự sinh khoản khấu trừ lương. Việc xử lý trách nhiệm (nếu có) cần quy trình và căn cứ riêng, không thuộc tự động tính payroll.
 - **Giai đoạn B — Đối soát với Sender:**
   - Chọn Sender & kỳ đối soát → lấy các đơn `DELIVERED`, COD `REMITTED`, chưa đối soát và không bị cờ tạm giữ (khiếu nại sai COD).
   - Công thức: `Tiền trả Sender = Tổng COD - (Cước + Phụ phí đã lưu trên đơn) ± Điều chỉnh`.
   - Chốt kỳ (`CLOSED`) → ghi nhận chuyển khoản (`PAID`) theo `bank_account` hiệu lực của Sender. Nếu tổng kỳ âm, chuyển sang kỳ sau thành "chênh lệch kỳ trước".
 
 ## 4. ACC-2: Thù lao Driver & Shipper 
-- Cấu hình chính sách thù lao (`pay_policy`) theo `DRIVER` / `SHIPPER`.
-- Mở kỳ lương tháng (`DRAFT` → `CLOSED` → `PAID`): tổng hợp tiền đơn giao thành công, tiền chuyến, phụ cấp vùng xa, xăng xe, thưởng mốc, phạt lỗi nhân sự / trễ giờ, và khấu trừ `staff_cod_debt`.
+- **Phạm vi nghiệp vụ:** ACC-2 quản lý bảng tính thù lao nội bộ cho Driver/Shipper theo chính sách của KARGO, dựa trên đơn/chuyến và các khoản điều chỉnh được cấu hình. Đây không phải hệ thống tính đầy đủ mọi nghĩa vụ tiền lương theo hợp đồng lao động, thuế TNCN, bảo hiểm, lương làm thêm/ban đêm hay kiểm tra mức lương tối thiểu; các nội dung đó nằm ngoài scope hiện tại.
+- Cấu hình chính sách thù lao (`pay_policy`) theo nhóm nhân sự (`DRIVER` / `SHIPPER`), với ngày hiệu lực bắt đầu và kết thúc. Ngày hiệu lực được tính bao gồm cả hai đầu mút; hai chính sách cùng nhóm không được chồng lấn.
+- Khi tạo policy mới cùng nhóm và khoảng ngày mới chạm vào policy vô thời hạn, hệ thống phải hỏi xác nhận. Nếu đồng ý, policy cũ kết thúc vào ngày liền trước ngày bắt đầu policy mới và policy mới được tạo trong cùng giao dịch; nếu hủy, dữ liệu không đổi. Không cho sửa hoặc xóa policy sau ngày bắt đầu hiệu lực; từ ngày đó trở đi thay đổi điều khoản cần tạo policy kế tiếp. Không tự rút ngắn policy cũ nếu làm ảnh hưởng kỳ lương đã tính.
+- **Kỳ ghi nhận cố định theo tháng dương lịch:** từ ngày đầu đến hết ngày cuối tháng; không mở kỳ tuần hoặc tự chọn khoảng ngày. Sau khi tháng kết thúc, kế toán tổng hợp và chốt kỳ; ngày trả lương theo lịch của KARGO là ngày 10 tháng kế tiếp. Đây là ngày trả định kỳ của nghiệp vụ, tách biệt với ngày chốt dữ liệu. Lịch này phù hợp với nguyên tắc trả lương tháng theo một thời điểm có tính chu kỳ đã thỏa thuận (Bộ luật Lao động 2019, Điều 97); hệ thống không xử lý ngoại lệ chậm trả.
+- Mở kỳ lương (`DRAFT` → `CLOSED` → `PAID`) theo nhóm nhân sự và khoảng ngày của chu kỳ. Hệ thống tự lập roster gồm nhân sự đủ điều kiện có thời gian làm việc giao với kỳ; kế toán được phép loại trừ hoặc thêm nhân sự ngoại lệ kèm lý do. Khi mở kỳ, roster và chính sách được chụp thành dữ liệu kỳ để việc sửa hồ sơ/chính sách sau đó không làm thay đổi kỳ đã mở; kỳ đã chốt không sửa trực tiếp, sai sót được xử lý bằng điều chỉnh.
+- Một kỳ có thể đi qua nhiều phiên bản chính sách. Mỗi đơn, chuyến hoặc khoản phát sinh được tính theo chính sách có hiệu lực vào ngày phát sinh, không yêu cầu một chính sách duy nhất bao phủ toàn kỳ. Ví dụ chính sách cũ kết thúc ngày 11/12 và chính sách mới bắt đầu ngày 12/12: hoạt động đến hết 11/12 theo chính sách cũ, từ 12/12 theo chính sách mới.
+- Nhân sự mới được đưa vào roster nếu ngày bắt đầu làm việc nằm trước hoặc trong kỳ; chỉ tính hoạt động đủ điều kiện từ ngày bắt đầu làm việc. Cần lưu ngày bắt đầu làm việc trên hồ sơ nhân sự để áp dụng quy tắc này. Nếu bổ sung lương cố định, phải định nghĩa riêng công thức prorate cho kỳ đầu/kỳ cuối; hiện chính sách chỉ mô tả đơn giá theo đơn/chuyến và các khoản thưởng, phụ cấp, phạt.
+- Phiếu chi tiết kỳ cần trình bày rõ từng khoản được hệ thống tính (đơn, chuyến, thưởng, phụ cấp và các khoản điều chỉnh theo chính sách) để nhân sự/kế toán đối chiếu. COD và chênh lệch nộp COD được theo dõi trong quy trình thu hộ/đối soát riêng, không được tự động khấu trừ vào payroll. Mọi khoản khấu trừ lương khác cần quy trình và căn cứ riêng, ngoài phạm vi tự động của ACC-2.
+- Dữ liệu roster, chính sách áp dụng và các khoản tính được phải truy vết theo từng nhân sự và kỳ. ACC-2 hiện không tính lương tối thiểu vùng, lương làm thêm/ban đêm, thuế, bảo hiểm hoặc công thức prorate lương cố định; không tự suy ra các khoản này từ đơn giá thù lao.
 
 ## 5. ACC-D: Dashboard Tài chính
 - Chỉ đọc dữ liệu: Doanh thu theo tháng/dịch vụ, công nợ phải thu & quá hạn, COD chờ nộp/chờ đối soát, tổng chi phí thù lao & bồi thường, xuất Excel.

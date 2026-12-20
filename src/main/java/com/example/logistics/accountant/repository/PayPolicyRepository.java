@@ -14,7 +14,10 @@ import java.util.Set;
 public interface PayPolicyRepository extends JpaRepository<PayPolicy, Long> {
     List<PayPolicy> findAllByOrderByEffectiveFromDescIdDesc();
 
-    @Query("select distinct policy.staffType from PayPolicy policy")
+    @Query("""
+            select distinct policy.staffType
+            from PayPolicy policy
+            """)
     Set<StaffType> findStaffTypesWithPolicies();
 
     @Query("""
@@ -30,9 +33,20 @@ public interface PayPolicyRepository extends JpaRepository<PayPolicy, Long> {
     @Query("""
             select p from PayPolicy p
              where p.staffType = :staffType
+               and p.effectiveFrom <= :toDate
+               and (p.effectiveTo is null or p.effectiveTo >= :fromDate)
+             order by p.effectiveFrom asc
+            """)
+    List<PayPolicy> findIntersecting(@Param("staffType") StaffType staffType,
+                                     @Param("fromDate") LocalDate fromDate,
+                                     @Param("toDate") LocalDate toDate);
+
+    @Query("""
+            select p from PayPolicy p
+             where p.staffType = :staffType
                and p.effectiveFrom <= :effectiveTo
                and (p.effectiveTo is null or p.effectiveTo >= :effectiveFrom)
-               and p.id <> :excludeId
+               and (:excludeId is null or p.id <> :excludeId)
              order by p.effectiveFrom desc
             """)
     List<PayPolicy> findOverlapping(@Param("staffType") StaffType staffType,
@@ -40,13 +54,42 @@ public interface PayPolicyRepository extends JpaRepository<PayPolicy, Long> {
                                     @Param("effectiveTo") LocalDate effectiveTo,
                                     @Param("excludeId") Long excludeId);
 
-    @Query("select distinct line.payPolicy.id from PayrollLine line where line.period.status <> :cancelled")
+    @Query("""
+            select distinct line.payPolicy.id
+            from PayrollLine line
+            where line.period.status <> :cancelled
+              and line.period.calculatedAt is not null
+            """)
     Set<Long> findPolicyIdsInUse(@Param("cancelled") PayrollStatus cancelled);
 
-    @Query("select case when count(line) > 0 then true else false end " +
-            "from PayrollLine line where line.payPolicy.id = :id and line.period.status <> :cancelled")
+    @Query("""
+            select distinct line.payPolicy.id
+            from PayrollLine line
+            """)
+    Set<Long> findReferencedPolicyIds();
+
+    @Query("""
+            select case when count(line) > 0 then true else false end
+            from PayrollLine line
+            where line.payPolicy.id = :id
+            """)
+    boolean isReferenced(@Param("id") Long id);
+
+    @Query("""
+            select case when count(line) > 0 then true else false end
+            from PayrollLine line
+            where line.payPolicy.id = :id
+              and line.period.status <> :cancelled
+              and line.period.calculatedAt is not null
+            """)
     boolean isInUse(@Param("id") Long id, @Param("cancelled") PayrollStatus cancelled);
 
-    @Query("select max(line.period.toDate) from PayrollLine line where line.payPolicy.id = :id and line.period.status <> :cancelled")
+    @Query("""
+            select max(line.period.toDate)
+            from PayrollLine line
+            where line.payPolicy.id = :id
+              and line.period.status <> :cancelled
+              and line.period.calculatedAt is not null
+            """)
     LocalDate findLatestUsedPeriodEnd(@Param("id") Long id, @Param("cancelled") PayrollStatus cancelled);
 }

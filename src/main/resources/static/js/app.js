@@ -20,6 +20,17 @@
     });
   }
 
+  document.querySelectorAll('[data-sidebar-tree-toggle]').forEach((button) => {
+    const children = document.getElementById(button.getAttribute('aria-controls'));
+    if (!children) return;
+    button.addEventListener('click', () => {
+      const expanded = button.getAttribute('aria-expanded') === 'true';
+      button.setAttribute('aria-expanded', String(!expanded));
+      children.hidden = expanded;
+      button.closest('.sidebar__tree')?.classList.toggle('is-expanded', !expanded);
+    });
+  });
+
   document.addEventListener('click', (e) => {
     document.querySelectorAll('details.dropdown[open]').forEach((d) => {
       if (!d.contains(e.target)) d.open = false;
