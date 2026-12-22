@@ -1,29 +1,23 @@
 package com.example.logistics.accountant.dto;
 
 import com.example.logistics.entities.enums.StaffType;
-import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import lombok.Getter;
 import lombok.Setter;
-import org.springframework.format.annotation.DateTimeFormat;
 
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
+import java.time.YearMonth;
 
 @Getter
 @Setter
 public class PayrollPeriodForm {
+    @NotBlank
+    @Pattern(regexp = "\\d{4}-(0[1-9]|1[0-2])", message = "Choose a valid payroll month.")
+    private String month = YearMonth.now().toString();
+
     @NotNull
-    private PeriodType periodType = PeriodType.WEEKLY;
-    @NotNull
-    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-    private LocalDate fromDate;
-    @NotNull
-    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-    private LocalDate toDate;
-    @NotEmpty
-    private List<Long> staffIds = new ArrayList<>();
+    private StaffType staffType;
 
     public enum PeriodType {
         WEEKLY("Weekly"), MONTHLY("Monthly");

@@ -1,0 +1,596 @@
+.payroll-ui {
+  --payroll-line: var(--border);
+  --payroll-head: var(--surface-subtle);
+  font-family: var(--font-accounting);
+  color: var(--text);
+}
+
+.payroll-ui button,
+.payroll-ui input,
+.payroll-ui select,
+.payroll-ui textarea,
+.payroll-ui table,
+.payroll-ui h1,
+.payroll-ui h2,
+.payroll-ui .breadcrumb,
+.payroll-ui .btn {
+  font-family: inherit;
+}
+
+.app-header--payroll,
+.app-header--payroll * {
+  font-family: var(--font-accounting);
+}
+
+.app-header--payroll .app-header__title {
+  font-size: var(--fs-h3);
+  font-weight: 600;
+}
+
+.payroll-ui .page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 var(--space-3);
+}
+
+.payroll-ui .page-header h1 {
+  margin: 0;
+  font-size: var(--fs-h3);
+  letter-spacing: -0.02em;
+}
+
+.payroll-ui .page-header .page-header__meta {
+  margin: var(--space-1) 0 0;
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+}
+
+.payroll-ui .btn,
+.payroll-ui .money-input .input,
+.payroll-ui .money-input__suffix,
+.payroll-ui input.input,
+.payroll-ui select.input,
+.payroll-ui .policy-dialog,
+.payroll-ui .policy-replacement-dialog {
+  border-radius: var(--radius-control);
+  box-shadow: none;
+}
+
+.payroll-ui .btn--primary {
+  border: 1px solid var(--accent);
+}
+
+.payroll-ui .btn--secondary {
+  border: 1px solid var(--border-strong);
+}
+
+.payroll-ui .pricing-surface {
+  border: 0;
+  border-radius: var(--radius-flat);
+  background: transparent;
+  overflow: visible;
+}
+
+.payroll-ui .payroll-filters {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0 0 var(--space-3);
+}
+
+.payroll-ui .payroll-filters label {
+  position: relative;
+  display: grid;
+  gap: var(--space-1);
+  min-width: calc(var(--space-9) + var(--space-6));
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+
+.payroll-ui .payroll-filters select.select {
+  width: 100%;
+  height: var(--height-control-compact);
+  padding: 0 var(--space-5) 0 var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  font-size: var(--fs-small);
+  appearance: none;
+  background-image: none;
+}
+
+.payroll-ui .payroll-filters label:has(select)::after {
+  content: "";
+  position: absolute;
+  right: var(--space-3);
+  bottom: calc(var(--height-control-compact) / 2);
+  width: var(--space-1);
+  height: var(--space-1);
+  border-right: 1px solid var(--text-muted);
+  border-bottom: 1px solid var(--text-muted);
+  transform: translateY(50%) rotate(45deg);
+  pointer-events: none;
+}
+
+.payroll-ui .payroll-filters .btn {
+  align-self: end;
+  height: var(--height-control-compact);
+  padding: 0 var(--space-3);
+  font-size: var(--fs-small);
+}
+
+.payroll-ui .payroll-filters .btn--secondary {
+  color: var(--text);
+  background: var(--surface-subtle);
+  border-color: var(--border-strong);
+}
+
+.payroll-ui .payroll-filters .btn--ghost {
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.payroll-ui .table-wrap:has(.pay-policy-table) {
+  overflow-x: auto;
+  border: 1px solid var(--payroll-line);
+  border-radius: var(--radius-control);
+  background: var(--surface-card);
+}
+
+.payroll-ui .pay-policy-table {
+  width: 100%;
+  min-width: 900px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: var(--fs-small);
+}
+
+.payroll-ui .pay-policy-table th {
+  padding: var(--space-2) var(--space-3);
+  background: var(--payroll-head);
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.payroll-ui .pay-policy-table td {
+  padding: var(--space-3);
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.payroll-ui .pay-policy-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.payroll-ui .pay-policy-table tbody tr:hover {
+  background: var(--surface-hover);
+}
+
+.payroll-ui .pay-policy-table th:nth-child(1) { width: 12%; }
+.payroll-ui .pay-policy-table th:nth-child(2) { width: 20%; }
+.payroll-ui .pay-policy-table th:nth-child(3),
+.payroll-ui .pay-policy-table th:nth-child(4) { width: 11%; }
+.payroll-ui .pay-policy-table th:nth-child(5) { width: 22%; }
+.payroll-ui .pay-policy-table th:nth-child(6) { width: 14%; }
+.payroll-ui .pay-policy-table th:nth-child(7) { width: 10%; text-align: right; }
+
+.payroll-ui .pay-policy-period {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.payroll-ui .pay-policy-rules-cell {
+  white-space: nowrap;
+}
+
+.payroll-ui .rule-pill {
+  display: inline-flex;
+  align-items: center;
+  margin-right: var(--space-1);
+  padding: 2px var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.payroll-ui .rule-none {
+  color: var(--text-muted);
+}
+
+.payroll-ui .data-table th.num,
+.payroll-ui .data-table td.num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.payroll-ui .pay-policy-table td.table-action-col {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.payroll-ui .pay-policy-staff-link {
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.payroll-ui .pay-policy-staff-link:hover {
+  color: var(--accent-active);
+  text-decoration: underline;
+}
+
+.payroll-ui .pay-policy-table .badge {
+  display: inline-flex;
+  align-items: center;
+  height: auto;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid color-mix(in srgb, currentColor 20%, var(--border));
+  border-radius: var(--radius-control);
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  line-height: 1.2;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.payroll-ui .pay-policy-table .badge::before { display: none; }
+.payroll-ui .pay-policy-table .badge--current { color: var(--success); background: var(--success-soft); }
+.payroll-ui .pay-policy-table .badge--upcoming { color: var(--accent-active); background: var(--info-soft); }
+.payroll-ui .pay-policy-table .badge--expired { color: var(--neutral); background: var(--neutral-soft); }
+
+.payroll-ui .pay-policy-empty {
+  padding: var(--space-6) var(--space-4);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.payroll-ui .payroll-policy-end-surface {
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface-card);
+}
+
+.payroll-ui .payroll-policy-end-surface h2 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--fs-body);
+}
+
+.payroll-ui .payroll-policy-end-surface p {
+  margin: 0 0 var(--space-3);
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+}
+
+.payroll-ui .payroll-policy-end-surface label {
+  display: inline-grid;
+  gap: var(--space-1);
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+
+.payroll-ui .policy-dialog {
+  width: min(960px, calc(100vw - var(--space-4)));
+  max-height: calc(100dvh - var(--space-4));
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+.payroll-ui .policy-dialog::backdrop,
+.payroll-ui .policy-replacement-dialog::backdrop {
+  background: color-mix(in srgb, var(--ink-900) 42%, transparent);
+}
+
+.payroll-ui .policy-dialog[open] {
+  display: block;
+}
+
+.payroll-ui .policy-dialog > .payroll-policy-form-surface {
+  max-height: calc(100dvh - var(--space-4));
+  overflow-y: auto;
+  margin: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface-card);
+}
+
+.payroll-ui .payroll-policy-form-surface h2 {
+  margin: 0;
+  font-size: var(--fs-h2);
+}
+
+.payroll-ui .payroll-policy-form-surface form {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.payroll-ui .policy-form-section {
+  padding: var(--space-4) 0;
+  border: 0;
+  border-radius: var(--radius-flat);
+  background: transparent;
+}
+
+.payroll-ui .policy-form-section + .policy-form-section {
+  border-top: 1px solid var(--border);
+}
+
+.payroll-ui .policy-form-section__header {
+  margin-bottom: var(--space-3);
+}
+
+.payroll-ui .policy-form-section__header h3 {
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+
+.payroll-ui .policy-form-section__header p {
+  margin: var(--space-1) 0 0;
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  line-height: 1.45;
+}
+
+.payroll-ui .policy-form-section label {
+  color: var(--text);
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+
+.payroll-ui .required-mark {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.payroll-ui .field-error {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--danger);
+  font-size: var(--fs-caption);
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+.payroll-ui .input.is-invalid,
+.payroll-ui .policy-form-section label:has(.field-error) .input {
+  border-color: var(--danger);
+}
+
+.payroll-ui .policy-form-grid {
+  display: grid;
+  gap: var(--space-3) var(--space-4);
+}
+
+.payroll-ui .policy-form-grid--three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.payroll-ui .policy-form-grid--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.payroll-ui .policy-form-grid > label,
+.payroll-ui .event-adjustment-row > label {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.payroll-ui .policy-form-grid .input,
+.payroll-ui .policy-rule-block .input,
+.payroll-ui .event-adjustment-row .input {
+  height: var(--height-control-compact);
+}
+
+.payroll-ui .policy-form-grid input[type="number"],
+.payroll-ui .policy-rule-block input[type="number"],
+.payroll-ui .event-adjustment-row input[type="number"] {
+  text-align: right;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.payroll-ui .policy-rule-grid {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.payroll-ui .policy-rule-block {
+  min-width: 0;
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.payroll-ui .policy-rule-block:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.payroll-ui .policy-rule-block h4 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+
+.payroll-ui .policy-rule-block--allowance {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-4);
+}
+
+.payroll-ui .policy-rule-block--allowance h4,
+.payroll-ui .policy-rule-block--allowance > p {
+  grid-column: 1 / -1;
+}
+
+.payroll-ui .policy-rule-label {
+  display: block;
+  margin: var(--space-2) 0 var(--space-1);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.payroll-ui .bonus-target-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-2);
+}
+
+.payroll-ui .bonus-target-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.payroll-ui .bonus-tier-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-2);
+}
+
+.payroll-ui .policy-rule-field {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.payroll-ui .money-input {
+  display: flex;
+  height: var(--height-control-compact);
+}
+
+.payroll-ui .money-input .input {
+  flex: 1 1 auto;
+  height: 100%;
+  min-width: 0;
+  border-radius: var(--radius-control) 0 0 var(--radius-control);
+}
+
+.payroll-ui .money-input__suffix {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-left: 0;
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  white-space: nowrap;
+}
+
+.payroll-ui .event-adjustment-list {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.payroll-ui .event-adjustment-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 220px) auto;
+  align-items: end;
+  gap: var(--space-2);
+}
+
+.payroll-ui [data-add-event-adjustment] {
+  margin-top: var(--space-2);
+}
+
+.payroll-ui .policy-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.payroll-ui .policy-form-actions .page-header__meta {
+  margin: 0 auto 0 0;
+}
+
+.payroll-ui .policy-form-actions .btn {
+  min-height: var(--height-control-compact);
+}
+
+.payroll-ui .policy-replacement-dialog {
+  width: min(560px, calc(100vw - var(--space-4)));
+  max-width: none;
+  padding: 0;
+  border: 0;
+  color: var(--text);
+  background: transparent;
+}
+
+.payroll-ui .policy-replacement-dialog__surface {
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface-card);
+}
+
+.payroll-ui .policy-replacement-dialog__surface h2 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--fs-h2);
+}
+
+.payroll-ui .policy-replacement-dialog__surface p {
+  margin: 0 0 var(--space-3);
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.payroll-ui .policy-replacement-dialog__surface strong {
+  color: var(--text);
+}
+
+.payroll-ui .policy-replacement-dialog__warning {
+  color: var(--danger);
+}
+
+.payroll-ui .policy-replacement-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+@media (max-width: 760px) {
+  .payroll-ui .policy-form-grid--three,
+  .payroll-ui .policy-form-grid--two,
+  .payroll-ui .policy-rule-block--allowance,
+  .payroll-ui .bonus-tier-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .payroll-ui .event-adjustment-row {
+    grid-template-columns: minmax(0, 1fr) minmax(140px, 180px) auto;
+  }
+}

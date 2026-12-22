@@ -13,6 +13,8 @@ import java.math.BigDecimal;
 @Entity
 public class PayrollLineItem {
     @Id
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "app_id")
+    @SequenceGenerator(name = "app_id", sequenceName = "app_id_seq", allocationSize = 1)
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -26,6 +28,10 @@ public class PayrollLineItem {
 
     @ManyToOne(fetch = FetchType.LAZY)
     private Incident incident;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "pay_policy_id")
+    private PayPolicy payPolicy;
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)

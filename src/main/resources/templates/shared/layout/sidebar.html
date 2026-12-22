@@ -7,7 +7,7 @@
   Khóa menu (tham số thứ nhất của item) là giá trị active truyền vào layout/base :: page.
   Đường dẫn là dự kiến; khi làm controller thật, sửa href ở đây cho khớp.
 -->
-<aside th:fragment="sidebar" class="sidebar" id="sidebar" aria-label="Main menu">
+<aside th:fragment="sidebar(active)" class="sidebar" id="sidebar" aria-label="Main menu">
   <a class="sidebar__brand" th:href="@{/}">
     <svg class="brand__mark" width="28" height="28" aria-hidden="true"><use href="#kargo-mark"/></svg>
     <span class="brand__word">KARGO</span>
@@ -66,7 +66,24 @@
         <li th:replace="~{shared/layout/sidebar :: item('acc-pricing', '/price-table-list', 'i-tag', 'Price tables and surcharges')}"></li>
         <li th:replace="~{shared/layout/sidebar :: item('acc-cod', '/cod', 'i-wallet', 'COD and settlement')}"></li>
         <li th:replace="~{shared/layout/sidebar :: item('acc-receivables', '/receivables', 'i-receipt', 'Receivables')}"></li>
-        <li th:replace="~{shared/layout/sidebar :: item('acc-payroll', '/payroll', 'i-banknote', 'Payroll')}"></li>
+        <li class="sidebar__tree" th:classappend="${active == 'acc-payroll-periods' or active == 'acc-payroll-policies'} ? 'is-expanded'">
+          <button class="sidebar__link sidebar__tree-toggle" type="button" data-sidebar-tree-toggle
+                  aria-controls="finance-payroll-links"
+                  th:attr="aria-expanded=${active == 'acc-payroll-periods' or active == 'acc-payroll-policies'}">
+            <svg class="icon" aria-hidden="true"><use href="#i-banknote"/></svg>
+            <span>Payroll</span>
+            <svg class="icon sidebar__tree-chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+          </button>
+          <ul class="sidebar__tree-children" id="finance-payroll-links"
+              th:hidden="${active != 'acc-payroll-periods' and active != 'acc-payroll-policies'}">
+            <li><a class="sidebar__link sidebar__tree-child" th:href="@{/payroll/periods}"
+                   th:classappend="${active == 'acc-payroll-periods'} ? 'is-active'"
+                   th:aria-current="${active == 'acc-payroll-periods'} ? 'page'">Payroll periods</a></li>
+            <li><a class="sidebar__link sidebar__tree-child" th:href="@{/payroll/policies}"
+                   th:classappend="${active == 'acc-payroll-policies'} ? 'is-active'"
+                   th:aria-current="${active == 'acc-payroll-policies'} ? 'page'">Pay policies</a></li>
+          </ul>
+        </li>
         <li th:replace="~{shared/layout/sidebar :: item('acc-bank', '/bank-verifications', 'i-bank', 'Bank verification')}"></li>
       </ul>
     </div>

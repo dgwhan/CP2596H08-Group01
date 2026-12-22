@@ -2,10 +2,10 @@ package com.example.logistics.accountant.controller;
 
 import com.example.logistics.accountant.dto.PayrollPeriodForm;
 import com.example.logistics.accountant.dto.PayrollPeriodDetail;
-import com.example.logistics.accountant.dto.PayrollPeriodRow;
+import com.example.logistics.accountant.dto.PayrollPeriodListView;
 import com.example.logistics.accountant.service.PayrollPeriodService;
+import com.example.logistics.accountant.service.PayrollCalculationService;
 import com.example.logistics.common.ui.BreadcrumbItem;
-import com.example.logistics.entities.StaffProfile;
 import com.example.logistics.entities.enums.PayrollStatus;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -21,15 +21,14 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.security.Principal;
-import java.io.IOException;
 import jakarta.servlet.http.HttpServletResponse;
-import java.util.Comparator;
 
 @Controller
 @RequestMapping("/payroll/periods")
 @RequiredArgsConstructor
 public class PayrollPeriodController {
     private final PayrollPeriodService service;
+    private final PayrollCalculationService calculation;
 
     @GetMapping
     public String index(@RequestParam(required = false) PayrollStatus status,
@@ -46,12 +45,11 @@ public class PayrollPeriodController {
             PayrollPeriodDetail detail = service.detail(id);
             model.addAttribute("detail", detail);
             model.addAttribute("pageTitle", "Payroll period details");
-            model.addAttribute("activeMenu", "acc-payroll");
+            model.addAttribute("activeMenu", "acc-payroll-periods");
             model.addAttribute("breadcrumbs", java.util.List.of(
                     BreadcrumbItem.link("Finance", "/finance"),
                     BreadcrumbItem.link("Payroll periods", "/payroll/periods"),
                     BreadcrumbItem.current("Period #" + id)));
-            model.addAttribute("payrollSection", "periods");
             return "accountant/pages/payroll-period-detail";
         } catch (IllegalArgumentException ex) {
             redirect.addFlashAttribute("error", ex.getMessage());
@@ -59,31 +57,62 @@ public class PayrollPeriodController {
         }
     }
 
+    @PostMapping("/{id}/calculate")
+    public String calculate(@PathVariable Long id, Principal principal, RedirectAttributes redirect) {
+        try {
+            calculation.calculate(id, principal.getName());
+            redirect.addFlashAttribute("ok", "Payroll calculated.");
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            redirect.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/payroll/periods/" + id;
+    }
+
+    @PostMapping("/{id}/cancel")
+    public String cancel(@PathVariable Long id, Principal principal, RedirectAttributes redirect) {
+        try {
+            service.cancel(id, principal.getName());
+            redirect.addFlashAttribute("ok", "Payroll period cancelled.");
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            redirect.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/payroll/periods/" + id;
+    }
+
+    @PostMapping("/{id}/close")
+    public String close(@PathVariable Long id, Principal principal, RedirectAttributes redirect) {
+        try {
+            service.close(id, principal.getName());
+            redirect.addFlashAttribute("ok", "Payroll period closed.");
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            redirect.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/payroll/periods/" + id;
+    }
+
+    @PostMapping("/{id}/lines/{lineId}/pay")
+    public String payLine(@PathVariable Long id, @PathVariable Long lineId,
+                          @RequestParam @org.springframework.format.annotation.DateTimeFormat(
+                                  iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE)
+                          java.time.LocalDate paidDate,
+                          @RequestParam String method, @RequestParam String reference,
+                          Principal principal, RedirectAttributes redirect) {
+        try {
+            service.payLine(id, lineId, paidDate, method, reference, principal.getName());
+            redirect.addFlashAttribute("ok", "Payment confirmed.");
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            redirect.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/payroll/periods/" + id;
+    }
+
     @GetMapping(value = "/{id}/export.csv", produces = "text/csv")
-    public void exportCsv(@PathVariable Long id, HttpServletResponse response) throws IOException {
-        PayrollPeriodDetail detail = service.detail(id);
+    public void exportCsv(@PathVariable Long id, HttpServletResponse response) throws java.io.IOException {
         response.setCharacterEncoding("UTF-8");
         response.setContentType("text/csv; charset=UTF-8");
         response.setHeader("Content-Disposition", "attachment; filename=payroll-period-" + id + ".csv");
         var writer = response.getWriter();
-        writer.write('\uFEFF');
-        writer.write("Staff,Staff type,Orders,Trips,Order pay,Trip pay,Bonus,Allowance,Penalties,COD deduction,Net pay\r\n");
-        boolean calculated = detail.period().getCalculatedAt() != null;
-        for (var entry : detail.lines()) {
-            var line = entry.line();
-            writer.write(csv(line.getStaff().getUser().getEmail()) + ",");
-            writer.write(csv(line.getStaff().getStaffType().name()) + ",");
-            writer.write(calculated ? Long.toString(entry.orderCount()) : ""); writer.write(',');
-            writer.write(calculated ? Long.toString(entry.tripCount()) : ""); writer.write(',');
-            writer.write(calculated ? csv(line.getOrderAmount().toPlainString()) : ""); writer.write(',');
-            writer.write(calculated ? csv(line.getTripAmount().toPlainString()) : ""); writer.write(',');
-            writer.write(calculated ? csv(line.getBonusAmount().toPlainString()) : ""); writer.write(',');
-            writer.write(calculated ? csv(line.getAllowanceAmount().toPlainString()) : ""); writer.write(',');
-            writer.write(calculated ? csv(line.getPenaltyAmount().toPlainString()) : ""); writer.write(',');
-            writer.write(calculated ? csv(line.getCodDebtDeduct().toPlainString()) : ""); writer.write(',');
-            writer.write(calculated ? csv(line.getNetPay().toPlainString()) : "");
-            writer.write("\r\n");
-        }
+        writer.write(service.exportCsv(id));
         writer.flush();
     }
 
@@ -108,41 +137,23 @@ public class PayrollPeriodController {
     }
 
     private void addPageData(Model model, PayrollStatus status, String type) {
-        java.util.Set<com.example.logistics.entities.enums.StaffType> staffTypesWithPolicies = service.staffTypesWithPolicies();
-        java.util.List<PayrollPeriodRow> allPeriodRows = service.listRows();
-        java.util.List<PayrollPeriodRow> periodRows = allPeriodRows.stream()
-                .filter(row -> status == null || row.period().getStatus() == status)
-                .filter(row -> type == null || type.isBlank() || row.period().getPeriodType().equalsIgnoreCase(type))
-                .toList();
-        model.addAttribute("periods", periodRows);
-        model.addAttribute("hasAnyPeriods", !allPeriodRows.isEmpty());
-        model.addAttribute("periodCount", periodRows.size());
-        model.addAttribute("staffCount", periodRows.stream().mapToLong(PayrollPeriodRow::staffCount).sum());
-        model.addAttribute("uncalculatedCount", periodRows.stream().filter(row -> row.period().getCalculatedAt() == null).count());
-        model.addAttribute("netPayTotal", periodRows.stream().filter(row -> row.period().getCalculatedAt() != null)
-                .map(PayrollPeriodRow::totalNetPay).reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add));
-        model.addAttribute("staffCandidates", service.candidates().stream()
-                .sorted(Comparator.comparing(StaffProfile::getStaffType).thenComparing(s -> s.getUser().getEmail()))
-                .toList());
-        model.addAttribute("staffTypesWithPolicies", staffTypesWithPolicies);
-        model.addAttribute("hasDriverPolicy", staffTypesWithPolicies.contains(com.example.logistics.entities.enums.StaffType.DRIVER));
-        model.addAttribute("hasShipperPolicy", staffTypesWithPolicies.contains(com.example.logistics.entities.enums.StaffType.DELIVERY));
-        model.addAttribute("canOpenPeriod", !staffTypesWithPolicies.isEmpty());
+        PayrollPeriodListView view = service.listView(status, type);
+        model.addAttribute("periods", view.periods());
+        model.addAttribute("hasAnyPeriods", view.hasAnyPeriods());
+        model.addAttribute("periodCount", view.periodCount());
+        model.addAttribute("staffCount", view.staffCount());
+        model.addAttribute("uncalculatedCount", view.uncalculatedCount());
+        model.addAttribute("netPayTotal", view.netPayTotal());
+        model.addAttribute("staffTypesWithPolicies", view.staffTypesWithPolicies());
+        model.addAttribute("hasDriverPolicy", view.staffTypesWithPolicies().contains(com.example.logistics.entities.enums.StaffType.DRIVER));
+        model.addAttribute("hasShipperPolicy", view.staffTypesWithPolicies().contains(com.example.logistics.entities.enums.StaffType.DELIVERY));
+        model.addAttribute("canOpenPeriod", !view.staffTypesWithPolicies().isEmpty());
         model.addAttribute("periodTypes", PayrollPeriodForm.PeriodType.values());
         model.addAttribute("periodStatuses", java.util.List.of(PayrollStatus.DRAFT, PayrollStatus.CLOSED,
                 PayrollStatus.PAID, PayrollStatus.CANCELLED));
         model.addAttribute("selectedPeriodStatus", status);
         model.addAttribute("selectedPeriodType", type);
-        model.addAttribute("activeMenu", "acc-payroll");
-        model.addAttribute("breadcrumbs", java.util.List.of(
-                BreadcrumbItem.link("Finance", "/finance"),
-                BreadcrumbItem.current("Payroll periods")));
-        model.addAttribute("payrollSection", "periods");
+        model.addAttribute("activeMenu", "acc-payroll-periods");
     }
 
-    private static String csv(String value) {
-        String safe = value == null ? "" : value;
-        if (!safe.isEmpty() && "=+-@\t".indexOf(safe.charAt(0)) >= 0) safe = "'" + safe;
-        return "\"" + safe.replace("\"", "\"\"") + "\"";
-    }
 }

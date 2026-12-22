@@ -55,7 +55,7 @@
     </div>
   </div>
 
-  <div th:replace="~{accountant/components/toast-region :: toastRegion}"></div>
+  <div th:replace="~{shared/components/toast-region :: toastRegion}"></div>
 
   <div class="alert alert--warning" th:if="${table.status.name() != 'DRAFT'}" role="alert">
     <svg class="icon icon--sm" aria-hidden="true"><use href="#i-alert"/></svg>

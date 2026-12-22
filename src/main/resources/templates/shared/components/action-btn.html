@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<a th:fragment="primaryLink(href, label)" class="btn btn--primary" th:href="${href}" th:text="${label}">Action</a>
+
+<a th:fragment="secondaryLink(href, label)" class="btn btn--secondary" th:href="${href}" th:text="${label}">Action</a>
+
+<a th:fragment="ghostLink(href, label)" class="btn btn--ghost" th:href="${href}" th:text="${label}">Back</a>
+
+<button th:fragment="primaryButton(label, id)" class="btn btn--primary" type="button" th:id="${id}" th:text="${label}">Create</button>
+
+<button th:fragment="primarySubmit(label)" class="btn btn--primary" type="submit" th:text="${label}">Save</button>
+
+<button th:fragment="secondarySubmit(label)" class="btn btn--secondary" type="submit" th:text="${label}">Cancel</button>
+
+<button th:fragment="dangerSubmit(label)" class="btn btn--danger" type="submit" th:text="${label}">Delete</button>
+</body>
+</html>
+

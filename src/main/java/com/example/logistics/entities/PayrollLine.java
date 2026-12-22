@@ -39,6 +39,7 @@ public class PayrollLine {
     @Column(nullable = false, precision = 18, scale = 2)
     private BigDecimal penaltyAmount;
 
+    // TODO: stays zero until the COD API exists; then deduct from staff_cod_debt.
     @Column(nullable = false, precision = 18, scale = 2)
     private BigDecimal codDebtDeduct;
 
@@ -46,6 +47,9 @@ public class PayrollLine {
     private BigDecimal netPay;
 
     private Instant paidAt;
+
+    @Column(length = 20)
+    private String paymentMethod; // CASH or BANK_TRANSFER
 
     @Column(length = 50)
     private String paymentRef;

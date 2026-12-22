@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<dialog th:fragment="dialog" class="payment-dialog" id="payroll-payment-dialog"
+        aria-labelledby="payroll-payment-dialog-title">
+  <div class="payment-dialog__surface">
+    <header class="payment-dialog__header">
+      <div>
+        <h2 id="payroll-payment-dialog-title">Confirm payment</h2>
+        <p class="page-header__meta" id="payroll-payment-dialog-meta">—</p>
+      </div>
+      <button class="btn btn--ghost btn--sm payment-dialog__close" type="button"
+              data-payment-dialog-close aria-label="Close payment confirmation">×</button>
+    </header>
+
+    <form class="payment-dialog__form" id="payroll-payment-dialog-form" method="post" action="#">
+      <section class="payment-form-section">
+        <header class="payment-form-section__header">
+          <h3>1. Payment details</h3>
+          <p>Record the payment date, method, and transaction reference for this staff member.</p>
+        </header>
+
+        <div class="payment-form-grid payment-form-grid--two">
+          <label>
+            <span>Payment date <span class="required-mark" aria-label="required">*</span></span>
+            <input class="input" type="date" lang="en-GB" name="paidDate" id="payroll-payment-date"
+                   th:max="${#temporals.format(#temporals.createToday(), 'yyyy-MM-dd')}" required>
+          </label>
+
+          <label>
+            <span>Payment method <span class="required-mark" aria-label="required">*</span></span>
+            <select class="input" name="method" id="payroll-payment-method" required>
+              <option value="BANK_TRANSFER">Bank transfer</option>
+              <option value="CASH">Cash</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="payment-form-grid payment-form-grid--single">
+          <label>
+            <span>Reference <span class="required-mark" aria-label="required">*</span></span>
+            <input class="input" type="text" name="reference" id="payroll-payment-reference"
+                   placeholder="e.g. TXN-20261222" maxlength="50" required>
+          </label>
+        </div>
+      </section>
+
+      <div class="payment-dialog__actions">
+        <button class="btn btn--secondary" type="button" data-payment-dialog-close>Cancel</button>
+        <button class="btn btn--primary" type="submit">Confirm payment</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+</body>
+</html>

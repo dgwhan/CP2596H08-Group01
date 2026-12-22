@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="search(inputId, label, placeholder, target)" class="shared-search" role="search">
+  <label class="visually-hidden" th:for="${inputId}" th:text="${label}">Search</label>
+  <svg class="icon icon--sm shared-search__icon" aria-hidden="true"><use href="#i-search"/></svg>
+  <input class="input shared-search__input"
+         type="search"
+         th:id="${inputId}"
+         th:placeholder="${placeholder}"
+         th:attr="data-shared-search-target=${target}"
+         autocomplete="off">
+</div>
+</body>
+</html>

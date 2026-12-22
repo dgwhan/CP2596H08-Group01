@@ -1,6 +1,7 @@
 package com.example.logistics.entities;
 
 import com.example.logistics.entities.enums.PayrollStatus;
+import com.example.logistics.entities.enums.StaffType;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -21,6 +22,14 @@ public class PayrollPeriod {
 
     @Column(nullable = false, length = 10)
     private String periodType;
+
+    @Column(name = "pay_date")
+    private LocalDate payDate;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
+    @Column(name = "staff_type", columnDefinition = "staff_type")
+    private StaffType staffType;
 
     @Column(nullable = false)
     private LocalDate fromDate;

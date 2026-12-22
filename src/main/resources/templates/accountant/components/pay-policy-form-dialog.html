@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<dialog th:fragment="dialog(returnTo)" class="policy-dialog" id="policy-form-dialog"
+        th:attr="data-open=${editingId != null or policyDialogOpen == true}">
+  <div class="payroll-policy-form-surface" th:unless="${endingPolicy != null}">
+    <h2 th:text="${editingId == null ? 'Create policy' : 'Edit policy'}">Create policy</h2>
+    <p class="page-header__meta">A policy cannot overlap another policy for the same staff type.</p>
+    <p class="page-header__meta" role="status" th:if="${legacyRulesNotice}">This older policy contains shift-based rules that are no longer supported. Saving it will remove those rules.</p>
+
+    <div id="open-ended-policy-data" hidden>
+      <span th:each="policy : ${openEndedPolicies}"
+            data-open-ended-policy
+            th:data-policy-id="${policy.id}"
+            th:data-staff-type="${policy.staffType.name()}"
+            th:data-effective-from="${policy.effectiveFrom}"></span>
+    </div>
+
+    <form id="pay-policy-form" th:attr="data-editing=${editingId != null}"
+          th:action="${editingId == null ? '/payroll/policies' : '/payroll/policies/' + editingId}" th:object="${policyForm}" method="post">
+      <input type="hidden" name="confirmEndPolicyId" value="" data-confirm-end-policy-id>
+      <input type="hidden" name="returnTo" th:value="${returnTo}">
+
+      <section class="policy-form-section">
+        <header class="policy-form-section__header">
+          <div>
+            <h3>1. Policy scope and validity</h3>
+            <p>Choose which staff group this policy covers and when it applies.</p>
+          </div>
+        </header>
+        <div class="policy-form-grid policy-form-grid--three">
+          <label>
+            <span>Staff type <span class="required-mark" aria-label="required">*</span></span>
+            <select class="input" th:field="*{staffType}" required>
+              <option value="">Choose staff type</option>
+              <option th:each="type : ${staffTypes}" th:value="${type}" th:text="${type.name()}"></option>
+            </select>
+            <span class="field-error" th:if="${#fields.hasErrors('staffType')}" th:errors="*{staffType}"></span>
+          </label>
+
+          <label>
+            <span>Effective from <span class="required-mark" aria-label="required">*</span></span>
+            <input class="input" type="date" lang="en-GB" th:field="*{effectiveFrom}" required>
+            <span class="field-error" th:if="${#fields.hasErrors('effectiveFrom')}" th:errors="*{effectiveFrom}"></span>
+          </label>
+
+          <label>
+            Effective to <span class="page-header__meta">(optional)</span>
+            <input class="input" type="date" lang="en-GB" th:field="*{effectiveTo}">
+            <span class="field-error" th:if="${#fields.hasErrors('effectiveTo')}" th:errors="*{effectiveTo}"></span>
+          </label>
+        </div>
+      </section>
+
+      <section class="policy-form-section">
+        <header class="policy-form-section__header">
+          <div>
+            <h3>2. Base compensation</h3>
+            <p>Enter the standard amount paid for each eligible order and completed trip.</p>
+          </div>
+        </header>
+        <div class="policy-form-grid policy-form-grid--two">
+          <label>
+            <span>Amount per order <span class="required-mark" aria-label="required">*</span></span>
+            <div class="money-input"><input class="input" type="number" min="0" step="1" th:field="*{perOrderAmount}" data-policy-money required><span class="money-input__suffix">VND</span></div>
+            <span class="field-error" th:if="${#fields.hasErrors('perOrderAmount')}" th:errors="*{perOrderAmount}"></span>
+          </label>
+
+          <label>
+            <span>Amount per trip <span class="required-mark" aria-label="required">*</span></span>
+            <div class="money-input"><input class="input" type="number" min="0" step="1" th:field="*{perTripAmount}" data-policy-money required><span class="money-input__suffix">VND</span></div>
+            <span class="field-error" th:if="${#fields.hasErrors('perTripAmount')}" th:errors="*{perTripAmount}"></span>
+          </label>
+        </div>
+      </section>
+
+      <section class="policy-form-section policy-form-section--rules">
+        <header class="policy-form-section__header">
+          <div>
+            <h3>3. Additional pay rules</h3>
+            <p>Set optional bonuses for completed work, allowances, penalties, and event-based adjustments.</p>
+          </div>
+        </header>
+        <div class="policy-rule-grid">
+          <div class="policy-rule-block">
+            <h4>Bonus</h4>
+            <p class="page-header__meta">Up to 3 tiers. Only the highest tier reached is paid.</p>
+            <span class="policy-rule-label">Target types</span>
+            <div class="bonus-target-options" role="group" aria-label="Bonus target types">
+              <label th:each="metric : ${bonusMetrics}">
+                <input type="checkbox" th:field="*{bonusMetrics}" th:value="${metric}" data-bonus-target>
+                <span th:text="${metric.label}">Successfully delivered orders</span>
+              </label>
+            </div>
+            <span class="field-error" th:if="${#fields.hasErrors('bonusMetrics')}" th:errors="*{bonusMetrics}"></span>
+            <div class="bonus-tier-grid" th:each="tier, stat : *{bonusTiers}">
+              <label class="policy-rule-field">
+                <span th:text="|Tier ${stat.count}: minimum count|">Minimum count</span>
+                <input class="input" type="number" min="1" step="1" th:name="|bonusTiers[${stat.index}].threshold|" th:value="${tier.threshold}">
+              </label>
+              <label class="policy-rule-field">
+                <span th:text="|Tier ${stat.count}: bonus amount|">Bonus amount</span>
+                <div class="money-input"><input class="input" type="number" min="0" step="1" th:name="|bonusTiers[${stat.index}].amount|" th:value="${tier.amount}" data-policy-money><span class="money-input__suffix">VND</span></div>
+              </label>
+            </div>
+            <span class="field-error" th:each="error : ${#fields.errors('bonusTiers*')}" th:text="${error}"></span>
+          </div>
+
+          <div class="policy-rule-block policy-rule-block--allowance">
+            <h4>Allowance</h4>
+            <p class="page-header__meta">Set optional fixed and variable allowances for the payroll period.</p>
+            <label class="policy-rule-field">
+              <span>Allowance type</span>
+              <select class="input" th:field="*{allowanceMode}">
+                <option value="">No allowance</option>
+                <option th:each="mode : ${allowanceModes}" th:value="${mode}" th:text="${mode.label}"></option>
+              </select>
+              <span class="field-error" th:if="${#fields.hasErrors('allowanceMode')}" th:errors="*{allowanceMode}"></span>
+            </label>
+            <label class="policy-rule-field" data-allowance-dependent th:hidden="${policyForm.allowanceMode == null}">
+              <span>Allowance amount <span class="required-mark" aria-label="required">*</span></span>
+              <div class="money-input"><input class="input" type="number" min="0" step="1" th:field="*{allowanceAmount}" data-policy-money data-requires-allowance th:disabled="${policyForm.allowanceMode == null}"><span class="money-input__suffix">VND</span></div>
+              <span class="field-error" th:if="${#fields.hasErrors('allowanceAmount')}" th:errors="*{allowanceAmount}"></span>
+            </label>
+            <label class="policy-rule-field">
+              <span>Remote area, per delivered order</span>
+              <div class="money-input"><input class="input" type="number" min="0" step="1" th:field="*{remoteOrderAmount}" data-policy-money><span class="money-input__suffix">VND</span></div>
+              <span class="field-error" th:if="${#fields.hasErrors('remoteOrderAmount')}" th:errors="*{remoteOrderAmount}"></span>
+            </label>
+            <label class="policy-rule-field">
+              <span>Fuel, per completed trip</span>
+              <div class="money-input"><input class="input" type="number" min="0" step="1" th:field="*{fuelPerTripAmount}" data-policy-money><span class="money-input__suffix">VND</span></div>
+              <span class="field-error" th:if="${#fields.hasErrors('fuelPerTripAmount')}" th:errors="*{fuelPerTripAmount}"></span>
+            </label>
+          </div>
+
+          <div class="policy-rule-block">
+            <h4>Delivery penalties</h4>
+            <p class="page-header__meta">Applied automatically, once per order.</p>
+            <div class="policy-form-grid policy-form-grid--two" style="margin-top: var(--space-2);">
+              <label class="policy-rule-field">
+                <span>Late delivery</span>
+                <div class="money-input"><input class="input" type="number" min="0" step="1" th:field="*{latePenaltyAmount}" data-policy-money><span class="money-input__suffix">VND</span></div>
+                <span class="field-error" th:if="${#fields.hasErrors('latePenaltyAmount')}" th:errors="*{latePenaltyAmount}"></span>
+              </label>
+              <label class="policy-rule-field">
+                <span>Failed delivery, staff fault</span>
+                <div class="money-input"><input class="input" type="number" min="0" step="1" th:field="*{failPenaltyAmount}" data-policy-money><span class="money-input__suffix">VND</span></div>
+                <span class="field-error" th:if="${#fields.hasErrors('failPenaltyAmount')}" th:errors="*{failPenaltyAmount}"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="policy-rule-block">
+            <h4>Event adjustments</h4>
+            <p class="page-header__meta">Add adjustment types used by this staff group. Names and amounts are saved with the policy.</p>
+            <div class="event-adjustment-list" data-event-adjustment-list>
+              <div class="event-adjustment-row" th:each="adjustment, stat : *{eventAdjustments}" data-event-adjustment-row>
+                <label><span>Adjustment name <span class="required-mark" aria-label="required">*</span></span>
+                  <input class="input" type="text" maxlength="80" required
+                         th:name="|eventAdjustments[${stat.index}].name|" th:value="${adjustment.name}" autocomplete="off">
+                  <span class="field-error" th:if="${#fields.hasErrors('eventAdjustments[' + stat.index + '].name')}"
+                        th:errors="*{eventAdjustments[__${stat.index}__].name}"></span>
+                </label>
+                <label><span>Amount <span class="required-mark" aria-label="required">*</span></span>
+                  <div class="money-input"><input class="input" type="number" min="0" step="1" required data-policy-money
+                                                  th:name="|eventAdjustments[${stat.index}].amount|" th:value="${adjustment.amount}"><span class="money-input__suffix">VND</span></div>
+                  <span class="field-error" th:if="${#fields.hasErrors('eventAdjustments[' + stat.index + '].amount')}"
+                        th:errors="*{eventAdjustments[__${stat.index}__].amount}"></span>
+                </label>
+                <button class="btn btn--ghost btn--sm" type="button" data-remove-event-adjustment aria-label="Remove adjustment">Remove</button>
+              </div>
+            </div>
+            <span class="field-error" th:if="${#fields.hasErrors('eventAdjustments')}" th:errors="*{eventAdjustments}"></span>
+            <template id="event-adjustment-template">
+              <div class="event-adjustment-row" data-event-adjustment-row>
+                <label><span>Adjustment name <span class="required-mark" aria-label="required">*</span></span>
+                  <input class="input" type="text" maxlength="80" required autocomplete="off" data-adjustment-name>
+                </label>
+                <label><span>Amount <span class="required-mark" aria-label="required">*</span></span>
+                  <div class="money-input"><input class="input" type="number" min="0" step="1" required data-policy-money data-adjustment-amount><span class="money-input__suffix">VND</span></div>
+                </label>
+                <button class="btn btn--ghost btn--sm" type="button" data-remove-event-adjustment aria-label="Remove adjustment">Remove</button>
+              </div>
+            </template>
+            <button class="btn btn--secondary btn--sm" type="button" data-add-event-adjustment>Add adjustment</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="policy-form-actions">
+        <p class="page-header__meta">Bonus, allowance, and event adjustments are optional.</p>
+        <button class="btn btn--secondary" type="button" data-policy-dialog-close>Cancel</button>
+        <button class="btn btn--primary" type="submit" th:text="${editingId == null ? 'Create policy' : 'Save changes'}">Create policy</button>
+      </div>
+    </form>
+  </div>
+
+  <dialog class="policy-replacement-dialog" id="policy-replacement-dialog" aria-labelledby="policy-replacement-title">
+    <div class="policy-replacement-dialog__surface">
+      <h2 id="policy-replacement-title">An open-ended policy exists</h2>
+      <p>Policy <strong data-old-policy-name></strong>, effective from <strong data-old-policy-start></strong>, has no end date.</p>
+      <p>If you continue, it will end on <strong data-old-policy-end></strong>. The new policy will start on <strong data-new-policy-start></strong>.</p>
+      <p class="policy-replacement-dialog__warning">Please review carefully. This change cannot be undone after <strong data-new-policy-lock-date></strong>. To change the terms after that date, create another policy.</p>
+      <div class="policy-replacement-dialog__actions">
+        <button class="btn btn--secondary" type="button" data-cancel-policy-replacement>Cancel</button>
+        <button class="btn btn--primary" type="button" data-confirm-policy-replacement>End current policy and create new policy</button>
+      </div>
+    </div>
+  </dialog>
+</dialog>
+</body>
+</html>
+
