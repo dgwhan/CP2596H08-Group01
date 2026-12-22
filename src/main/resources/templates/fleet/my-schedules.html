@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('My Work Schedule', 'my-schedules', ~{::section})}">
+<head>
+    <title>My Work Schedule</title>
+</head>
+<body>
+<section>
+    <div class="container-fluid">
+
+        <div class="mb-4">
+            <h2>My Work Schedule</h2>
+            <p class="text-muted">
+                View your assigned work shifts published by Dispatcher.
+            </p>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header bg-white">
+                <h5 class="mb-0">Published Work Shifts</h5>
+            </div>
+
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                        <tr>
+                            <th>Work Date</th>
+                            <th>Shift</th>
+                            <th>Start Time</th>
+                            <th>End Time</th>
+                            <th>Schedule Period</th>
+                            <th>Published At</th>
+                        </tr>
+                        </thead>
+
+                        <tbody>
+                        <tr th:each="shift : ${shifts}">
+                            <td th:text="${#temporals.format(shift.workDate, 'dd/MM/yyyy')}"></td>
+                            <td th:text="${shift.shiftCode}"></td>
+                            <td th:text="${shift.startTime}"></td>
+                            <td th:text="${shift.endTime}"></td>
+                            <td>
+                                <span th:text="${shift.schedule.periodType}"></span>
+                                <span th:text="${#temporals.format(shift.schedule.fromDate, 'dd/MM/yyyy')}"></span>
+                                -
+                                <span th:text="${#temporals.format(shift.schedule.toDate, 'dd/MM/yyyy')}"></span>
+                            </td>
+                            <td th:text="${shift.schedule.publishedAt != null ? #temporals.format(shift.schedule.publishedAt, 'dd/MM/yyyy HH:mm') : '-'}"></td>
+                        </tr>
+
+                        <tr th:if="${#lists.isEmpty(shifts)}">
+                            <td colspan="6" class="text-center text-muted py-4">
+                                No published work schedules available.
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</section>
+</body>
+</html>

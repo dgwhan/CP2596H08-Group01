@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Shift Assignment', 'dsp-schedules', ~{::section})}">
+<body>
+<section>
+    <div class="page-header">
+        <div>
+            <h1>Shift Assignment</h1>
+            <p>Assign Driver and Delivery staff to work shifts.</p>
+            <span th:if="${schedule != null}">
+                Schedule:
+                <strong th:text="${schedule.periodType}">WEEKLY</strong>
+                |
+                <span th:text="${schedule.fromDate}">2026-12-21</span>
+                -
+                <span th:text="${schedule.toDate}">2026-12-27</span>
+            </span>
+        </div>
+        <a th:href="@{/dispatch/schedules}" class="btn btn--secondary">
+            Back to Schedules
+        </a>
+    </div>
+
+    <div th:if="${success}" class="alert alert--success"
+         th:text="${success}"></div>
+
+    <div th:if="${error}" class="alert alert--error"
+         th:text="${error}"></div>
+
+    <!-- Assign Shift -->
+    <div class="card">
+        <div class="card__header">
+            <h2>Assign Work Shift</h2>
+        </div>
+
+        <div class="card__body">
+            <form th:action="@{/dispatch/schedules/{id}/shifts(id=${schedule.id})}"
+                  method="post">
+
+                <div class="form-grid">
+                    <div class="field">
+                        <label class="field__label" for="staffId">Staff</label>
+                        <select class="input" id="staffId" name="staffId" required>
+                            <option value="">Select staff</option>
+                            <option th:each="staff : ${staffList}"
+                                    th:value="${staff.id}"
+                                    th:text="${staff.employeeCode + ' - ' + staff.fullName + ' (' + staff.staffType + ')'}">
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label class="field__label" for="workDate">Work date</label>
+                        <input class="input" type="date" id="workDate"
+                               name="workDate"
+                               th:min="${schedule.fromDate}"
+                               th:max="${schedule.toDate}" required>
+                    </div>
+
+                    <div class="field">
+                        <label class="field__label" for="shiftCode">Shift code</label>
+                        <select class="input" id="shiftCode" name="shiftCode" required>
+                            <option value="">Select shift</option>
+                            <option value="MORNING">Morning</option>
+                            <option value="AFTERNOON">Afternoon</option>
+                            <option value="NIGHT">Night</option>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label class="field__label" for="startTime">Start time</label>
+                        <input class="input" type="time" id="startTime"
+                               name="startTime" required>
+                    </div>
+
+                    <div class="field">
+                        <label class="field__label" for="endTime">End time</label>
+                        <input class="input" type="time" id="endTime"
+                               name="endTime" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn--primary">
+                    + Assign Shift
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Import Work Schedule -->
+    <div class="card">
+        <div class="card__header">
+            <h2>Import Work Schedule from Excel</h2>
+            <p>Upload an Excel file to assign multiple work shifts.</p>
+        </div>
+
+        <div class="card__body">
+            <form th:action="@{/dispatch/schedules/{id}/shifts/import(id=${schedule.id})}"
+                  method="post"
+                  enctype="multipart/form-data">
+
+                <div class="field">
+                    <label class="field__label" for="excelFile">
+                        Excel file (.xlsx)
+                    </label>
+
+                    <input class="input"
+                           type="file"
+                           id="excelFile"
+                           name="file"
+                           accept=".xlsx,.xls"
+                           required>
+                </div>
+
+                <button type="submit" class="btn btn--primary">
+                    Import Excel
+                </button>
+            </form>
+
+            <div th:if="${importErrors != null and !#lists.isEmpty(importErrors)}"
+                 class="alert alert--error"
+                 style="margin-top: 16px;">
+
+                <strong>Some rows could not be imported:</strong>
+
+                <ul>
+                    <li th:each="message : ${importErrors}"
+                        th:text="${message}"></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Staffing Overview -->
+    <div class="card">
+        <div class="card__header">
+            <h2>Staffing Overview</h2>
+            <p>Check staffing levels for each date and shift.</p>
+        </div>
+
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                <tr>
+                    <th>Work date</th>
+                    <th>Shift</th>
+                    <th>Driver</th>
+                    <th>Delivery</th>
+                    <th>Status</th>
+                </tr>
+                </thead>
+
+                <tbody>
+                <tr th:if="${staffingStatuses == null or #lists.isEmpty(staffingStatuses)}">
+                    <td colspan="5">No staffing information available.</td>
+                </tr>
+
+                <tr th:each="item : ${staffingStatuses}">
+                    <td th:text="${item.workDate}">2026-12-21</td>
+                    <td th:text="${item.shiftCode}">MORNING</td>
+                    <td th:text="${item.driverCount + ' / ' + item.driverMinimum}">
+                        0 / 2
+                    </td>
+                    <td th:text="${item.deliveryCount + ' / ' + item.deliveryMinimum}">
+                        0 / 2
+                    </td>
+                    <td>
+                        <span th:if="${item.enoughStaff}"
+                              class="alert alert--success">Enough</span>
+
+                        <span th:unless="${item.enoughStaff}"
+                              class="alert alert--error">Understaffed</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Assigned Shifts -->
+    <div class="card">
+        <div class="card__header">
+            <h2>Assigned Shifts</h2>
+        </div>
+
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                <tr>
+                    <th>No.</th>
+                    <th>Employee code</th>
+                    <th>Staff name</th>
+                    <th>Staff type</th>
+                    <th>Work date</th>
+                    <th>Shift</th>
+                    <th>Start time</th>
+                    <th>End time</th>
+                </tr>
+                </thead>
+
+                <tbody>
+                <tr th:if="${shifts == null or #lists.isEmpty(shifts)}">
+                    <td colspan="8">No shifts assigned yet.</td>
+                </tr>
+
+                <tr th:each="shift, iter : ${shifts}">
+                    <td th:text="${iter.count}">1</td>
+                    <td th:text="${shift.staff.employeeCode}">DRV-001</td>
+                    <td th:text="${shift.staff.fullName}">Staff name</td>
+                    <td th:text="${shift.staff.staffType}">DRIVER</td>
+                    <td th:text="${shift.workDate}">2026-12-21</td>
+                    <td th:text="${shift.shiftCode}">MORNING</td>
+                    <td th:text="${shift.startTime}">08:00</td>
+                    <td th:text="${shift.endTime}">12:00</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+</body>
+</html>

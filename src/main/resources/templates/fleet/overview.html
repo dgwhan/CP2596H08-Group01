@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!-- <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{shared/layout/base :: page('Overview', 'dsp-dashboard', ~{::section})}">
 <body>
@@ -26,6 +26,264 @@
       </table>
     </div>
   </div>
+</section>
+</body>
+</html> -->
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Overview', 'dsp-dashboard', ~{::section})}">
+<body>
+<section class="dispatch-dashboard">
+
+  <!-- Heading -->
+  <div class="dispatch-heading">
+    <div>
+      <h1 th:text="${hub != null} ? ${hub.name} : 'Dispatch Overview'"></h1>
+      <p th:text="${hub != null} ? ${hub.code} : 'Hub operations dashboard'"></p>
+    </div>
+    <a class="dispatch-history-link" th:href="@{/dispatch/history}">
+      View status history →
+    </a>
+  </div>
+
+  <!-- Statistics -->
+  <div class="dispatch-stats">
+
+    <div class="dispatch-stat-card">
+      <div class="dispatch-stat-heading">
+        Orders to confirm
+        <span class="dispatch-stat-icon blue">O</span>
+      </div>
+      <div class="dispatch-stat-number">24</div>
+      <p>3 overdue more than 30 minutes</p>
+    </div>
+
+    <div class="dispatch-stat-card">
+      <div class="dispatch-stat-heading">
+        Trips in progress
+        <span class="dispatch-stat-icon green">T</span>
+      </div>
+      <div class="dispatch-stat-number">18</div>
+      <p>14 on schedule · 4 delayed</p>
+    </div>
+
+    <div class="dispatch-stat-card">
+      <div class="dispatch-stat-heading">
+        Open incidents
+        <span class="dispatch-stat-icon red">!</span>
+      </div>
+      <div class="dispatch-stat-number">4</div>
+      <p>2 vehicle · 2 delivery exceptions</p>
+    </div>
+
+    <div class="dispatch-stat-card">
+      <div class="dispatch-stat-heading">
+        Pending change requests
+        <span class="dispatch-stat-icon orange">↔</span>
+      </div>
+      <div class="dispatch-stat-number">7</div>
+      <p>5 address · 2 COD updates</p>
+    </div>
+
+  </div>
+
+  <!-- Charts -->
+  <div class="dispatch-chart-grid">
+
+    <div class="dispatch-panel">
+      <div class="dispatch-panel-heading">
+        <div>
+          <h2>Today's pickups and deliveries</h2>
+          <p>Hub completion as of 10:30 AM</p>
+        </div>
+        <span class="dispatch-chart-tag">Today</span>
+      </div>
+
+      <div class="dispatch-chart-empty">
+        <div class="dispatch-empty-circle">
+          <span>82%</span>
+          <small>Completed</small>
+        </div>
+        <p>360 of 440 orders completed</p>
+      </div>
+
+      <div class="dispatch-progress-item">
+        <div>
+          <span>Pickups completed</span>
+          <strong>142 / 180 (79%)</strong>
+        </div>
+        <div class="dispatch-progress-track">
+          <span style="width:79%"></span>
+        </div>
+      </div>
+
+      <div class="dispatch-progress-item">
+        <div>
+          <span>Deliveries completed</span>
+          <strong>218 / 260 (84%)</strong>
+        </div>
+        <div class="dispatch-progress-track green-track">
+          <span style="width:84%"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="dispatch-panel">
+      <div class="dispatch-panel-heading">
+        <div>
+          <h2>Orders per hour</h2>
+          <p>Inbound and pickup volume at this hub</p>
+        </div>
+        <div class="dispatch-chart-legend">
+          <i></i> Orders
+        </div>
+      </div>
+
+      <div class="dispatch-line-chart">
+        <div class="dispatch-chart-y">
+          <span>60</span>
+          <span>45</span>
+          <span>30</span>
+          <span>15</span>
+          <span>0</span>
+        </div>
+
+        <div class="dispatch-chart-area">
+          <svg viewBox="0 0 600 160" preserveAspectRatio="none">
+            <line x1="0" y1="10" x2="600" y2="10"/>
+            <line x1="0" y1="45" x2="600" y2="45"/>
+            <line x1="0" y1="80" x2="600" y2="80"/>
+            <line x1="0" y1="115" x2="600" y2="115"/>
+            <line x1="0" y1="150" x2="600" y2="150"/>
+
+            <polyline
+              points="0,125 75,105 150,115 225,75 300,90 375,48 450,60 525,25 600,38"
+              fill="none"
+              stroke="#3155c9"
+              stroke-width="3"
+              stroke-linecap="round"
+              stroke-linejoin="round"/>
+          </svg>
+        </div>
+
+        <div class="dispatch-chart-x">
+          <span>06:00</span>
+          <span>08:00</span>
+          <span>10:00</span>
+          <span>12:00</span>
+          <span>14:00</span>
+          <span>16:00</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Tables -->
+  <div class="dispatch-table-grid">
+
+    <div class="dispatch-panel dispatch-table-panel">
+      <div class="dispatch-panel-heading">
+        <div>
+          <h2>Orders waiting for assignment</h2>
+          <p>Orders that need a driver and trip</p>
+        </div>
+        <a th:href="@{/dispatch/orders}">View all →</a>
+      </div>
+
+      <div class="table-wrap">
+        <table class="dispatch-table">
+          <thead>
+          <tr>
+            <th>Waybill</th>
+            <th>District</th>
+            <th>Weight</th>
+            <th>Action</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr>
+            <td colspan="4" class="dispatch-no-data">
+              No order data available.
+            </td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="dispatch-panel dispatch-table-panel">
+      <div class="dispatch-panel-heading">
+        <div>
+          <h2>Trips in progress</h2>
+          <p>Current trips assigned to this hub</p>
+        </div>
+        <a th:href="@{/trips}">View all →</a>
+      </div>
+
+      <div class="table-wrap">
+        <table class="dispatch-table">
+          <thead>
+          <tr>
+            <th>Trip ID</th>
+            <th>Driver</th>
+            <th>Vehicle</th>
+            <th>Stops</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr>
+            <td colspan="4" class="dispatch-no-data">
+              No trip data available.
+            </td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Document alerts -->
+  <div class="dispatch-panel dispatch-alert-panel">
+    <div class="dispatch-panel-heading">
+      <div>
+        <h2>Document alerts</h2>
+        <p>Driver and vehicle documents requiring attention</p>
+      </div>
+      <span class="dispatch-alert-count"
+            th:text="${#lists.size(alerts)}">0</span>
+    </div>
+
+    <div class="table-wrap">
+      <table class="dispatch-table">
+        <thead>
+        <tr>
+          <th>Alert</th>
+          <th>Status</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="a : ${alerts}">
+          <td th:text="${a.message}"></td>
+          <td>
+            <span class="dispatch-alert-status"
+                  th:classappend="${a.expired} ? ' is-expired' : ' is-warning'"
+                  th:text="${a.expired} ? 'Expired - not eligible' : 'Expiring soon'">
+            </span>
+          </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(alerts)}">
+          <td colspan="2" class="dispatch-no-data">
+            No document alerts.
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
 </section>
 </body>
 </html>

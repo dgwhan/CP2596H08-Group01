@@ -25,6 +25,8 @@
   <link rel="stylesheet" th:href="@{/css/shared/components/toast.css}">
   <link rel="stylesheet" th:href="@{/css/drawer.css}">
   <link rel="stylesheet" th:href="@{/css/layout.css}">
+  <link rel="stylesheet" th:if="${title == 'Overview'}"
+         th:href="@{/fleet/styles/fleet-overview.css}">
 </head>
 <body>
 <th:block th:replace="~{fragments/icons :: sprite}"></th:block>

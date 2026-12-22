@@ -38,16 +38,19 @@
         <li th:replace="~{shared/layout/sidebar :: item('dsp-change', '/dispatch/change-requests', 'i-swap', 'Review changes and cancellations')}"></li>
         <li th:replace="~{shared/layout/sidebar :: item('dsp-incidents', '/incidents', 'i-alert', 'Incidents')}"></li>
         <li th:replace="~{shared/layout/sidebar :: item('exe-scan', '/scan', 'i-scan', 'Hub scan in and out')}"></li>
+         <li th:replace="~{shared/layout/sidebar :: item('dsp-staff', '/staff', 'i-users', 'Drivers and Delivery')}"></li>
+        <li th:replace="~{shared/layout/sidebar :: item('dsp-vehicles', '/vehicles', 'i-truck', 'Vehicles')}"></li>
+        <li th:replace="~{shared/layout/sidebar :: item('dsp-schedules', '/dispatch/schedules', 'i-calendar', 'Work schedules')}"></li>
       </ul>
     </div>
-    <div class="sidebar__group" sec:authorize="hasRole('DISPATCHER')">
+    <!-- <div class="sidebar__group" sec:authorize="hasRole('DISPATCHER')">
       <div class="sidebar__group-title" id="nav-resource">Resources</div>
       <ul class="sidebar__list" aria-labelledby="nav-resource">
-        <li th:replace="~{shared/layout/sidebar :: item('dsp-staff', '/staff', 'i-users', 'Drivers and couriers')}"></li>
+        <li th:replace="~{shared/layout/sidebar :: item('dsp-staff', '/staff', 'i-users', 'Drivers and Delivery')}"></li>
         <li th:replace="~{shared/layout/sidebar :: item('dsp-vehicles', '/vehicles', 'i-truck', 'Vehicles')}"></li>
-        <li th:replace="~{shared/layout/sidebar :: item('dsp-schedules', '/schedules', 'i-calendar', 'Work schedules')}"></li>
+        <li th:replace="~{shared/layout/sidebar :: item('dsp-schedules', '/dispatch/schedules', 'i-calendar', 'Work schedules')}"></li>
       </ul>
-    </div>
+    </div> -->
 
     <div class="sidebar__group" sec:authorize="hasAnyRole('DRIVER', 'DELIVERYPERSON')">
       <div class="sidebar__group-title" id="nav-field">Field work</div>
