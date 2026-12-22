@@ -69,6 +69,13 @@ public interface PayPolicyRepository extends JpaRepository<PayPolicy, Long> {
     Set<Long> findReferencedPolicyIds();
 
     @Query("""
+            select distinct line.payPolicy.id
+            from PayrollLine line
+            where line.period.status <> :cancelled
+            """)
+    Set<Long> findPolicyIdsInActivePeriods(@Param("cancelled") PayrollStatus cancelled);
+
+    @Query("""
             select case when count(line) > 0 then true else false end
             from PayrollLine line
             where line.payPolicy.id = :id

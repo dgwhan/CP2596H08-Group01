@@ -4,6 +4,7 @@ import com.example.logistics.accountant.dto.PayrollPeriodForm;
 import com.example.logistics.accountant.dto.PayrollPeriodDetail;
 import com.example.logistics.accountant.dto.PayrollPeriodListView;
 import com.example.logistics.accountant.service.PayrollPeriodService;
+import com.example.logistics.accountant.service.PayrollCalculationService;
 import com.example.logistics.common.ui.BreadcrumbItem;
 import com.example.logistics.entities.enums.PayrollStatus;
 import jakarta.validation.Valid;
@@ -27,6 +28,7 @@ import jakarta.servlet.http.HttpServletResponse;
 @RequiredArgsConstructor
 public class PayrollPeriodController {
     private final PayrollPeriodService service;
+    private final PayrollCalculationService calculation;
 
     @GetMapping
     public String index(@RequestParam(required = false) PayrollStatus status,
@@ -53,6 +55,55 @@ public class PayrollPeriodController {
             redirect.addFlashAttribute("error", ex.getMessage());
             return "redirect:/payroll/periods";
         }
+    }
+
+    @PostMapping("/{id}/calculate")
+    public String calculate(@PathVariable Long id, Principal principal, RedirectAttributes redirect) {
+        try {
+            calculation.calculate(id, principal.getName());
+            redirect.addFlashAttribute("ok", "Payroll calculated.");
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            redirect.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/payroll/periods/" + id;
+    }
+
+    @PostMapping("/{id}/cancel")
+    public String cancel(@PathVariable Long id, Principal principal, RedirectAttributes redirect) {
+        try {
+            service.cancel(id, principal.getName());
+            redirect.addFlashAttribute("ok", "Payroll period cancelled.");
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            redirect.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/payroll/periods/" + id;
+    }
+
+    @PostMapping("/{id}/close")
+    public String close(@PathVariable Long id, Principal principal, RedirectAttributes redirect) {
+        try {
+            service.close(id, principal.getName());
+            redirect.addFlashAttribute("ok", "Payroll period closed.");
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            redirect.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/payroll/periods/" + id;
+    }
+
+    @PostMapping("/{id}/lines/{lineId}/pay")
+    public String payLine(@PathVariable Long id, @PathVariable Long lineId,
+                          @RequestParam @org.springframework.format.annotation.DateTimeFormat(
+                                  iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE)
+                          java.time.LocalDate paidDate,
+                          @RequestParam String method, @RequestParam String reference,
+                          Principal principal, RedirectAttributes redirect) {
+        try {
+            service.payLine(id, lineId, paidDate, method, reference, principal.getName());
+            redirect.addFlashAttribute("ok", "Payment confirmed.");
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            redirect.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/payroll/periods/" + id;
     }
 
     @GetMapping(value = "/{id}/export.csv", produces = "text/csv")

@@ -5,52 +5,70 @@
 <section class="pricing-page payroll-ui payroll-periods-page">
   <link rel="stylesheet" th:href="@{/accountant/styles/accountant.css}">
   <link rel="stylesheet" th:href="@{/accountant/styles/payroll-periods.css}">
+
   <div class="page-header">
-    <div><h1>Payroll periods</h1><p class="page-header__meta">Review payroll periods and staff pay.</p></div>
+    <div>
+      <h1>Payroll periods</h1>
+      <p class="page-header__meta">Review payroll periods and staff pay.</p>
+    </div>
     <button class="btn btn--primary" type="button" data-open-period-dialog th:if="${canOpenPeriod}">Open payroll period</button>
   </div>
-  <div th:replace="~{accountant/components/toast-region :: toastRegion}"></div>
+
+  <div th:replace="~{shared/components/toast-region :: toastRegion}"></div>
+
   <div class="pricing-surface payroll-period-error" th:if="${formError != null and !canOpenPeriod}">
     <p class="toast toast--error" role="alert" th:text="${formError}"></p>
     <a class="btn btn--secondary" th:href="@{/payroll/policies}">Create a pay policy</a>
   </div>
 
   <dialog class="period-dialog" id="open-period-dialog" th:if="${canOpenPeriod}" th:attr="data-open=${formError != null}">
-  <div class="pricing-surface period-dialog__surface">
-    <h2>Open a payroll period</h2>
-    <p class="page-header__meta">Choose a calendar month and staff group. Active staff in that group are added automatically; payment is scheduled for the 10th of the following month.</p>
-    <p class="toast toast--error" role="alert" th:if="${formError}" th:text="${formError}"></p>
+    <div class="pricing-surface period-dialog__surface">
+      <h2>Open a payroll period</h2>
+      <p class="page-header__meta">Choose a calendar month and staff group. Active staff in that group are added automatically; payment is scheduled for the 10th of the following month.</p>
+      <p class="toast toast--error" role="alert" th:if="${formError}" th:text="${formError}"></p>
       <p class="page-header__meta" th:if="${formError}"><a th:href="@{/payroll/policies}">Manage pay policies</a></p>
-    <form class="payroll-period-form" th:action="@{/payroll/periods}" th:object="${periodForm}" method="post">
-      <div class="payroll-period-form__dates">
-        <label>Payroll month <input class="input" type="month" th:field="*{month}" required></label>
-        <label>Staff group
-          <select class="input" th:field="*{staffType}" required>
-            <option value="" disabled>Select a group</option>
-            <option value="DRIVER" th:if="${hasDriverPolicy}">Driver</option>
-            <option value="DELIVERY" th:if="${hasShipperPolicy}">Shipper</option>
-          </select>
-        </label>
-      </div>
-      <p class="page-header__meta">The period runs from the first through the last day of the selected month. Payment date: the 10th of the following month.</p>
-      <fieldset class="payroll-period-form__staff">
-        <legend>Staff included</legend>
-        <p class="page-header__meta">All active staff in the selected group with an employment start date on or before the end of the month will be added automatically. Existing profiles without an employment start date remain eligible until their start date is recorded.</p>
-        <p class="page-header__meta" th:if="${!hasDriverPolicy or !hasShipperPolicy}">A staff group without a pay policy cannot be opened for a payroll period. <a th:href="@{/payroll/policies}">Manage pay policies</a>.</p>
-      </fieldset>
-      <div class="payroll-period-form__actions">
-        <button class="btn btn--secondary" type="button" data-close-period-dialog>Cancel</button>
-        <button class="btn btn--primary" type="submit">Open draft period</button>
-      </div>
-    </form>
-  </div>
+      <form class="payroll-period-form" th:action="@{/payroll/periods}" th:object="${periodForm}" method="post">
+        <div class="payroll-period-form__dates">
+          <label>Payroll month <input class="input" type="month" th:field="*{month}" required></label>
+          <label>Staff group
+            <select class="input" th:field="*{staffType}" required>
+              <option value="" disabled>Select a group</option>
+              <option value="DRIVER" th:if="${hasDriverPolicy}">Driver</option>
+              <option value="DELIVERY" th:if="${hasShipperPolicy}">Shipper</option>
+            </select>
+          </label>
+        </div>
+        <p class="page-header__meta">The period runs from the first through the last day of the selected month. Payment date: the 10th of the following month.</p>
+        <fieldset class="payroll-period-form__staff">
+          <legend>Staff included</legend>
+          <p class="page-header__meta">All active staff in the selected group with an employment start date on or before the end of the month will be added automatically. Existing profiles without an employment start date remain eligible until their start date is recorded.</p>
+          <p class="page-header__meta" th:if="${!hasDriverPolicy or !hasShipperPolicy}">A staff group without a pay policy cannot be opened for a payroll period. <a th:href="@{/payroll/policies}">Manage pay policies</a>.</p>
+        </fieldset>
+        <div class="payroll-period-form__actions">
+          <button class="btn btn--secondary" type="button" data-close-period-dialog>Cancel</button>
+          <button class="btn btn--primary" type="submit">Open draft period</button>
+        </div>
+      </form>
+    </div>
   </dialog>
 
   <div class="payroll-summary-grid">
-    <article class="pricing-surface payroll-summary-card"><span>Periods</span><strong th:text="${periodCount}">0</strong></article>
-    <article class="pricing-surface payroll-summary-card"><span>Staff lines</span><strong th:text="${staffCount}">0</strong></article>
-    <article class="pricing-surface payroll-summary-card"><span>Calculated net pay</span><strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(netPayTotal)}">—</strong></article>
-    <article class="pricing-surface payroll-summary-card"><span>Awaiting calculation</span><strong th:text="${uncalculatedCount}">0</strong></article>
+    <article class="pricing-surface payroll-summary-card">
+      <span>Periods</span>
+      <strong th:text="${periodCount}">0</strong>
+    </article>
+    <article class="pricing-surface payroll-summary-card">
+      <span>Staff lines</span>
+      <strong th:text="${staffCount}">0</strong>
+    </article>
+    <article class="pricing-surface payroll-summary-card">
+      <span>Calculated net pay</span>
+      <strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(netPayTotal)}">—</strong>
+    </article>
+    <article class="pricing-surface payroll-summary-card">
+      <span>Awaiting calculation</span>
+      <strong th:text="${uncalculatedCount}">0</strong>
+    </article>
   </div>
 
   <div class="pricing-surface payroll-period-list">
@@ -70,26 +88,23 @@
       <button class="btn btn--secondary" type="submit">Filter</button>
       <a class="btn btn--ghost" th:href="@{/payroll/periods}">Clear</a>
     </form>
+
     <div th:replace="~{shared/components/data-table :: table(~{::#payroll-periods-table-head}, ~{::#payroll-periods-table-body}, 'payroll-periods-table')}">
       <table>
         <thead id="payroll-periods-table-head">
         <tr>
-          <th class="payroll-periods-table__index">#</th>
           <th>Period</th>
-          <th>Date range</th>
-          <th>Group / pay date</th>
+          <th>Group</th>
+          <th>Pay date</th>
           <th class="payroll-periods-table__number">Staff</th>
           <th class="payroll-periods-table__number">Total net pay</th>
           <th>Status</th>
-          <th>Created by</th>
-          <th>Created at</th>
-          <th>Closed at</th>
-          <th class="payroll-periods-table__action">Action</th>
+          <th class="payroll-periods-table__action table-action-col">Action</th>
         </tr>
         </thead>
         <tbody id="payroll-periods-table-body">
         <tr th:if="${#lists.isEmpty(periods) and !hasAnyPeriods}">
-          <td colspan="11" class="payroll-periods-table__empty">
+          <td colspan="7" class="payroll-periods-table__empty">
             <strong>No payroll periods yet</strong>
             <span th:if="${canOpenPeriod}">Create the first period, then review its roster and pay details.</span>
             <button class="btn btn--primary" type="button" data-open-period-dialog th:if="${canOpenPeriod}">Open first payroll period</button>
@@ -98,28 +113,38 @@
           </td>
         </tr>
         <tr th:if="${#lists.isEmpty(periods) and hasAnyPeriods}">
-          <td colspan="11" class="payroll-periods-table__empty">
+          <td colspan="7" class="payroll-periods-table__empty">
             <strong>No periods match these filters.</strong>
             <a class="btn btn--ghost" th:href="@{/payroll/periods}">Clear filters</a>
           </td>
         </tr>
-        <tr th:each="row, rowStat : ${periods}">
-          <td class="payroll-periods-table__index" th:text="${rowStat.count}">1</td>
-          <td th:text="${row.period.periodType == 'WEEKLY' ? 'Weekly' : 'Monthly'}">Weekly</td>
-          <td th:text="|${#temporals.format(row.period.fromDate, 'dd/MM/yyyy')} – ${#temporals.format(row.period.toDate, 'dd/MM/yyyy')}|">17/12/2026 – 31/12/2026</td>
-          <td th:text="|${row.period.staffType != null ? row.period.staffType.name() : '—'} · ${row.period.payDate != null ? #temporals.format(row.period.payDate, 'dd/MM/yyyy') : '—'}|">DRIVER · 10/01/2027</td>
+        <tr th:each="row : ${periods}">
+          <td class="payroll-periods-table__period">
+            <a class="payroll-periods-table__period-link"
+               th:href="@{/payroll/periods/{id}(id=${row.period.id})}"
+               th:text="|${#temporals.format(row.period.fromDate, 'dd/MM/yyyy')} – ${#temporals.format(row.period.toDate, 'dd/MM/yyyy')}|">01/01/2027 – 31/01/2027</a>
+            <span class="subtext" th:text="${row.period.periodType == 'WEEKLY' ? 'Weekly' : 'Monthly'}">Monthly</span>
+          </td>
+          <td th:text="${row.period.staffType != null ? row.period.staffType.name() : '—'}">DRIVER</td>
+          <td class="payroll-periods-table__date"
+              th:text="${row.period.payDate != null ? #temporals.format(row.period.payDate, 'dd/MM/yyyy') : '—'}">10/02/2027</td>
           <td class="payroll-periods-table__number" th:text="${row.staffCount}">0</td>
-          <td class="payroll-periods-table__number" th:text="${row.period.calculatedAt == null ? 'Not calculated' : T(com.example.logistics.common.ui.MoneyDisplay).vnd(row.totalNetPay)}">Not calculated</td>
-          <td><span class="payroll-periods-table__status" th:classappend="${row.period.status.name() == 'DRAFT' ? 'is-draft' : (row.period.status.name() == 'PAID' ? 'is-paid' : (row.period.status.name() == 'CANCELLED' ? 'is-cancelled' : 'is-closed'))}" th:text="${#strings.capitalize(#strings.toLowerCase(row.period.status.name()))}">Draft</span></td>
-          <td class="payroll-periods-table__created-by" th:text="${row.createdByEmail != null ? row.createdByEmail : '—'}" th:title="${row.createdByEmail}">accountant@kargo.vn</td>
-          <td th:text="${#temporals.format(row.period.createdAt, 'dd/MM/yyyy HH:mm')}">17/12/2026 15:00</td>
-          <td th:text="${row.period.closedAt != null ? #temporals.format(row.period.closedAt, 'dd/MM/yyyy HH:mm') : '—'}">—</td>
-          <td class="payroll-periods-table__action"><a class="text-action" th:href="@{/payroll/periods/{id}(id=${row.period.id})}">View details</a></td>
+          <td class="payroll-periods-table__number payroll-periods-table__money"
+              th:text="${row.period.calculatedAt == null ? 'Not calculated' : T(com.example.logistics.common.ui.MoneyDisplay).vnd(row.totalNetPay)}">Not calculated</td>
+          <td>
+            <span class="payroll-periods-table__status"
+                  th:classappend="${row.period.status.name() == 'DRAFT' ? 'is-draft' : (row.period.status.name() == 'PAID' ? 'is-paid' : (row.period.status.name() == 'CANCELLED' ? 'is-cancelled' : 'is-closed'))}"
+                  th:text="${#strings.capitalize(#strings.toLowerCase(row.period.status.name()))}">Draft</span>
+          </td>
+          <td class="payroll-periods-table__action table-action-col">
+            <a th:replace="~{shared/components/table-action :: link(@{/payroll/periods/{id}(id=${row.period.id})}, 'View details')}"></a>
+          </td>
         </tr>
         </tbody>
       </table>
     </div>
   </div>
+
   <script th:src="@{/accountant/scripts/payroll-periods-page.js}" defer></script>
 </section>
 </body>

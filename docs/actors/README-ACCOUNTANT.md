@@ -18,7 +18,7 @@
   - `trọng_lượng_tính_phí = max(thực_tế, dài × rộng × cao / hệ_số)`.
   - `tổng_phí = cước_bậc_cân + phụ_phí - chiết_khấu_hợp_đồng`.
 
-## 2. ACC-3: Quản lý công nợ phải thu — AR (Demo 80% - Tuần 1-2)
+## 2. ACC-3: Quản lý công nợ phải thu 
 - **Phạm vi:** Chỉ áp dụng cho **đơn không có COD** của Sender trả sau đã `DELIVERED` hoặc `RETURNED` và chưa vào hóa đơn nào. (Đơn có COD trừ phí trực tiếp ở ACC-4).
 - **Phát hành hóa đơn (`invoice`):** Gom đơn theo chu kỳ hợp đồng → xem trước → phát hành (`ISSUED`). Hạn thanh toán = `ngày hóa đơn + payment_term_days`.
 - **Ghi nhận thanh toán (`payment`):** Nhập số tiền, ngày, chứng từ; phân bổ vào hóa đơn cũ nhất hoặc hóa đơn chỉ định (`PARTIALLY_PAID` / `PAID`).

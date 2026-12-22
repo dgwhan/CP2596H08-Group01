@@ -6,6 +6,7 @@ import com.example.logistics.accountant.dto.PayrollLineDetail;
 import com.example.logistics.accountant.dto.PayrollPeriodRow;
 import com.example.logistics.accountant.dto.PayrollPeriodListView;
 import com.example.logistics.accountant.repository.PayPolicyRepository;
+import com.example.logistics.accountant.repository.PayrollActivityRepository;
 import com.example.logistics.accountant.repository.PayrollPeriodRepository;
 import com.example.logistics.accountant.repository.PayrollLineRepository;
 import com.example.logistics.accountant.repository.StaffPayrollRepository;
@@ -22,13 +23,17 @@ import com.example.logistics.entities.enums.UserStatus;
 import com.example.logistics.entities.enums.ItemType;
 import com.example.logistics.accountant.repository.PayrollPeriodTotals;
 import com.example.logistics.accountant.repository.PayrollLineActivityCounts;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -44,6 +49,8 @@ public class PayrollPeriodService {
     private final PayPolicyRepository policies;
     private final UserAccountRepository users;
     private final AuditService audit;
+    private final PayrollActivityRepository activity;
+    private final EntityManager em;
 
     @Transactional(readOnly = true)
     public List<PayrollPeriod> list() {
@@ -72,12 +79,14 @@ public class PayrollPeriodService {
                 .filter(row -> type == null || type.isBlank() || row.period().getPeriodType().equalsIgnoreCase(type))
                 .toList();
         BigDecimal netPayTotal = filtered.stream()
-                .filter(row -> row.period().getCalculatedAt() != null)
+                .filter(row -> row.period().getCalculatedAt() != null
+                        && row.period().getStatus() != PayrollStatus.CANCELLED)
                 .map(PayrollPeriodRow::totalNetPay)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         return new PayrollPeriodListView(filtered, !allRows.isEmpty(), filtered.size(),
                 filtered.stream().mapToLong(PayrollPeriodRow::staffCount).sum(),
-                filtered.stream().filter(row -> row.period().getCalculatedAt() == null).count(),
+                filtered.stream().filter(row -> row.period().getCalculatedAt() == null
+                        && row.period().getStatus() != PayrollStatus.CANCELLED).count(),
                 netPayTotal, staffTypesWithPolicies());
     }
 
@@ -135,6 +144,103 @@ public class PayrollPeriodService {
                 .collect(java.util.stream.Collectors.toSet());
     }
 
+    // Policies are sorted by effectiveFrom and never overlap.
+    private static void requireFullCoverage(List<PayPolicy> sorted, StaffType type,
+                                            LocalDate fromDate, LocalDate toDate) {
+        LocalDate nextUncovered = fromDate;
+        for (PayPolicy policy : sorted) {
+            if (policy.getEffectiveFrom().isAfter(nextUncovered)) break;
+            if (policy.getEffectiveTo() == null) return;
+            nextUncovered = policy.getEffectiveTo().plusDays(1);
+        }
+        if (!nextUncovered.isAfter(toDate)) {
+            throw new IllegalArgumentException("No " + type + " pay policy covers " + nextUncovered + ".");
+        }
+    }
+
+    @Transactional
+    public void cancel(Long periodId, String loginEmail) {
+        UserAccount actor = users.findByEmailIgnoreCase(loginEmail)
+                .orElseThrow(() -> new IllegalStateException("Could not identify the signed-in user."));
+        if (!"ACCOUNTANT".equals(actor.getRole().getCode())) {
+            throw new IllegalStateException("Only an Accountant can cancel payroll periods.");
+        }
+        // Same lock as calculate(), so a period cannot be cancelled while it is being calculated.
+        PayrollPeriod period = em.find(PayrollPeriod.class, periodId, LockModeType.PESSIMISTIC_WRITE);
+        if (period == null) throw new IllegalArgumentException("Payroll period not found.");
+        if (period.getStatus() != PayrollStatus.DRAFT) {
+            throw new IllegalArgumentException("Only a draft payroll period can be cancelled.");
+        }
+        period.setStatus(PayrollStatus.CANCELLED);
+        audit.record(actor, "PAYROLL_PERIOD", periodId, "CANCEL",
+                Map.of("status", PayrollStatus.DRAFT), Map.of("status", PayrollStatus.CANCELLED));
+    }
+
+    @Transactional
+    public void close(Long periodId, String loginEmail) {
+        UserAccount actor = users.findByEmailIgnoreCase(loginEmail)
+                .orElseThrow(() -> new IllegalStateException("Could not identify the signed-in user."));
+        if (!"ACCOUNTANT".equals(actor.getRole().getCode())) {
+            throw new IllegalStateException("Only an Accountant can close payroll periods.");
+        }
+        PayrollPeriod period = em.find(PayrollPeriod.class, periodId, LockModeType.PESSIMISTIC_WRITE);
+        if (period == null) throw new IllegalArgumentException("Payroll period not found.");
+        if (period.getStatus() != PayrollStatus.DRAFT) {
+            throw new IllegalArgumentException("Only a draft payroll period can be closed.");
+        }
+        if (period.getCalculatedAt() == null) {
+            throw new IllegalArgumentException("Calculate payroll before closing the period.");
+        }
+        period.setStatus(PayrollStatus.CLOSED);
+        period.setClosedAt(Instant.now());
+        audit.record(actor, "PAYROLL_PERIOD", periodId, "CLOSE",
+                Map.of("status", PayrollStatus.DRAFT), Map.of("status", PayrollStatus.CLOSED));
+    }
+
+    @Transactional
+    public void payLine(Long periodId, Long lineId, LocalDate paidDate, String method, String reference,
+                        String loginEmail) {
+        UserAccount actor = users.findByEmailIgnoreCase(loginEmail)
+                .orElseThrow(() -> new IllegalStateException("Could not identify the signed-in user."));
+        if (!"ACCOUNTANT".equals(actor.getRole().getCode())) {
+            throw new IllegalStateException("Only an Accountant can confirm payments.");
+        }
+        // Locking the period keeps two payments from both missing that the other line is now paid.
+        PayrollPeriod period = em.find(PayrollPeriod.class, periodId, LockModeType.PESSIMISTIC_WRITE);
+        if (period == null) throw new IllegalArgumentException("Payroll period not found.");
+        if (period.getStatus() != PayrollStatus.CLOSED) {
+            throw new IllegalArgumentException("Only lines of a closed payroll period can be paid.");
+        }
+        PayrollLine line = lines.findById(lineId)
+                .filter(found -> found.getPeriod().getId().equals(periodId))
+                .orElseThrow(() -> new IllegalArgumentException("Payroll line not found in this period."));
+        if (line.getPaidAt() != null) throw new IllegalArgumentException("This line has already been paid.");
+
+        ZoneId zone = ZoneId.of("Asia/Ho_Chi_Minh");
+        if (paidDate == null || paidDate.isAfter(LocalDate.now(zone))) {
+            throw new IllegalArgumentException("Choose a payment date that is not in the future.");
+        }
+        if (!"CASH".equals(method) && !"BANK_TRANSFER".equals(method)) {
+            throw new IllegalArgumentException("Choose a payment method.");
+        }
+        String ref = reference == null ? "" : reference.trim();
+        if (ref.isEmpty() || ref.length() > 50) {
+            throw new IllegalArgumentException("Enter a reference of 1 to 50 characters.");
+        }
+
+        line.setPaidAt(paidDate.atStartOfDay(zone).toInstant());
+        line.setPaymentMethod(method);
+        line.setPaymentRef(ref);
+        audit.record(actor, "PAYROLL_LINE", lineId, "PAY", null,
+                Map.of("paidDate", paidDate.toString(), "method", method, "reference", ref));
+
+        if (lines.findAllDetailsByPeriodId(periodId).stream().allMatch(item -> item.getPaidAt() != null)) {
+            period.setStatus(PayrollStatus.PAID);
+            audit.record(actor, "PAYROLL_PERIOD", periodId, "PAID",
+                    Map.of("status", PayrollStatus.CLOSED), Map.of("status", PayrollStatus.PAID));
+        }
+    }
+
     @Transactional
     public PayrollPeriod open(PayrollPeriodForm form, String loginEmail) {
         if (form.getMonth() == null || form.getStaffType() == null) {
@@ -152,10 +258,12 @@ public class PayrollPeriodService {
         }
         LocalDate fromDate = payrollMonth.atDay(1);
         LocalDate toDate = payrollMonth.atEndOfMonth();
+        List<Long> workedIds = activity.activeStaffIds(fromDate, toDate);
         List<StaffProfile> selected = staffProfiles.findPayrollCandidates(
-                UserStatus.ACTIVE, List.of(form.getStaffType()), toDate);
+                UserStatus.ACTIVE, List.of(form.getStaffType()), toDate,
+                workedIds.isEmpty() ? List.of(-1L) : workedIds);
         if (selected.isEmpty()) {
-            throw new IllegalArgumentException("No active " + form.getStaffType()
+            throw new IllegalArgumentException("No " + form.getStaffType()
                     + " staff are eligible for this payroll month.");
         }
         List<PayPolicy> periodPolicies = policies.findIntersecting(form.getStaffType(), fromDate, toDate);
@@ -163,6 +271,7 @@ public class PayrollPeriodService {
             throw new IllegalArgumentException("No " + form.getStaffType()
                     + " pay policy is effective during this month.");
         }
+        requireFullCoverage(periodPolicies, form.getStaffType(), fromDate, toDate);
         selected.forEach(s -> {
             if (periods.hasOverlappingPeriodForStaff(s.getId(), fromDate, toDate, PayrollStatus.CANCELLED)) {
                 throw new IllegalArgumentException("The period overlaps another non-cancelled payroll period for "
@@ -196,7 +305,7 @@ public class PayrollPeriodService {
             line.setBonusAmount(BigDecimal.ZERO);
             line.setAllowanceAmount(BigDecimal.ZERO);
             line.setPenaltyAmount(BigDecimal.ZERO);
-            // Keep the legacy non-null column at zero. COD debt is handled in COD reconciliation, never payroll.
+            // TODO: stays zero until the COD API exists; payroll calculation will then deduct from staff_cod_debt.
             line.setCodDebtDeduct(BigDecimal.ZERO);
             line.setNetPay(BigDecimal.ZERO);
             roster.add(line);

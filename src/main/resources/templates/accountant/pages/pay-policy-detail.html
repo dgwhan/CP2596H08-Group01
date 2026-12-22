@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Payroll', 'acc-payroll-policies', ~{::section})}">
+<body>
+<section class="pricing-page payroll-ui pay-policy-detail-page">
+    <link rel="stylesheet" th:href="@{/accountant/styles/accountant.css}">
+    <link rel="stylesheet" th:href="@{/accountant/styles/pay-policies.css}">
+    <link rel="stylesheet" th:href="@{/accountant/styles/pay-policy-detail.css}">
+
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a th:href="@{/payroll/policies}">Pay policies</a>
+        <span>/</span>
+        <span th:text="${item.policy.staffType.name()}">DRIVER</span>
+    </nav>
+
+    <header class="detail-header">
+        <div>
+            <div class="detail-title-row">
+                <h1 th:text="|${item.policy.staffType.name()} pay policy|">DRIVER pay policy</h1>
+                <span class="badge"
+                      th:classappend="${item.effectivity.name() == 'CURRENT' ? ' badge--current' : (item.effectivity.name() == 'UPCOMING' ? ' badge--upcoming' : ' badge--expired')}"
+                      th:text="${item.effectivity.label}">Current</span>
+            </div>
+            <p class="detail-meta" th:if="${item.inUse and item.policy.effectiveTo != null}">Used in payroll · immutable</p>
+            <p class="detail-meta" th:if="${!item.inUse and !item.editable}">Effective · locked</p>
+        </div>
+
+        <div class="page-header__actions detail-actions">
+            <th:block th:if="${item.inUse and item.policy.effectiveTo == null}">
+                <a th:replace="~{shared/components/action-btn :: secondaryLink(@{/payroll/policies(end=${item.policy.id})}, 'End policy')}"></a>
+            </th:block>
+            <th:block th:if="${item.editable}">
+                <a th:replace="~{shared/components/action-btn :: primaryLink(@{/payroll/policies(edit=${item.policy.id})}, 'Edit')}"></a>
+            </th:block>
+            <form th:if="${item.deletable}" th:action="@{/payroll/policies/{id}/delete(id=${item.policy.id})}" method="post"
+                  onsubmit="return confirm('Delete this pay policy?')">
+                <button th:replace="~{shared/components/action-btn :: dangerSubmit('Delete')}"></button>
+            </form>
+        </div>
+    </header>
+
+    <div th:replace="~{shared/components/toast-region :: toastRegion}"></div>
+
+    <dl class="policy-summary-strip">
+        <div class="policy-summary-item">
+            <dt>Effective period</dt>
+            <dd th:text="${item.policy.effectiveTo != null ? #temporals.format(item.policy.effectiveFrom, 'dd/MM/yyyy') + ' — ' + #temporals.format(item.policy.effectiveTo, 'dd/MM/yyyy') : 'From ' + #temporals.format(item.policy.effectiveFrom, 'dd/MM/yyyy')}">
+                17/12/2026 — 31/12/2026
+            </dd>
+        </div>
+        <div class="policy-summary-item">
+            <dt>Per order</dt>
+            <dd th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(item.policy.perOrderAmount)}">—</dd>
+        </div>
+        <div class="policy-summary-item">
+            <dt>Per trip</dt>
+            <dd th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(item.policy.perTripAmount)}">—</dd>
+        </div>
+    </dl>
+
+    <div class="policy-detail-grid">
+        <section class="policy-detail-section">
+            <h2>Bonus</h2>
+            <dl class="policy-detail-kv">
+                <div class="policy-detail-kv__row">
+                    <dt>Condition</dt>
+                    <dd>
+                        <ul class="policy-detail-list"
+                            th:if="${item.bonusCondition != null && !#strings.isEmpty(item.bonusCondition)}">
+                            <li th:each="line : ${#strings.arraySplit(item.bonusCondition, '&#10;')}"
+                                th:text="${line}">≥ 5 delivered orders or completed trips: 1 ₫</li>
+                        </ul>
+                        <span th:if="${item.bonusCondition == null || #strings.isEmpty(item.bonusCondition)}">—</span>
+                    </dd>
+                </div>
+                <div class="policy-detail-kv__row">
+                    <dt>Highest bonus</dt>
+                    <dd class="policy-detail-money"
+                        th:text="${item.bonusAmount != null ? T(com.example.logistics.common.ui.MoneyDisplay).vnd(item.bonusAmount) : '—'}">—</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section class="policy-detail-section">
+            <h2>Allowance</h2>
+            <dl class="policy-detail-kv">
+                <div class="policy-detail-kv__row">
+                    <dt>Details</dt>
+                    <dd>
+                        <ul class="policy-detail-list" th:if="${item.allowanceType != null && !#strings.isEmpty(item.allowanceType)}">
+                            <li th:each="part : ${#strings.arraySplit(item.allowanceType, '·')}"
+                                th:text="${#strings.trim(part)}">Remote area 10 đ per order</li>
+                        </ul>
+                        <span th:if="${item.allowanceType == null || #strings.isEmpty(item.allowanceType)}">—</span>
+                    </dd>
+                </div>
+                <div class="policy-detail-kv__row">
+                    <dt>Fixed amount</dt>
+                    <dd class="policy-detail-money"
+                        th:text="${item.allowanceAmount != null ? T(com.example.logistics.common.ui.MoneyDisplay).vnd(item.allowanceAmount) : '—'}">—</dd>
+                </div>
+            </dl>
+        </section>
+    </div>
+
+    <section class="policy-detail-section policy-detail-section--table">
+        <h2>Event adjustments</h2>
+        <div class="policy-detail-table-wrap">
+            <table class="policy-detail-table">
+                <thead>
+                <tr>
+                    <th>Adjustment</th>
+                    <th>Type</th>
+                    <th class="num">Amount</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="adjustment : ${item.adjustments}">
+                    <td th:text="${adjustment.name}">Holiday bonus</td>
+                    <td th:text="${adjustment.type != null && !#strings.isEmpty(adjustment.type) ? adjustment.type : '—'}">BONUS</td>
+                    <td class="policy-detail-money num"
+                        th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(adjustment.amount)}">0 ₫</td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(item.adjustments)}">
+                    <td colspan="3" class="policy-detail-empty">No event adjustments configured.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</section>
+</body>
+</html>

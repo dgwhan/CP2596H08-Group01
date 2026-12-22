@@ -1,0 +1,64 @@
+/* Shared floating toast notifications. */
+.toast-region {
+  position: fixed;
+  top: calc(var(--header-h) + var(--space-4));
+  right: var(--space-5);
+  z-index: calc(var(--z-modal) + 1);
+  display: grid;
+  gap: var(--space-2);
+  max-width: 380px;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--surface-card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-pop);
+  font-size: 0.875rem;
+}
+
+.toast--success {
+  border-left: 3px solid var(--success);
+}
+
+.toast--danger {
+  border-left: 3px solid var(--danger);
+}
+
+.toast__message {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.toast__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  margin-left: var(--space-1);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 1.125rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.toast__close:hover {
+  background: var(--surface-subtle);
+  color: var(--text);
+}
+
+.toast__close:focus-visible {
+  outline: 0;
+  box-shadow: var(--focus-ring);
+}
+

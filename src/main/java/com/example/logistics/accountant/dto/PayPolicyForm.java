@@ -3,7 +3,6 @@ package com.example.logistics.accountant.dto;
 import com.example.logistics.entities.enums.StaffType;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.Valid;
 import lombok.Getter;
@@ -40,12 +39,23 @@ public class PayPolicyForm {
 
     private List<BonusMetric> bonusMetrics = new ArrayList<>();
 
-    @Min(1)
-    private Integer bonusThreshold;
+    private List<@Valid BonusTierForm> bonusTiers = new ArrayList<>();
 
     @DecimalMin("0.00")
     @Digits(integer = 16, fraction = 2)
-    private BigDecimal bonusAmount;
+    private BigDecimal latePenaltyAmount;
+
+    @DecimalMin("0.00")
+    @Digits(integer = 16, fraction = 2)
+    private BigDecimal failPenaltyAmount;
+
+    @DecimalMin("0.00")
+    @Digits(integer = 16, fraction = 2)
+    private BigDecimal remoteOrderAmount;
+
+    @DecimalMin("0.00")
+    @Digits(integer = 16, fraction = 2)
+    private BigDecimal fuelPerTripAmount;
 
     private AllowanceMode allowanceMode;
 

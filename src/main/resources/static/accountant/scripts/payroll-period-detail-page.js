@@ -69,4 +69,52 @@
       first?.focus();
     }
   });
+
+  const paymentDialog = page.querySelector("#payroll-payment-dialog");
+  const paymentForm = page.querySelector("#payroll-payment-dialog-form");
+  const paymentMeta = page.querySelector("#payroll-payment-dialog-meta");
+  const paymentDateInput = page.querySelector("#payroll-payment-date");
+  if (paymentDialog && paymentForm) {
+    let lastPaymentTrigger = null;
+    const closePaymentDialog = () => {
+      if (typeof paymentDialog.close === "function" && paymentDialog.open) {
+        paymentDialog.close();
+      } else {
+        paymentDialog.removeAttribute("open");
+      }
+      if (lastPaymentTrigger?.isConnected) lastPaymentTrigger.focus();
+    };
+
+    page.querySelectorAll("[data-payment-dialog-open]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const row = button.closest(".payroll-detail-row");
+        const payAction = button.dataset.payAction;
+        if (!payAction) return;
+        lastPaymentTrigger = button;
+        paymentForm.action = payAction;
+        paymentForm.reset();
+        if (paymentDateInput?.max) {
+          paymentDateInput.value = paymentDateInput.max;
+        }
+        if (paymentMeta) {
+          const staff = row?.dataset.staff || "Staff";
+          const netPay = formatMoney(row?.dataset.netPay);
+          paymentMeta.textContent = `${staff} · Net pay: ${netPay}`;
+        }
+        if (typeof paymentDialog.showModal === "function") {
+          paymentDialog.showModal();
+        } else {
+          paymentDialog.setAttribute("open", "open");
+        }
+        paymentDateInput?.focus();
+      });
+    });
+
+    paymentDialog.querySelectorAll("[data-payment-dialog-close]").forEach((button) => {
+      button.addEventListener("click", closePaymentDialog);
+    });
+    paymentDialog.addEventListener("click", (event) => {
+      if (event.target === paymentDialog) closePaymentDialog();
+    });
+  }
 })();

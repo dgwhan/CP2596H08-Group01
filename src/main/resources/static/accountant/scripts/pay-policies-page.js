@@ -2,8 +2,6 @@
   const dialog = document.getElementById("policy-form-dialog");
   const form = document.getElementById("pay-policy-form");
   const replacementDialog = document.getElementById("policy-replacement-dialog");
-  const drawer = document.getElementById("policy-drawer");
-  const backdrop = document.getElementById("policy-drawer-backdrop");
 
   document.getElementById("open-policy-create")?.addEventListener("click", () => dialog?.showModal());
   const replacementConfirm = {
@@ -20,6 +18,7 @@
     date.setDate(date.getDate() - 1);
     return new Intl.DateTimeFormat("en-GB").format(date);
   };
+
   form?.addEventListener("submit", (event) => {
     if (form.dataset.editing === "true") return;
     const confirmedId = form.querySelector("[data-confirm-end-policy-id]");
@@ -29,7 +28,7 @@
     const effectiveTo = form.querySelector('[name="effectiveTo"]')?.value;
     if (!staffType || !effectiveFrom || (effectiveTo && effectiveTo < effectiveFrom)) return;
     const existing = [...document.querySelectorAll("[data-open-ended-policy]")].find((policy) =>
-      policy.dataset.staffType === staffType && effectiveFrom > policy.dataset.effectiveFrom);
+        policy.dataset.staffType === staffType && effectiveFrom > policy.dataset.effectiveFrom);
     if (!existing) return;
 
     event.preventDefault();
@@ -42,6 +41,7 @@
     document.querySelector("[data-new-policy-lock-date]").textContent = replacementDateLabel(effectiveFrom);
     replacementDialog?.showModal();
   });
+
   document.querySelector("[data-cancel-policy-replacement]")?.addEventListener("click", () => replacementDialog?.close());
   document.querySelector("[data-confirm-policy-replacement]")?.addEventListener("click", () => {
     if (!form || !replacementConfirm.policyId || !replacementConfirm.effectiveFrom) return;
@@ -54,42 +54,6 @@
     button.addEventListener("click", () => dialog?.close());
   });
   if (dialog?.dataset.open === "true") dialog.showModal();
-
-  const closeDrawer = () => {
-    drawer?.classList.remove("is-open");
-    backdrop?.classList.remove("is-open");
-    drawer?.setAttribute("aria-hidden", "true");
-  };
-  const openDrawer = (data) => {
-    const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value || "—"; };
-    const formatVnd = (value) => `${new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 0 }).format(Number(value) || 0)} ₫`;
-    set("policy-drawer-title", `${data.staff || ""} pay policy`);
-    set("policy-drawer-meta", data.effectivity);
-    set("policy-detail-period", data.period);
-    set("policy-detail-effectivity", data.effectivity);
-    set("policy-detail-order", formatVnd(data.order));
-    set("policy-detail-trip", formatVnd(data.trip));
-    set("policy-detail-bonus", data.bonus);
-    set("policy-detail-allowance", data.allowance);
-    set("policy-detail-penalty", data.penalty);
-    const edit = document.getElementById("policy-detail-edit");
-    const end = document.getElementById("policy-detail-end");
-    if (edit) { edit.href = data.editUrl || "#"; edit.hidden = data.editable !== "true"; }
-    if (end) { end.href = data.endUrl || "#"; end.hidden = !(data.inUse === "true" && data.period?.startsWith("From ")); }
-    drawer?.classList.add("is-open");
-    backdrop?.classList.add("is-open");
-    drawer?.setAttribute("aria-hidden", "false");
-  };
-  document.querySelectorAll("[data-policy-detail]").forEach((button) => {
-    button.addEventListener("click", () => {
-      const trigger = button.closest("tr")?.querySelector("[data-policy-detail][data-staff]");
-      if (trigger) openDrawer(trigger.dataset);
-    });
-  });
-  document.querySelectorAll("[data-policy-drawer-close]").forEach((button) => button.addEventListener("click", closeDrawer));
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") closeDrawer();
-  });
 
   const allowanceSelect = document.getElementById("allowanceMode");
   const syncSelectFields = (select, selector) => {
@@ -145,5 +109,4 @@
     reindexAdjustments();
   });
   reindexAdjustments();
-
 })();

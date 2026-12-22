@@ -49,6 +49,7 @@
     const opener = e.target.closest('[data-dialog-open]');
     if (opener) document.getElementById(opener.dataset.dialogOpen).showModal();
     e.target.closest('[data-dialog-close]')?.closest('dialog').close();
+    e.target.closest('[data-toast-close]')?.closest('.toast')?.remove();
   });
 
   // Chống gửi đúp form POST. Trang được khôi phục từ bfcache thì cho gửi lại.

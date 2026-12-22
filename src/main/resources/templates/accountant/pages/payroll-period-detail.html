@@ -5,6 +5,7 @@
 <section class="pricing-page payroll-ui payroll-period-detail-page">
   <link rel="stylesheet" th:href="@{/accountant/styles/accountant.css}">
   <link rel="stylesheet" th:href="@{/accountant/styles/payroll-period-detail.css}">
+  <link rel="stylesheet" th:href="@{/accountant/styles/payroll-payment-dialog.css}">
 
   <nav th:replace="~{shared/components/breadcrumb :: trail(${breadcrumbs})}"></nav>
 
@@ -13,7 +14,7 @@
       <h1>Payroll period details</h1>
       <p class="page-header__meta" th:text="|${detail.period.periodType == 'WEEKLY' ? 'Weekly' : 'Monthly'} · ${detail.period.staffType != null ? detail.period.staffType.name() : '—'} · ${#temporals.format(detail.period.fromDate, 'dd/MM/yyyy')} – ${#temporals.format(detail.period.toDate, 'dd/MM/yyyy')}|">Period dates</p>
       <p class="period-audit-line">
-        <span th:text="|Created by ${detail.createdByEmail != null ? detail.createdByEmail : '—'}|">Created by —</span>
+        <span th:text="|Created by ${detail.createdByEmail != null ? detail.createdByEmail : 'System'}|">Created by System</span>
         <span aria-hidden="true">·</span>
         <span th:text="|Created at ${#temporals.format(detail.period.createdAt, 'dd/MM/yyyy HH:mm')}|">Created at —</span>
         <span aria-hidden="true">·</span>
@@ -21,114 +22,227 @@
       </p>
     </div>
     <div class="page-header__actions">
-      <a class="btn btn--secondary" th:href="@{/payroll/periods/{id}/export.csv(id=${detail.period.id})}">Export CSV</a>
-      <a class="btn btn--ghost" th:href="@{/payroll/periods}">Back to periods</a>
+      <form th:if="${detail.period.status.name() == 'DRAFT'}" method="post"
+            th:action="@{/payroll/periods/{id}/calculate(id=${detail.period.id})}">
+        <button class="btn btn--primary" type="submit"
+                th:text="${detail.period.calculatedAt == null ? 'Calculate payroll' : 'Recalculate'}">Calculate payroll</button>
+      </form>
+      <form th:if="${detail.period.status.name() == 'DRAFT'}" method="post"
+            th:action="@{/payroll/periods/{id}/cancel(id=${detail.period.id})}"
+            onsubmit="return confirm('Cancel this payroll period?')">
+        <button class="btn btn--secondary" type="submit">Cancel period</button>
+      </form>
+
+      <form th:if="${detail.period.status.name() == 'DRAFT' and detail.period.calculatedAt != null}" method="post"
+            th:action="@{/payroll/periods/{id}/close(id=${detail.period.id})}"
+            onsubmit="return confirm('Close this payroll period? You cannot recalculate it afterwards.')">
+        <button class="btn btn--primary" type="submit">Close period</button>
+      </form>
+
+      <a th:replace="~{shared/components/action-btn :: secondaryLink(@{/payroll/periods/{id}/export.csv(id=${detail.period.id})}, 'Export CSV')}"></a>
     </div>
   </div>
 
-      <div class="period-summary-strip" aria-label="Period summary"
-          th:with="appliedPolicy=${#lists.isEmpty(detail.lines) ? null : detail.lines[0].line.payPolicy}">
-        <div class="period-summary-item period-summary-item--total"><span>Total net pay</span><strong th:text="${detail.period.calculatedAt == null ? 'Not calculated' : T(com.example.logistics.common.ui.MoneyDisplay).vnd(detail.totalNetPay)}">Not calculated</strong></div>
-        <div class="period-summary-item period-summary-item--staff"><span>Staff included</span><strong th:text="${#lists.size(detail.lines)}">0</strong></div>
-        <div class="period-summary-item"><span>Pay date</span><strong th:text="${detail.period.payDate != null ? #temporals.format(detail.period.payDate, 'dd/MM/yyyy') : '—'}">10/01/2027</strong></div>
-        <div class="period-summary-item period-summary-item--policy"><span>Applied policy</span><strong th:text="${appliedPolicy != null ? #temporals.format(appliedPolicy.effectiveFrom, 'dd/MM/yyyy') + ' – ' + (appliedPolicy.effectiveTo != null ? #temporals.format(appliedPolicy.effectiveTo, 'dd/MM/yyyy') : 'open-ended') : '—'}">18/12/2026 – 30/12/2026</strong></div>
-        <div class="period-summary-item"><span>Status</span><span class="badge payroll-status" th:classappend="${detail.period.status.name() == 'DRAFT' ? 'badge--draft' : (detail.period.status.name() == 'PAID' ? 'badge--paid' : (detail.period.status.name() == 'CANCELLED' ? 'badge--cancelled' : 'badge--closed'))}" th:text="${#strings.capitalize(#strings.toLowerCase(detail.period.status.name()))}">Calculated</span></div>
-      </div>
+  <div th:replace="~{shared/components/toast-region :: toastRegion}"></div>
 
-      <div class="payroll-calculation-notice" role="status" th:if="${detail.period.calculatedAt == null}">
-        <strong>Not calculated yet</strong>
-        <span>This draft contains the selected staff group. Money fields below are pending until payroll calculation runs.</span>
-      </div>
+  <div class="period-summary-strip" aria-label="Period summary"
+       th:with="appliedPolicy=${#lists.isEmpty(detail.lines) ? null : detail.lines[0].line.payPolicy}">
+    <div class="period-summary-item period-summary-item--total">
+      <span>Total net pay</span>
+      <strong th:text="${detail.period.calculatedAt == null ? 'Not calculated' : T(com.example.logistics.common.ui.MoneyDisplay).vnd(detail.totalNetPay)}">Not calculated</strong>
+    </div>
+    <div class="period-summary-item period-summary-item--staff">
+      <span>Staff included</span>
+      <strong th:text="${#lists.size(detail.lines)}">0</strong>
+    </div>
+    <div class="period-summary-item">
+      <span>Pay date</span>
+      <strong th:text="${detail.period.payDate != null ? #temporals.format(detail.period.payDate, 'dd/MM/yyyy') : '—'}">10/01/2027</strong>
+    </div>
+    <div class="period-summary-item period-summary-item--policy">
+      <span>Applied policy</span>
+      <strong th:text="${appliedPolicy != null ? #temporals.format(appliedPolicy.effectiveFrom, 'dd/MM/yyyy') + ' – ' + (appliedPolicy.effectiveTo != null ? #temporals.format(appliedPolicy.effectiveTo, 'dd/MM/yyyy') : 'open-ended') : '—'}">18/12/2026 – 30/12/2026</strong>
+    </div>
+    <div class="period-summary-item">
+      <span>Status</span>
+      <span class="badge payroll-status"
+            th:classappend="${detail.period.status.name() == 'DRAFT' ? 'badge--draft' : (detail.period.status.name() == 'PAID' ? 'badge--paid' : (detail.period.status.name() == 'CANCELLED' ? 'badge--cancelled' : 'badge--closed'))}"
+            th:text="${#strings.capitalize(#strings.toLowerCase(detail.period.status.name()))}">Calculated</span>
+    </div>
+  </div>
 
-      <div class="payroll-roster">
-        <div class="payroll-roster__heading">
-          <h2>Staff roster</h2>
-          <p class="page-header__meta">The roster was generated from the selected staff group. Policy attribution is resolved from each activity date during payroll calculation.</p>
-        </div>
-        <div th:replace="~{shared/components/search-bar :: search('payroll-staff-search', 'Search payroll staff', 'Search by staff email', '#payroll-staff-table')}"></div>
-        <div class="payroll-detail-table-wrap">
-          <table class="data-table payroll-detail-table" id="payroll-staff-table">
-            <thead>
-            <tr>
-              <th class="payroll-row-number">No.</th>
-              <th>Staff</th>
-              <th>Workload</th>
-              <th class="num">Total</th>
-              <th class="num">Deductions</th>
-              <th class="num">Net pay</th>
-              <th>Status</th>
-              <th class="payroll-detail-action">Detail</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:if="${#lists.isEmpty(detail.lines)}"><td colspan="8" class="empty-state">No staff lines in this period.</td></tr>
-            <tr data-shared-search-empty hidden><td colspan="8" class="empty-state">No staff match your search.</td></tr>
-            <th:block th:each="entry, rowStat : ${detail.lines}">
-              <tr class="payroll-detail-row" data-shared-search-item
-                  th:data-staff="${entry.line.staff.user.email}"
-                  th:data-staff-type="${entry.line.staff.staffType.name()}"
-                  th:data-policy="|${#temporals.format(entry.line.payPolicy.effectiveFrom, 'dd/MM/yyyy')} – ${entry.line.payPolicy.effectiveTo != null ? #temporals.format(entry.line.payPolicy.effectiveTo, 'dd/MM/yyyy') : 'open-ended'}|"
-                  th:data-workload="${detail.period.calculatedAt == null ? '—' : entry.orderCount + ' ' + (entry.orderCount == 1 ? 'order' : 'orders') + ' · ' + entry.tripCount + ' ' + (entry.tripCount == 1 ? 'trip' : 'trips')}"
-                  th:data-gross="${detail.period.calculatedAt == null ? '' : entry.line.orderAmount.add(entry.line.tripAmount).add(entry.line.bonusAmount).add(entry.line.allowanceAmount)}"
-                  th:data-deductions="${detail.period.calculatedAt == null ? '' : entry.line.penaltyAmount}"
-                  th:data-net-pay="${detail.period.calculatedAt == null ? '' : entry.line.netPay}"
-                  th:data-order-pay="${detail.period.calculatedAt == null ? '' : entry.line.orderAmount}"
-                  th:data-trip-pay="${detail.period.calculatedAt == null ? '' : entry.line.tripAmount}"
-                  th:data-bonus="${detail.period.calculatedAt == null ? '' : entry.line.bonusAmount}"
-                  th:data-allowance="${detail.period.calculatedAt == null ? '' : entry.line.allowanceAmount}"
-                  th:data-penalties="${detail.period.calculatedAt == null ? '' : entry.line.penaltyAmount}">
-                <td class="payroll-row-number" th:text="${rowStat.count}">1</td>
-                <td>
-                  <strong class="payroll-staff-email" th:text="${entry.line.staff.user.email}">driver@example.com</strong>
-                </td>
-                <td><span class="payroll-workload" th:text="${detail.period.calculatedAt == null ? '—' : entry.orderCount + ' ' + (entry.orderCount == 1 ? 'order' : 'orders') + ' · ' + entry.tripCount + ' ' + (entry.tripCount == 1 ? 'trip' : 'trips')}">—</span></td>
-                <td class="num">
-                  <span class="payroll-gross" th:text="${detail.period.calculatedAt == null ? '—' : T(com.example.logistics.common.ui.MoneyDisplay).vnd(entry.line.orderAmount.add(entry.line.tripAmount).add(entry.line.bonusAmount).add(entry.line.allowanceAmount))}">—</span>
-                </td>
-                <td class="num payroll-deduction" th:text="${detail.period.calculatedAt == null ? '—' : T(com.example.logistics.common.ui.MoneyDisplay).vnd(entry.line.penaltyAmount)}">—</td>
-                <td class="num payroll-net-pay" th:text="${detail.period.calculatedAt == null ? '—' : T(com.example.logistics.common.ui.MoneyDisplay).vnd(entry.line.netPay)}">—</td>
-                <td><span class="badge payroll-status" th:classappend="${detail.period.status.name() == 'DRAFT' ? 'badge--draft' : (detail.period.status.name() == 'PAID' ? 'badge--paid' : (detail.period.status.name() == 'CANCELLED' ? 'badge--cancelled' : 'badge--closed'))}" th:text="${#strings.capitalize(#strings.toLowerCase(detail.period.status.name()))}">Draft</span></td>
-                <td class="payroll-detail-action">
-                  <button class="text-action" type="button" data-payroll-drawer-open aria-label="View pay breakdown" aria-haspopup="dialog" aria-controls="payroll-pay-detail-drawer">Detail</button>
-                </td>
-              </tr>
-            </th:block>
-            </tbody>
-          </table>
-        </div>
-      </div>
+  <div class="payroll-calculation-notice" role="status" th:if="${detail.period.calculatedAt == null}">
+    <strong>Not calculated yet</strong>
+    <span>This draft contains the selected staff group. Money fields below are pending until payroll calculation runs.</span>
+  </div>
+
+  <div class="payroll-roster">
+    <div class="payroll-roster__heading">
+      <h2>Staff roster</h2>
+      <p class="page-header__meta">The roster was generated from the selected staff group. Policy attribution is resolved from each activity date during payroll calculation.</p>
+    </div>
+    <div th:replace="~{shared/components/search-bar :: search('payroll-staff-search', 'Search payroll staff', 'Search by staff email', '#payroll-staff-table')}"></div>
+    <div class="payroll-detail-table-wrap">
+      <table class="data-table payroll-detail-table" id="payroll-staff-table">
+        <thead>
+        <tr>
+          <th class="payroll-row-number">No.</th>
+          <th>Staff</th>
+          <th>Workload</th>
+          <th class="num">Gross pay</th>
+          <th class="num">Deductions</th>
+          <th class="num">Net pay</th>
+          <th>Status</th>
+          <th class="payroll-detail-action table-action-col">Action</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:if="${#lists.isEmpty(detail.lines)}"><td colspan="8" class="empty-state">No staff lines in this period.</td></tr>
+        <tr data-shared-search-empty hidden><td colspan="8" class="empty-state">No staff match your search.</td></tr>
+        <th:block th:each="entry, rowStat : ${detail.lines}">
+          <tr class="payroll-detail-row" data-shared-search-item
+              th:data-staff="${entry.line.staff.user.email}"
+              th:data-staff-type="${entry.line.staff.staffType.name()}"
+              th:data-policy="|${#temporals.format(entry.line.payPolicy.effectiveFrom, 'dd/MM/yyyy')} – ${entry.line.payPolicy.effectiveTo != null ? #temporals.format(entry.line.payPolicy.effectiveTo, 'dd/MM/yyyy') : 'open-ended'}|"
+              th:data-workload="${detail.period.calculatedAt == null ? '—' : entry.orderCount + ' ' + (entry.orderCount == 1 ? 'order' : 'orders') + ' · ' + entry.tripCount + ' ' + (entry.tripCount == 1 ? 'trip' : 'trips')}"
+              th:data-gross="${detail.period.calculatedAt == null ? '' : entry.line.orderAmount.add(entry.line.tripAmount).add(entry.line.bonusAmount).add(entry.line.allowanceAmount)}"
+              th:data-deductions="${detail.period.calculatedAt == null ? '' : entry.line.penaltyAmount}"
+              th:data-net-pay="${detail.period.calculatedAt == null ? '' : entry.line.netPay}"
+              th:data-order-pay="${detail.period.calculatedAt == null ? '' : entry.line.orderAmount}"
+              th:data-trip-pay="${detail.period.calculatedAt == null ? '' : entry.line.tripAmount}"
+              th:data-bonus="${detail.period.calculatedAt == null ? '' : entry.line.bonusAmount}"
+              th:data-allowance="${detail.period.calculatedAt == null ? '' : entry.line.allowanceAmount}"
+              th:data-penalties="${detail.period.calculatedAt == null ? '' : entry.line.penaltyAmount}">
+            <td class="payroll-row-number" th:text="${rowStat.count}">1</td>
+            <td>
+              <strong class="payroll-staff-email" th:text="${entry.line.staff.user.email}">driver@example.com</strong>
+            </td>
+            <td>
+              <span class="payroll-workload" th:text="${detail.period.calculatedAt == null ? '—' : entry.orderCount + ' ' + (entry.orderCount == 1 ? 'order' : 'orders') + ' · ' + entry.tripCount + ' ' + (entry.tripCount == 1 ? 'trip' : 'trips')}">—</span>
+            </td>
+            <td class="num">
+              <span class="payroll-gross" th:text="${detail.period.calculatedAt == null ? '—' : T(com.example.logistics.common.ui.MoneyDisplay).vnd(entry.line.orderAmount.add(entry.line.tripAmount).add(entry.line.bonusAmount).add(entry.line.allowanceAmount))}">—</span>
+            </td>
+            <td class="num payroll-deduction"
+                th:text="${detail.period.calculatedAt == null ? '—' : (entry.line.penaltyAmount != null && entry.line.penaltyAmount.signum() > 0 ? '− ' + T(com.example.logistics.common.ui.MoneyDisplay).vnd(entry.line.penaltyAmount) : T(com.example.logistics.common.ui.MoneyDisplay).vnd(entry.line.penaltyAmount))}">—</td>
+            <td class="num payroll-net-pay" th:text="${detail.period.calculatedAt == null ? '—' : T(com.example.logistics.common.ui.MoneyDisplay).vnd(entry.line.netPay)}">—</td>
+            <td>
+              <span th:if="${entry.line.paidAt != null}" class="badge payroll-status badge--paid"
+                    th:title="|${entry.line.paymentMethod} · ${entry.line.paymentRef}|">Paid</span>
+              <span th:if="${entry.line.paidAt == null}" class="badge payroll-status"
+                    th:text="${detail.period.status.name() == 'CLOSED' ? 'Unpaid' : #strings.capitalize(#strings.toLowerCase(detail.period.status.name()))}">Unpaid</span>
+            </td>
+            <td class="payroll-detail-action table-action-col">
+              <div class="payroll-detail-actions">
+                <button th:if="${detail.period.status.name() == 'CLOSED' and entry.line.paidAt == null}"
+                        class="table-action__link text-action"
+                        type="button"
+                        data-payment-dialog-open
+                        aria-controls="payroll-payment-dialog"
+                        aria-haspopup="dialog"
+                        th:data-pay-action="@{/payroll/periods/{id}/lines/{lineId}/pay(id=${detail.period.id}, lineId=${entry.line.id})}">Confirm payment</button>
+                <button th:replace="~{shared/components/table-action :: button('View details', 'View pay breakdown', 'payroll-pay-detail-drawer')}"></button>
+              </div>
+            </td>
+          </tr>
+        </th:block>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
   <div class="drawer-backdrop" data-payroll-drawer-close></div>
   <aside class="drawer payroll-pay-detail-drawer" id="payroll-pay-detail-drawer" aria-hidden="true" aria-labelledby="payroll-pay-detail-title" aria-modal="true" role="dialog">
-    <header class="drawer__header">
-      <div class="drawer__header-main">
+    <header class="drawer__header payslip-header">
+      <div class="payslip-header__top">
+        <span class="payslip-kicker">KARGO · PAYSLIP</span>
+        <button class="btn btn--ghost btn--sm payroll-drawer-close" type="button" data-payroll-drawer-close aria-label="Close pay details">×</button>
+      </div>
+      <div class="payslip-header__staff">
         <h2 class="drawer__title" id="payroll-pay-detail-title">Staff pay details</h2>
         <div class="drawer__meta" id="payroll-pay-detail-meta"></div>
       </div>
-      <button class="btn btn--ghost btn--sm" type="button" data-payroll-drawer-close aria-label="Close pay details">×</button>
     </header>
-    <div class="drawer__body">
-      <section class="drawer__section">
-        <h3 class="drawer__section-title">Summary</h3>
-        <dl class="detail-list detail-grid-2">
-          <div class="detail-item"><dt class="detail-item__label">Workload</dt><dd class="detail-item__value" id="payroll-drawer-workload">—</dd></div>
-          <div class="detail-item"><dt class="detail-item__label">Gross pay</dt><dd class="detail-item__value" id="payroll-drawer-gross">—</dd></div>
-          <div class="detail-item"><dt class="detail-item__label">Deductions</dt><dd class="detail-item__value" id="payroll-drawer-deductions">—</dd></div>
-          <div class="detail-item"><dt class="detail-item__label">Net pay</dt><dd class="detail-item__value" id="payroll-drawer-net-pay">—</dd></div>
-        </dl>
-      </section>
-      <section class="drawer__section">
-        <h3 class="drawer__section-title">Pay breakdown</h3>
-        <dl class="payroll-drawer-breakdown">
-          <div><dt>Order pay</dt><dd id="payroll-drawer-order-pay">—</dd></div>
-          <div><dt>Trip pay</dt><dd id="payroll-drawer-trip-pay">—</dd></div>
-          <div><dt>Bonus</dt><dd id="payroll-drawer-bonus">—</dd></div>
-          <div><dt>Allowance</dt><dd id="payroll-drawer-allowance">—</dd></div>
-          <div><dt>Penalties</dt><dd id="payroll-drawer-penalties">—</dd></div>
-        </dl>
-      </section>
-      <p class="payroll-breakdown__formula" id="payroll-drawer-formula"></p>
+
+    <div class="drawer__body payslip-body">
+      <div class="payslip-meta-grid">
+        <div>
+          <span>Pay period</span>
+          <strong th:text="|${#temporals.format(detail.period.fromDate, 'dd/MM/yyyy')} – ${#temporals.format(detail.period.toDate, 'dd/MM/yyyy')}|">01/01/2027 – 31/01/2027</strong>
+        </div>
+        <div>
+          <span>Pay date</span>
+          <strong th:text="${detail.period.payDate != null ? #temporals.format(detail.period.payDate, 'dd/MM/yyyy') : '—'}">10/02/2027</strong>
+        </div>
+        <div>
+          <span>Workload</span>
+          <strong id="payroll-drawer-workload">—</strong>
+        </div>
+        <div>
+          <span>Status</span>
+          <strong th:text="${#strings.capitalize(#strings.toLowerCase(detail.period.status.name()))}">Calculated</strong>
+        </div>
+      </div>
+
+      <table class="payslip-table" aria-label="Pay slip breakdown">
+        <thead>
+        <tr>
+          <th>Item</th>
+          <th class="num">Amount (VND)</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr class="payslip-section-row">
+          <td colspan="2">Earnings</td>
+        </tr>
+        <tr>
+          <td>Order pay</td>
+          <td class="num" id="payroll-drawer-order-pay">—</td>
+        </tr>
+        <tr>
+          <td>Trip pay</td>
+          <td class="num" id="payroll-drawer-trip-pay">—</td>
+        </tr>
+        <tr>
+          <td>Bonus</td>
+          <td class="num" id="payroll-drawer-bonus">—</td>
+        </tr>
+        <tr>
+          <td>Allowance</td>
+          <td class="num" id="payroll-drawer-allowance">—</td>
+        </tr>
+        <tr class="payslip-subtotal-row">
+          <td>Gross pay</td>
+          <td class="num" id="payroll-drawer-gross">—</td>
+        </tr>
+
+        <tr class="payslip-section-row">
+          <td colspan="2">Deductions</td>
+        </tr>
+        <tr class="payslip-deduction-row">
+          <td>Penalties</td>
+          <td class="num" id="payroll-drawer-penalties">—</td>
+        </tr>
+        <tr class="payslip-subtotal-row payslip-deduction-row">
+          <td>Total deductions</td>
+          <td class="num" id="payroll-drawer-deductions">—</td>
+        </tr>
+        </tbody>
+        <tfoot>
+        <tr class="payslip-net-row">
+          <td>Net pay</td>
+          <td class="num" id="payroll-drawer-net-pay">—</td>
+        </tr>
+        </tfoot>
+      </table>
+
+      <p class="payslip-note" id="payroll-drawer-formula" hidden></p>
+      <p class="payslip-footer-note">Internal payroll statement · Amounts in VND</p>
     </div>
   </aside>
+
+  <dialog th:replace="~{accountant/components/payroll-payment-dialog :: dialog}"></dialog>
+
   <script th:src="@{/accountant/scripts/payroll-period-detail-page.js}" defer></script>
 </section>
 </body>

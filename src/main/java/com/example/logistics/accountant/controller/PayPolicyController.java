@@ -68,6 +68,33 @@ public class PayPolicyController {
         return "accountant/pages/pay-policies";
     }
 
+    @GetMapping("/{id}")
+    public String detail(@PathVariable Long id,
+                         @RequestParam(required = false, defaultValue = "false") boolean edit,
+                         Model model,
+                         RedirectAttributes redirect) {
+        try {
+            PayPolicyListItem item = service.getDetail(id);
+            model.addAttribute("item", item);
+            model.addAttribute("pageTitle", "Pay policies");
+            model.addAttribute("activeMenu", "acc-payroll-policies");
+            if (edit) {
+                if (!item.editable()) {
+                    model.addAttribute("error", "This policy is effective or already used. Create a new policy to change future terms.");
+                } else {
+                    addFormOptions(model);
+                    model.addAttribute("editingId", id);
+                    model.addAttribute("legacyRulesNotice", formService.hasLegacyRules(item.policy()));
+                    model.addAttribute("policyForm", formService.toForm(item.policy()));
+                }
+            }
+            return "accountant/pages/pay-policy-detail";
+        } catch (IllegalArgumentException ex) {
+            redirect.addFlashAttribute("error", ex.getMessage());
+            return "redirect:/payroll/policies";
+        }
+    }
+
     @PostMapping
     public String create(@Valid @ModelAttribute("policyForm") PayPolicyForm form,
                          BindingResult binding,
@@ -103,34 +130,43 @@ public class PayPolicyController {
     public String update(@PathVariable Long id,
                          @Valid @ModelAttribute("policyForm") PayPolicyForm form,
                          BindingResult binding,
+                         @RequestParam(required = false) String returnTo,
                          Principal principal,
                          Model model,
                          RedirectAttributes redirect) {
+        boolean backToDetail = "detail".equals(returnTo);
         if (binding.hasErrors()) {
-            addPageData(model, null, null);
-            model.addAttribute("editingId", id);
-            model.addAttribute("legacyRulesNotice", formService.hasLegacyRules(service.getById(id)));
-            model.addAttribute("error", "Check the highlighted fields and try again.");
-            return "accountant/pages/pay-policies";
+            return updateErrorView(id, backToDetail, model, "Check the highlighted fields and try again.");
         }
         try {
             service.updateUnused(id, form, principal.getName());
             redirect.addFlashAttribute("ok", "Pay policy updated.");
-            return "redirect:/payroll/policies";
+            return backToDetail ? "redirect:/payroll/policies/" + id : "redirect:/payroll/policies";
         } catch (IllegalArgumentException | IllegalStateException ex) {
-            addPageData(model, null, null);
-            model.addAttribute("editingId", id);
-            model.addAttribute("legacyRulesNotice", formService.hasLegacyRules(service.getById(id)));
             rejectPolicyFieldError(binding, ex.getMessage());
-            model.addAttribute("error", ex.getMessage());
-            return "accountant/pages/pay-policies";
+            return updateErrorView(id, backToDetail, model, ex.getMessage());
         } catch (DataIntegrityViolationException ex) {
-            addPageData(model, null, null);
+            return updateErrorView(id, backToDetail, model,
+                    "The policy conflicts with existing database rules. Review its dates and amounts.");
+        }
+    }
+
+    private String updateErrorView(Long id, boolean backToDetail, Model model, String message) {
+        if (backToDetail) {
+            model.addAttribute("item", service.getDetail(id));
+            addFormOptions(model);
             model.addAttribute("editingId", id);
             model.addAttribute("legacyRulesNotice", formService.hasLegacyRules(service.getById(id)));
-            model.addAttribute("error", "The policy conflicts with existing database rules. Review its dates and amounts.");
-            return "accountant/pages/pay-policies";
+            model.addAttribute("error", message);
+            model.addAttribute("pageTitle", "Pay policies");
+            model.addAttribute("activeMenu", "acc-payroll-policies");
+            return "accountant/pages/pay-policy-detail";
         }
+        addPageData(model, null, null);
+        model.addAttribute("editingId", id);
+        model.addAttribute("legacyRulesNotice", formService.hasLegacyRules(service.getById(id)));
+        model.addAttribute("error", message);
+        return "accountant/pages/pay-policies";
     }
 
     @PostMapping("/{id}/end")
@@ -162,13 +198,17 @@ public class PayPolicyController {
         return "redirect:/payroll/policies";
     }
 
-    private void addPageData(Model model, StaffType staffType, PolicyEffectivity effectivity) {
-        model.addAttribute("policies", service.list(staffType, effectivity));
+    private void addFormOptions(Model model) {
         model.addAttribute("openEndedPolicies", service.openEndedPolicies());
         model.addAttribute("staffTypes", List.of(StaffType.DRIVER, StaffType.DELIVERY));
         model.addAttribute("bonusMetrics", List.of(BonusMetric.DELIVERED_ORDERS, BonusMetric.COMPLETED_TRIPS));
         model.addAttribute("allowanceModes", List.of(AllowanceMode.FIXED_PER_PERIOD));
         model.addAttribute("legacyRulesNotice", false);
+    }
+
+    private void addPageData(Model model, StaffType staffType, PolicyEffectivity effectivity) {
+        model.addAttribute("policies", service.list(staffType, effectivity));
+        addFormOptions(model);
         model.addAttribute("effectivities", PolicyEffectivity.values());
         model.addAttribute("selectedStaffType", staffType);
         model.addAttribute("selectedEffectivity", effectivity);

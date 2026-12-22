@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<a th:fragment="link(href, label)" class="table-action__link text-action" th:href="${href}" th:text="${label}">View details</a>
+
+<button th:fragment="button(label, ariaLabel, controls)"
+        class="table-action__link text-action"
+        type="button"
+        data-payroll-drawer-open
+        th:attr="aria-label=${ariaLabel},aria-controls=${controls}"
+        aria-haspopup="dialog"
+        th:text="${label}">View details</button>
+</body>
+</html>

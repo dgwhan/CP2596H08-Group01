@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="toastRegion" class="toast-region" id="toast-region" aria-live="polite">
+  <div class="toast toast--success" th:if="${ok}" role="status">
+    <svg class="icon icon--sm" aria-hidden="true">
+      <use href="#i-check" />
+    </svg>
+    <span class="toast__message" th:text="${ok}">Saved.</span>
+    <button class="toast__close" type="button" data-toast-close aria-label="Dismiss notification">×</button>
+  </div>
+  <div class="toast toast--danger" th:if="${error}" role="alert">
+    <svg class="icon icon--sm" aria-hidden="true">
+      <use href="#i-alert" />
+    </svg>
+    <span class="toast__message" th:text="${error}">Error.</span>
+    <button class="toast__close" type="button" data-toast-close aria-label="Dismiss notification">×</button>
+  </div>
+</div>
+</body>
+</html>
+
