@@ -39,6 +39,20 @@
       setMoney("payroll-drawer-bonus", row.dataset.bonus);
       setMoney("payroll-drawer-allowance", row.dataset.allowance);
       setMoney("payroll-drawer-penalties", row.dataset.penalties);
+      const adjTotal = Number(row.dataset.adjustments || 0);
+      setText("payroll-drawer-adjustments-total", adjTotal === 0 ? "0\u00a0₫" : `${adjTotal > 0 ? "+" : ""}${formatMoney(adjTotal)}`);
+      const adjSection = drawer.querySelector("#payroll-drawer-adjustments");
+      const adjList = drawer.querySelector("#payroll-drawer-adjustments-list");
+      const tpl = row.querySelector(".payroll-line-adjustments-tpl");
+      if (adjSection && adjList) {
+        adjList.replaceChildren();
+        if (tpl) {
+          adjList.appendChild(tpl.content.cloneNode(true));
+          adjSection.hidden = false;
+        } else {
+          adjSection.hidden = true;
+        }
+      }
       const formula = drawer.querySelector("#payroll-drawer-formula");
       formula.textContent = row.dataset.gross === "" || row.dataset.deductions === ""
         ? ""
@@ -115,6 +129,51 @@
     });
     paymentDialog.addEventListener("click", (event) => {
       if (event.target === paymentDialog) closePaymentDialog();
+    });
+  }
+
+  const adjustDialog = page.querySelector("#payroll-adjustment-dialog");
+  const adjustForm = page.querySelector("#payroll-adjustment-dialog-form");
+  const adjustMeta = page.querySelector("#payroll-adjustment-dialog-meta");
+  const adjustAmount = page.querySelector("#payroll-adjustment-amount");
+  if (adjustDialog && adjustForm) {
+    let lastAdjustTrigger = null;
+    const closeAdjustDialog = () => {
+      if (typeof adjustDialog.close === "function" && adjustDialog.open) {
+        adjustDialog.close();
+      } else {
+        adjustDialog.removeAttribute("open");
+      }
+      if (lastAdjustTrigger?.isConnected) lastAdjustTrigger.focus();
+    };
+
+    page.querySelectorAll("[data-adjustment-dialog-open]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const row = button.closest(".payroll-detail-row");
+        const adjustAction = button.dataset.adjustAction;
+        if (!adjustAction) return;
+        lastAdjustTrigger = button;
+        adjustForm.action = adjustAction;
+        adjustForm.reset();
+        if (adjustMeta) {
+          const staff = row?.dataset.staff || "Staff";
+          const netPay = formatMoney(row?.dataset.netPay);
+          adjustMeta.textContent = `${staff} · Current net pay: ${netPay}`;
+        }
+        if (typeof adjustDialog.showModal === "function") {
+          adjustDialog.showModal();
+        } else {
+          adjustDialog.setAttribute("open", "open");
+        }
+        adjustAmount?.focus();
+      });
+    });
+
+    adjustDialog.querySelectorAll("[data-adjustment-dialog-close]").forEach((button) => {
+      button.addEventListener("click", closeAdjustDialog);
+    });
+    adjustDialog.addEventListener("click", (event) => {
+      if (event.target === adjustDialog) closeAdjustDialog();
     });
   }
 })();

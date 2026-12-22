@@ -3,6 +3,7 @@ package com.example.logistics.accountant.controller;
 import com.example.logistics.accountant.dto.PayrollPeriodForm;
 import com.example.logistics.accountant.dto.PayrollPeriodDetail;
 import com.example.logistics.accountant.dto.PayrollPeriodListView;
+import com.example.logistics.accountant.service.PayrollAdjustmentService;
 import com.example.logistics.accountant.service.PayrollPeriodService;
 import com.example.logistics.accountant.service.PayrollCalculationService;
 import com.example.logistics.common.ui.BreadcrumbItem;
@@ -29,12 +30,14 @@ import jakarta.servlet.http.HttpServletResponse;
 public class PayrollPeriodController {
     private final PayrollPeriodService service;
     private final PayrollCalculationService calculation;
+    private final PayrollAdjustmentService adjustmentService;
 
     @GetMapping
     public String index(@RequestParam(required = false) PayrollStatus status,
-                        @RequestParam(required = false) String type,
-                        Model model) {
-        if (!model.containsAttribute("periodForm")) model.addAttribute("periodForm", new PayrollPeriodForm());
+            @RequestParam(required = false) String type,
+            Model model) {
+        if (!model.containsAttribute("periodForm"))
+            model.addAttribute("periodForm", new PayrollPeriodForm());
         addPageData(model, status, type);
         return "accountant/pages/payroll-periods";
     }
@@ -44,6 +47,7 @@ public class PayrollPeriodController {
         try {
             PayrollPeriodDetail detail = service.detail(id);
             model.addAttribute("detail", detail);
+            model.addAttribute("closedSourcePeriods", adjustmentService.listClosedSourcePeriods(id));
             model.addAttribute("pageTitle", "Payroll period details");
             model.addAttribute("activeMenu", "acc-payroll-periods");
             model.addAttribute("breadcrumbs", java.util.List.of(
@@ -92,14 +96,40 @@ public class PayrollPeriodController {
 
     @PostMapping("/{id}/lines/{lineId}/pay")
     public String payLine(@PathVariable Long id, @PathVariable Long lineId,
-                          @RequestParam @org.springframework.format.annotation.DateTimeFormat(
-                                  iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE)
-                          java.time.LocalDate paidDate,
-                          @RequestParam String method, @RequestParam String reference,
-                          Principal principal, RedirectAttributes redirect) {
+            @RequestParam @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate paidDate,
+            @RequestParam String method, @RequestParam String reference,
+            Principal principal, RedirectAttributes redirect) {
         try {
             service.payLine(id, lineId, paidDate, method, reference, principal.getName());
             redirect.addFlashAttribute("ok", "Payment confirmed.");
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            redirect.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/payroll/periods/" + id;
+    }
+
+    @PostMapping("/{id}/lines/{lineId}/adjustments")
+    public String addAdjustment(@PathVariable Long id, @PathVariable Long lineId,
+            @RequestParam java.math.BigDecimal amount,
+            @RequestParam String reason,
+            @RequestParam(required = false) Long sourcePeriodId,
+            Principal principal, RedirectAttributes redirect) {
+        try {
+            adjustmentService.addAdjustment(id, lineId, amount, reason, sourcePeriodId, principal.getName());
+            redirect.addFlashAttribute("ok", "Adjustment added.");
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            redirect.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/payroll/periods/" + id;
+    }
+
+    @PostMapping("/{id}/lines/{lineId}/adjustments/{adjustmentId}/delete")
+    public String deleteAdjustment(@PathVariable Long id, @PathVariable Long lineId,
+            @PathVariable Long adjustmentId,
+            Principal principal, RedirectAttributes redirect) {
+        try {
+            adjustmentService.deleteAdjustment(id, lineId, adjustmentId, principal.getName());
+            redirect.addFlashAttribute("ok", "Adjustment removed.");
         } catch (IllegalArgumentException | IllegalStateException ex) {
             redirect.addFlashAttribute("error", ex.getMessage());
         }
@@ -118,8 +148,8 @@ public class PayrollPeriodController {
 
     @PostMapping
     public String open(@Valid @ModelAttribute("periodForm") PayrollPeriodForm form,
-                       BindingResult binding, Principal principal, Model model,
-                       RedirectAttributes redirect) {
+            BindingResult binding, Principal principal, Model model,
+            RedirectAttributes redirect) {
         if (binding.hasErrors()) {
             addPageData(model, null, null);
             model.addAttribute("formError", "Enter valid dates and select at least one staff member.");
@@ -145,8 +175,10 @@ public class PayrollPeriodController {
         model.addAttribute("uncalculatedCount", view.uncalculatedCount());
         model.addAttribute("netPayTotal", view.netPayTotal());
         model.addAttribute("staffTypesWithPolicies", view.staffTypesWithPolicies());
-        model.addAttribute("hasDriverPolicy", view.staffTypesWithPolicies().contains(com.example.logistics.entities.enums.StaffType.DRIVER));
-        model.addAttribute("hasShipperPolicy", view.staffTypesWithPolicies().contains(com.example.logistics.entities.enums.StaffType.DELIVERY));
+        model.addAttribute("hasDriverPolicy",
+                view.staffTypesWithPolicies().contains(com.example.logistics.entities.enums.StaffType.DRIVER));
+        model.addAttribute("hasShipperPolicy",
+                view.staffTypesWithPolicies().contains(com.example.logistics.entities.enums.StaffType.DELIVERY));
         model.addAttribute("canOpenPeriod", !view.staffTypesWithPolicies().isEmpty());
         model.addAttribute("periodTypes", PayrollPeriodForm.PeriodType.values());
         model.addAttribute("periodStatuses", java.util.List.of(PayrollStatus.DRAFT, PayrollStatus.CLOSED,

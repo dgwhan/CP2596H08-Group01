@@ -1,0 +1,264 @@
+#
+# There is insufficient memory for the Java Runtime Environment to continue.
+# Native memory allocation (mmap) failed to map 266338304 bytes. Error detail: G1 virtual space
+# Possible reasons:
+#   The system is out of physical RAM or swap space
+#   This process is running with CompressedOops enabled, and the Java Heap may be blocking the growth of the native heap
+# Possible solutions:
+#   Reduce memory load on the system
+#   Increase physical memory or swap space
+#   Check if swap backing store is full
+#   Decrease Java heap size (-Xmx/-Xms)
+#   Decrease number of Java threads
+#   Decrease Java thread stack sizes (-Xss)
+#   Set larger code cache with -XX:ReservedCodeCacheSize=
+#   JVM is running with Zero Based Compressed Oops mode in which the Java heap is
+#     placed in the first 32GB address space. The Java Heap base address is the
+#     maximum limit for the native heap growth. Please use -XX:HeapBaseMinAddress
+#     to set the Java Heap base and to place the Java Heap above 32GB virtual address.
+# This output file may be truncated or incomplete.
+#
+#  Out of Memory Error (os_windows.cpp:3595), pid=26636, tid=3752
+#
+# JRE version:  (25.0.5.1+2) (build )
+# Java VM: OpenJDK 64-Bit Server VM (25.0.5.1+2-LTS, mixed mode, sharing, tiered, compressed oops, compressed class ptrs, g1 gc, windows-amd64)
+# No core dump will be written. Minidumps are not enabled by default on client versions of Windows
+#
+
+---------------  S U M M A R Y ------------
+
+Command Line: -Dnet.bytebuddy.agent.attacher.dump= net.bytebuddy.agent.Attacher com.sun.tools.attach.VirtualMachine 22524 C:\Users\ADMIN\.m2\repository\net\bytebuddy\byte-buddy-agent\1.18.17\byte-buddy-agent-1.18.17.jar false 
+
+Host: Intel(R) Core(TM) i5-10310U CPU @ 1.70GHz, 8 cores, 15G,  Windows 11 , 64 bit Build 26100 (10.0.26100.10248)
+Time: Tue Dec 22 23:09:22 2026 SE Asia Standard Time elapsed time: 0.070672 seconds (0d 0h 0m 0s)
+
+---------------  T H R E A D  ---------------
+
+Current thread (0x0000017c73ad74c0):  JavaThread "Unknown thread" [_thread_in_vm, id=3752, stack(0x0000001729500000,0x0000001729600000) (1024K)]
+
+Stack: [0x0000001729500000,0x0000001729600000]
+Native frames: (J=compiled Java code, j=interpreted, Vv=VM code, C=native code)
+V  [jvm.dll+0x7b6569]  (no source info available)
+V  [jvm.dll+0x78352d]  (no source info available)
+V  [jvm.dll+0xa03c0c]  (no source info available)
+V  [jvm.dll+0xa061ec]  (no source info available)
+V  [jvm.dll+0xa068e3]  (no source info available)
+V  [jvm.dll+0x307446]  (no source info available)
+V  [jvm.dll+0x7b5a35]  (no source info available)
+V  [jvm.dll+0x7a8c17]  (no source info available)
+V  [jvm.dll+0x402bbe]  (no source info available)
+V  [jvm.dll+0x40a9cb]  (no source info available)
+V  [jvm.dll+0x3f6d29]  (no source info available)
+V  [jvm.dll+0x3f6fdb]  (no source info available)
+V  [jvm.dll+0x3cddb3]  (no source info available)
+V  [jvm.dll+0x3cea1e]  (no source info available)
+V  [jvm.dll+0x9cb5c7]  (no source info available)
+V  [jvm.dll+0x4683e2]  (no source info available)
+V  [jvm.dll+0x9aee39]  (no source info available)
+V  [jvm.dll+0x509701]  (no source info available)
+V  [jvm.dll+0x50afc1]  (no source info available)
+C  [jli.dll+0x5426]  (no source info available)
+C  [ucrtbase.dll+0x2cd30]  (no source info available)
+C  [KERNEL32.DLL+0x2dda7]  (no source info available)
+C  [ntdll.dll+0xc9c6c]  (no source info available)
+
+Lock stack of current Java thread (top to bottom):
+
+
+---------------  P R O C E S S  ---------------
+
+Threads class SMR info:
+_java_thread_list=0x00007fff1d9c3188, length=0, elements={
+}
+
+Java Threads: ( => current thread )
+Total: 0
+
+Other Threads:
+  0x0000017c75ed22d0 WorkerThread "GC Thread#0"                     [id=6620, stack(0x0000001729600000,0x0000001729700000) (1024K)]
+  0x0000017c75eec500 ConcurrentGCThread "G1 Main Marker"            [id=27624, stack(0x0000001729700000,0x0000001729800000) (1024K)]
+  0x0000017c75eed840 WorkerThread "G1 Conc#0"                       [id=22748, stack(0x0000001729800000,0x0000001729900000) (1024K)]
+
+[error occurred during error reporting (printing all threads), id 0xc0000005, EXCEPTION_ACCESS_VIOLATION (0xc0000005) at pc=0x00007fff1cfe2d7a]
+VM state: not at safepoint (not fully initialized)
+
+VM Mutex/Monitor currently owned by a thread:  ([mutex/lock_event])
+[0x00007fff1da4c358] Heap_lock - owner thread: 0x0000017c73ad74c0
+
+Heap address: 0x0000000703c00000, size: 4036 MB, Compressed Oops mode: Zero based, Oop shift amount: 3
+
+CDS archive(s) mapped at: [0x0000000000000000-0x0000000000000000-0x0000000000000000), size 0, SharedBaseAddress: 0x0000000800000000, ArchiveRelocationMode: 1.
+UseCompressedClassPointers 1, UseCompactObjectHeaders 0
+Narrow klass pointer bits 32, Max shift 3
+Narrow klass base: 0xffffffffffffffff, Narrow klass shift: -1
+Encoding Range: [0xffffffffffffffff - 0x000000007fffffff), (2147483648 bytes)
+Klass Range:    [0x0000000000000000 - 0x0000000000000000), (0 bytes)
+Klass ID Range:  [4294967295 - 0) (1)
+No protection zone.
+
+GC Precious Log:
+ CardTable entry size: 512
+ Card Set container configuration: InlinePtr #cards 4 size 8 Array Of Cards #cards 16 size 48 Howl #buckets 8 coarsen threshold 3686 Howl Bitmap #cards 512 size 80 coarsen threshold 460 Card regions per heap region 1 cards per card region 4096
+
+Heap:
+ garbage-first heap   total reserved 4132864K, committed 0K, used 0K [0x0000000703c00000, 0x0000000800000000)
+  region size 2048K, 0 young (0K), 0 survivors (0K)
+
+Heap Regions: E=young(eden), S=young(survivor), O=old, HS=humongous(starts), HC=humongous(continues), CS=collection set, F=free, TAMS=top-at-mark-start, PB=parsable bottom
+
+Card table byte_map: [0x0000017c7f4c0000,0x0000017c7fcb0000] _byte_map_base: 0x0000017c7bca2000
+
+Marking Bits: (CMBitMap*) 0x0000017c75ed3270
+ Bits: [0x0000017c0f020000, 0x0000017c12f30000)
+
+GC Heap Usage History (0 events):
+No events
+
+Metaspace Usage History (0 events):
+No events
+
+Dll operation events (2 events):
+Event: 0.048 Attempting to load shared library D:\data\Java\jdk-25.0.5.1+2\bin\java.dll
+Event: 0.052 Loaded shared library D:\data\Java\jdk-25.0.5.1+2\bin\java.dll
+
+Deoptimization events (0 events):
+No events
+
+Classes loaded (0 events):
+No events
+
+Classes unloaded (0 events):
+No events
+
+Classes redefined (0 events):
+No events
+
+Internal exceptions (0 events):
+No events
+
+VM Operations (0 events):
+No events
+
+Memory protections (0 events):
+No events
+
+Nmethod flushes (0 events):
+No events
+
+Events (0 events):
+No events
+
+
+Dynamic libraries:
+0x00007ff69d490000 - 0x00007ff69d49e000 	D:\data\Java\jdk-25.0.5.1+2\bin\java.exe
+0x00007ff80f230000 - 0x00007ff80f49c000 	C:\WINDOWS\SYSTEM32\ntdll.dll
+0x00007ff80db40000 - 0x00007ff80dc0b000 	C:\WINDOWS\System32\KERNEL32.DLL
+0x00007ff80c500000 - 0x00007ff80c907000 	C:\WINDOWS\System32\KERNELBASE.dll
+0x00007ff80c910000 - 0x00007ff80ca5c000 	C:\WINDOWS\System32\ucrtbase.dll
+0x00007fff9f100000 - 0x00007fff9f11e000 	D:\data\Java\jdk-25.0.5.1+2\bin\VCRUNTIME140.dll
+0x00007fff9f6d0000 - 0x00007fff9f6e7000 	D:\data\Java\jdk-25.0.5.1+2\bin\jli.dll
+0x00007ff80e7f0000 - 0x00007ff80e9cf000 	C:\WINDOWS\System32\USER32.dll
+0x00007ff80cc00000 - 0x00007ff80cc27000 	C:\WINDOWS\System32\win32u.dll
+0x00007ff80e9e0000 - 0x00007ff80ea0b000 	C:\WINDOWS\System32\GDI32.dll
+0x00007ff80b570000 - 0x00007ff80b801000 	C:\WINDOWS\WinSxS\amd64_microsoft.windows.common-controls_6595b64144ccf1df_6.0.26100.10248_none_ea67dd6de0a52d58\COMCTL32.dll
+0x00007ff80ccf0000 - 0x00007ff80ce19000 	C:\WINDOWS\System32\gdi32full.dll
+0x00007ff80dc10000 - 0x00007ff80dcb9000 	C:\WINDOWS\System32\msvcrt.dll
+0x00007ff80ce20000 - 0x00007ff80cec3000 	C:\WINDOWS\System32\msvcp_win.dll
+0x00007ff80d990000 - 0x00007ff80d9c1000 	C:\WINDOWS\System32\IMM32.DLL
+0x00007ffff2d90000 - 0x00007ffff2d9c000 	D:\data\Java\jdk-25.0.5.1+2\bin\vcruntime140_1.dll
+0x00007fff284a0000 - 0x00007fff28529000 	D:\data\Java\jdk-25.0.5.1+2\bin\msvcp140.dll
+0x00007fff1cc00000 - 0x00007fff1db3d000 	D:\data\Java\jdk-25.0.5.1+2\bin\server\jvm.dll
+0x00007ff80d110000 - 0x00007ff80d1cc000 	C:\WINDOWS\System32\ADVAPI32.dll
+0x00007ff80e4a0000 - 0x00007ff80e548000 	C:\WINDOWS\System32\sechost.dll
+0x00007ff80e630000 - 0x00007ff80e748000 	C:\WINDOWS\System32\RPCRT4.dll
+0x00007ff80d080000 - 0x00007ff80d100000 	C:\WINDOWS\System32\WS2_32.dll
+0x00007ff80c200000 - 0x00007ff80c25e000 	C:\WINDOWS\SYSTEM32\POWRPROF.dll
+0x00007ffff3600000 - 0x00007ffff3636000 	C:\WINDOWS\SYSTEM32\WINMM.dll
+0x00007ff80a960000 - 0x00007ff80a96b000 	C:\WINDOWS\SYSTEM32\VERSION.dll
+0x00007ff80c1e0000 - 0x00007ff80c1f5000 	C:\WINDOWS\SYSTEM32\UMPDC.dll
+0x00007ff80aaa0000 - 0x00007ff80aabb000 	C:\WINDOWS\SYSTEM32\kernel.appcore.dll
+0x00007fffd8e60000 - 0x00007fffd8e6a000 	D:\data\Java\jdk-25.0.5.1+2\bin\jimage.dll
+0x00007ff80bc40000 - 0x00007ff80be8c000 	C:\WINDOWS\SYSTEM32\DBGHELP.DLL
+0x00007ff80d270000 - 0x00007ff80d615000 	C:\WINDOWS\System32\combase.dll
+0x00007ff80e550000 - 0x00007ff80e62a000 	C:\WINDOWS\System32\OLEAUT32.dll
+0x00007ff80ba00000 - 0x00007ff80ba3b000 	C:\WINDOWS\SYSTEM32\dbgcore.DLL
+0x00007ff80cc30000 - 0x00007ff80ccdc000 	C:\WINDOWS\System32\bcryptPrimitives.dll
+0x00007fff9af20000 - 0x00007fff9af3f000 	D:\data\Java\jdk-25.0.5.1+2\bin\java.dll
+0x00007ff80d6a0000 - 0x00007ff80d839000 	C:\WINDOWS\System32\ole32.dll
+0x00007ff80dcc0000 - 0x00007ff80e48c000 	C:\WINDOWS\System32\SHELL32.dll
+
+JVMTI agents: none
+
+dbghelp: loaded successfully - version: 4.0.5 - missing functions: none
+symbol engine: initialized successfully - sym options: 0x614 - pdb path: .;D:\data\Java\jdk-25.0.5.1+2\bin;C:\WINDOWS\SYSTEM32;C:\WINDOWS\WinSxS\amd64_microsoft.windows.common-controls_6595b64144ccf1df_6.0.26100.10248_none_ea67dd6de0a52d58;D:\data\Java\jdk-25.0.5.1+2\bin\server
+
+VM Arguments:
+jvm_args: -Dnet.bytebuddy.agent.attacher.dump= 
+java_command: net.bytebuddy.agent.Attacher com.sun.tools.attach.VirtualMachine 22524 C:\Users\ADMIN\.m2\repository\net\bytebuddy\byte-buddy-agent\1.18.17\byte-buddy-agent-1.18.17.jar false 
+java_class_path (initial): C:\Users\ADMIN\.m2\repository\net\bytebuddy\byte-buddy-agent\1.18.17\byte-buddy-agent-1.18.17.jar
+Launcher Type: SUN_STANDARD
+
+[Global flags]
+     intx CICompilerCount                          = 4                                         {product} {ergonomic}
+     uint ConcGCThreads                            = 2                                         {product} {ergonomic}
+     uint G1ConcRefinementThreads                  = 8                                         {product} {ergonomic}
+   size_t G1HeapRegionSize                         = 2097152                                   {product} {ergonomic}
+   size_t InitialHeapSize                          = 266338304                                 {product} {ergonomic}
+   size_t MarkStackSize                            = 4194304                                   {product} {ergonomic}
+   size_t MarkStackSizeMax                         = 536870912                                 {product} {ergonomic}
+   size_t MaxHeapSize                              = 4232052736                                {product} {ergonomic}
+   size_t MinHeapDeltaBytes                        = 2097152                                   {product} {ergonomic}
+   size_t MinHeapSize                              = 8388608                                   {product} {ergonomic}
+    uintx NonNMethodCodeHeapSize                   = 5898240                                {pd product} {ergonomic}
+    uintx NonProfiledCodeHeapSize                  = 122945536                              {pd product} {ergonomic}
+    uintx ProfiledCodeHeapSize                     = 122945536                              {pd product} {ergonomic}
+    uintx ReservedCodeCacheSize                    = 251789312                              {pd product} {ergonomic}
+     bool SegmentedCodeCache                       = true                                      {product} {ergonomic}
+   size_t SoftMaxHeapSize                          = 4232052736                             {manageable} {ergonomic}
+     bool UseCompressedOops                        = true                           {product lp64_product} {ergonomic}
+     bool UseG1GC                                  = true                                      {product} {ergonomic}
+     bool UseLargePagesIndividualAllocation        = false                                  {pd product} {ergonomic}
+
+Logging:
+Log output configuration:
+ #0: stdout all=warning uptime,level,tags foldmultilines=false
+ #1: stderr all=off uptime,level,tags foldmultilines=false
+
+Release file:
+<release file has not been read>
+Environment Variables:
+JAVA_HOME=D:\data\Java\jdk-25.0.5.1+2
+PATH=C:/Users/ADMIN/.gemini/antigravity/bin;C:\Program Files\Microsoft MPI\Bin\;C:\Program Files\SqlCmd\;C:\Program Files\Eclipse Adoptium\jdk-21.0.11.10-hotspot\bin;C:\Program Files\Common Files\Oracle\Java\javapath;C:\Program Files (x86)\Common Files\Oracle\Java\javapath;C:\Program Files (x86)\Common Files\Intel\Shared Libraries\redist\intel64\compiler;C:\Python312\Scripts\;C:\Python312\;C:\WINDOWS\system32;C:\WINDOWS;C:\WINDOWS\System32\Wbem;C:\WINDOWS\System32\WindowsPowerShell\v1.0\;C:\WINDOWS\System32\OpenSSH\;C:\ProgramData\chocolatey\bin;C:\Program Files (x86)\Microsoft SQL Server\160\Tools\Binn\;C:\Program Files\Microsoft SQL Server\160\Tools\Binn\;C:\Program Files\Microsoft SQL Server\Client SDK\ODBC\170\Tools\Binn\;C:\Program Files\Microsoft SQL Server\160\DTS\Binn\;D:\data\dotnet;C:\xampp\php;C:\ProgramData\ComposerSetup\bin;C:\xampp;C:\Users\ADMIN\AppData\Local\Muse Hub\lib;D:\data\Git\cmd;C:\Program Files\nodejs\;D:\data\dev\flutter\bin;D:\data\dev\platform-tools;D:\data\dev\flutter\bin\cache\dart-sdk\bin;C:\Program Files\dotnet\;C:\Users\ADMIN\AppData\Roaming\npm;C:\Users\ADMIN\AppData\Local\Pub\Cache\bin;C:\Program Files\Microsoft SQL Server\150\Tools\Binn\;C:\Program Files\WSL\;c:\Users\ADMIN\.vscode\extensions\ms-dotnettools.csdevkit-11.12.6-win32-x64\out\dotnetup;D:\data\Java\jdk-25.0.5.1+2\bin;C:\Users\ADMIN\AppData\Local\pnpm\bin;C:\Program Files\MySQL\MySQL Shell 8.0\bin\;C:\Phython\Scripts\;C:\Phython\;C:\Users\ADMIN\AppData\Local\Programs\Python\Python313\Scripts\;C:\Users\ADMIN\AppData\Local\Programs\Python\Python313\;C:\Users\ADMIN\AppData\Local\Microsoft\WindowsApps;C:\Users\ADMIN\AppData\Local\Muse Hub\lib;C:\Users\ADMIN\AppData\Local\Programs\Microsoft VS Code\bin;C:\Users\ADMIN\AppData\Roaming\Composer\vendor\bin;C:\Program Files\JetBrains\IntelliJ IDEA 2025.1.3\bin;C:\Users\ADMIN\.dotnet\tools;C:\Program Files\MongoDB\Tools\100\bin;C:\Program Files\MongoDB\Server\8.2\bin;C:\Users\ADMIN\AppData\Roaming\npm;C:\Users\ADMIN\.bun\bin;D:\data\Antigravity IDE\bin;C:\Users\ADMIN\AppData\Local\Unity\bin;C:\Users\ADMIN\AppData\Local\Programs\DockerDesktop\resources\bin;C:\Users\ADMIN\AppData\Local\Programs\Microsoft VS Code\bin\copilot-shim;C:\Users\ADMIN\AppData\Local\Programs\Antigravity IDE\bin;C:\Program Files\PostgreSQL\18\bin;D:\data\cursor\resources\app\bin
+USERNAME=ADMIN
+TERM=dumb
+OS=Windows_NT
+PROCESSOR_IDENTIFIER=Intel64 Family 6 Model 142 Stepping 12, GenuineIntel
+TMP=D:\Temp
+TEMP=D:\Temp
+
+
+
+
+Compilation memory statistics disabled.
+
+Periodic native trim disabled
+
+---------------  S Y S T E M  ---------------
+
+OS:
+ Windows 11 , 64 bit Build 26100 (10.0.26100.10248)
+OS uptime: 1 days 0:59 hours
+Hyper-V role detected
+
+CPU: total 8 (initial active 8) (4 cores per cpu, 2 threads per core) family 6 model 142 stepping 12 microcode 0x100, cx8, cmov, fxsr, ht, mmx, 3dnowpref, sse, sse2, sse3, ssse3, sse4.1, sse4.2, popcnt, lzcnt, tsc, tscinvbit, avx, avx2, aes, erms, clmul, bmi1, bmi2, adx, fma, vzeroupper, clflush, clflushopt, hv, rdtscp, f16c
+Processor Information for the first 8 processors :
+  Max Mhz: 2208, Current Mhz: 802, Mhz Limit: 794
+
+Memory: 4k page, system-wide physical 16140M (1012M free)
+TotalPageFile size 28639M (AvailPageFile size 128M)
+current process WorkingSet (physical memory assigned to process): 14M, peak: 14M
+current process commit charge ("private bytes"): 61M, peak: 314M
+
+vm_info: OpenJDK 64-Bit Server VM (25.0.5.1+2-LTS) for windows-amd64 JRE (25.0.5.1+2-LTS), built on 2026-11-25T18:09:20Z with MS VC++ 17.14 (VS2022)
+
+END.

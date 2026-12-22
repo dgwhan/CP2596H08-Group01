@@ -112,7 +112,8 @@
               th:data-trip-pay="${detail.period.calculatedAt == null ? '' : entry.line.tripAmount}"
               th:data-bonus="${detail.period.calculatedAt == null ? '' : entry.line.bonusAmount}"
               th:data-allowance="${detail.period.calculatedAt == null ? '' : entry.line.allowanceAmount}"
-              th:data-penalties="${detail.period.calculatedAt == null ? '' : entry.line.penaltyAmount}">
+              th:data-penalties="${detail.period.calculatedAt == null ? '' : entry.line.penaltyAmount}"
+              th:data-adjustments="${entry.adjustmentTotal}">
             <td class="payroll-row-number" th:text="${rowStat.count}">1</td>
             <td>
               <strong class="payroll-staff-email" th:text="${entry.line.staff.user.email}">driver@example.com</strong>
@@ -125,7 +126,26 @@
             </td>
             <td class="num payroll-deduction"
                 th:text="${detail.period.calculatedAt == null ? '—' : (entry.line.penaltyAmount != null && entry.line.penaltyAmount.signum() > 0 ? '− ' + T(com.example.logistics.common.ui.MoneyDisplay).vnd(entry.line.penaltyAmount) : T(com.example.logistics.common.ui.MoneyDisplay).vnd(entry.line.penaltyAmount))}">—</td>
-            <td class="num payroll-net-pay" th:text="${detail.period.calculatedAt == null ? '—' : T(com.example.logistics.common.ui.MoneyDisplay).vnd(entry.line.netPay)}">—</td>
+            <td class="num payroll-net-pay">
+              <span th:text="${detail.period.calculatedAt == null ? '—' : T(com.example.logistics.common.ui.MoneyDisplay).vnd(entry.line.netPay)}">—</span>
+              <small class="subtext" th:if="${entry.adjustmentTotal.signum() != 0}"
+                     th:text="|Adj: ${(entry.adjustmentTotal.signum() > 0 ? '+' : '') + T(com.example.logistics.common.ui.MoneyDisplay).vnd(entry.adjustmentTotal)}|"></small>
+              <template class="payroll-line-adjustments-tpl" th:if="${!#lists.isEmpty(entry.adjustments)}">
+                <li class="payslip-adjustment-item" th:each="adj : ${entry.adjustments}">
+                  <div class="payslip-adjustment-item__info">
+                    <strong th:text="${(adj.amount.signum() > 0 ? '+' : '') + T(com.example.logistics.common.ui.MoneyDisplay).vnd(adj.amount)}">+100.000 ₫</strong>
+                    <span th:text="${adj.reason}">Reason</span>
+                    <small th:if="${adj.sourcePeriodLabel != null}"
+                           th:text="|From period: ${adj.sourcePeriodLabel}|">From period</small>
+                  </div>
+                  <form th:if="${detail.period.status.name() == 'DRAFT'}" method="post"
+                        th:action="@{/payroll/periods/{id}/lines/{lineId}/adjustments/{adjId}/delete(id=${detail.period.id}, lineId=${entry.line.id}, adjId=${adj.id})}"
+                        onsubmit="return confirm('Remove this adjustment?')">
+                    <button class="text-action payslip-adjustment-item__remove" type="submit">Remove</button>
+                  </form>
+                </li>
+              </template>
+            </td>
             <td>
               <span th:if="${entry.line.paidAt != null}" class="badge payroll-status badge--paid"
                     th:title="|${entry.line.paymentMethod} · ${entry.line.paymentRef}|">Paid</span>
@@ -134,6 +154,13 @@
             </td>
             <td class="payroll-detail-action table-action-col">
               <div class="payroll-detail-actions">
+                <button th:if="${detail.period.status.name() == 'DRAFT'}"
+                        class="table-action__link text-action"
+                        type="button"
+                        data-adjustment-dialog-open
+                        aria-controls="payroll-adjustment-dialog"
+                        aria-haspopup="dialog"
+                        th:data-adjust-action="@{/payroll/periods/{id}/lines/{lineId}/adjustments(id=${detail.period.id}, lineId=${entry.line.id})}">Adjust</button>
                 <button th:if="${detail.period.status.name() == 'CLOSED' and entry.line.paidAt == null}"
                         class="table-action__link text-action"
                         type="button"
@@ -227,6 +254,14 @@
           <td>Total deductions</td>
           <td class="num" id="payroll-drawer-deductions">—</td>
         </tr>
+
+        <tr class="payslip-section-row">
+          <td colspan="2">Manual adjustments</td>
+        </tr>
+        <tr>
+          <td>Adjustments total</td>
+          <td class="num" id="payroll-drawer-adjustments-total">—</td>
+        </tr>
         </tbody>
         <tfoot>
         <tr class="payslip-net-row">
@@ -236,12 +271,18 @@
         </tfoot>
       </table>
 
+      <div class="payslip-adjustments" id="payroll-drawer-adjustments" hidden>
+        <h3 class="payslip-adjustments__title">Adjustment details</h3>
+        <ul class="payslip-adjustments__list" id="payroll-drawer-adjustments-list"></ul>
+      </div>
+
       <p class="payslip-note" id="payroll-drawer-formula" hidden></p>
       <p class="payslip-footer-note">Internal payroll statement · Amounts in VND</p>
     </div>
   </aside>
 
   <dialog th:replace="~{accountant/components/payroll-payment-dialog :: dialog}"></dialog>
+  <dialog th:replace="~{accountant/components/payroll-adjustment-dialog :: dialog(${closedSourcePeriods})}"></dialog>
 
   <script th:src="@{/accountant/scripts/payroll-period-detail-page.js}" defer></script>
 </section>

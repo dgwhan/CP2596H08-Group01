@@ -392,6 +392,58 @@
   font-size: var(--fs-caption);
   text-align: center;
 }
+.payroll-period-detail-page .payslip-adjustments {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface-subtle);
+}
+.payroll-period-detail-page .payslip-adjustments__title {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.payroll-period-detail-page .payslip-adjustments__list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.payroll-period-detail-page .payslip-adjustment-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-small);
+}
+.payroll-period-detail-page .payslip-adjustment-item:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.payroll-period-detail-page .payslip-adjustment-item__info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.payroll-period-detail-page .payslip-adjustment-item__info strong {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.payroll-period-detail-page .payslip-adjustment-item__info small {
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+}
+.payroll-period-detail-page .payslip-adjustment-item__remove {
+  color: var(--danger);
+  font-size: var(--fs-caption);
+}
 
 @media (max-width: 1023.98px) {
   .payroll-period-detail-page .period-summary-strip {

@@ -13,6 +13,8 @@ import java.util.List;
 public interface PayrollPeriodRepository extends JpaRepository<PayrollPeriod, Long> {
     List<PayrollPeriod> findAllByOrderByFromDateDescIdDesc();
 
+    List<PayrollPeriod> findByStatusInAndIdNotOrderByFromDateDescIdDesc(List<PayrollStatus> statuses, Long excludedId);
+
     @Query("""
             select case when count(line) > 0 then true else false end
             from PayrollLine line

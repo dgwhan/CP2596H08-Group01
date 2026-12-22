@@ -1,5 +1,6 @@
 package com.example.logistics.accountant.service;
 
+import com.example.logistics.accountant.dto.PayrollAdjustmentView;
 import com.example.logistics.accountant.dto.PayrollPeriodForm;
 import com.example.logistics.accountant.dto.PayrollPeriodDetail;
 import com.example.logistics.accountant.dto.PayrollLineDetail;
@@ -7,12 +8,14 @@ import com.example.logistics.accountant.dto.PayrollPeriodRow;
 import com.example.logistics.accountant.dto.PayrollPeriodListView;
 import com.example.logistics.accountant.repository.PayPolicyRepository;
 import com.example.logistics.accountant.repository.PayrollActivityRepository;
+import com.example.logistics.accountant.repository.PayrollAdjustmentRepository;
 import com.example.logistics.accountant.repository.PayrollPeriodRepository;
 import com.example.logistics.accountant.repository.PayrollLineRepository;
 import com.example.logistics.accountant.repository.StaffPayrollRepository;
 import com.example.logistics.auth.repository.UserAccountRepository;
 import com.example.logistics.common.audit.AuditService;
 import com.example.logistics.entities.PayPolicy;
+import com.example.logistics.entities.PayrollAdjustment;
 import com.example.logistics.entities.PayrollLine;
 import com.example.logistics.entities.PayrollPeriod;
 import com.example.logistics.entities.StaffProfile;
@@ -34,6 +37,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -50,6 +54,7 @@ public class PayrollPeriodService {
     private final UserAccountRepository users;
     private final AuditService audit;
     private final PayrollActivityRepository activity;
+    private final PayrollAdjustmentRepository adjustments;
     private final EntityManager em;
 
     @Transactional(readOnly = true)
@@ -97,12 +102,26 @@ public class PayrollPeriodService {
         List<PayrollLine> payrollLines = lines.findAllDetailsByPeriodId(periodId);
         Map<Long, PayrollLineActivityCounts> counts = lines.findActivityCounts(periodId, ItemType.ORDER, ItemType.TRIP)
                 .stream().collect(Collectors.toMap(PayrollLineActivityCounts::getLineId, row -> row));
+        List<Long> lineIds = payrollLines.stream().map(PayrollLine::getId).toList();
+        DateTimeFormatter periodDateFormat = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        Map<Long, List<PayrollAdjustmentView>> adjustmentsByLine = lineIds.isEmpty()
+                ? Map.of()
+                : adjustments.findByPayrollLineIdInOrderByIdAsc(lineIds).stream()
+                        .collect(Collectors.groupingBy(
+                                adj -> adj.getPayrollLine().getId(),
+                                Collectors.mapping(adj -> toAdjustmentView(adj, periodDateFormat), Collectors.toList())));
         List<PayrollLineDetail> lineDetails = payrollLines.stream()
                 .map(line -> {
                     PayrollLineActivityCounts count = counts.get(line.getId());
+                    List<PayrollAdjustmentView> lineAdjustments = adjustmentsByLine.getOrDefault(line.getId(), List.of());
+                    BigDecimal adjustmentTotal = lineAdjustments.stream()
+                            .map(PayrollAdjustmentView::amount)
+                            .reduce(BigDecimal.ZERO, BigDecimal::add);
                     return new PayrollLineDetail(line,
                             count == null || count.getOrderCount() == null ? 0 : count.getOrderCount(),
-                            count == null || count.getTripCount() == null ? 0 : count.getTripCount());
+                            count == null || count.getTripCount() == null ? 0 : count.getTripCount(),
+                            adjustmentTotal,
+                            lineAdjustments);
                 }).toList();
         BigDecimal totalNetPay = payrollLines.stream().map(PayrollLine::getNetPay)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -110,10 +129,25 @@ public class PayrollPeriodService {
         return new PayrollPeriodDetail(period, lineDetails, totalNetPay, createdByEmail);
     }
 
+    private static PayrollAdjustmentView toAdjustmentView(PayrollAdjustment adj, DateTimeFormatter fmt) {
+        PayrollPeriod source = adj.getSourcePeriod();
+        String sourceLabel = source == null
+                ? null
+                : fmt.format(source.getFromDate()) + " – " + fmt.format(source.getToDate());
+        String createdByEmail = adj.getCreatedBy() == null ? null : adj.getCreatedBy().getEmail();
+        return new PayrollAdjustmentView(
+                adj.getId(),
+                adj.getAmount(),
+                adj.getReason(),
+                source == null ? null : source.getId(),
+                sourceLabel,
+                createdByEmail);
+    }
+
     @Transactional(readOnly = true)
     public String exportCsv(Long periodId) {
         PayrollPeriodDetail detail = detail(periodId);
-        StringBuilder csv = new StringBuilder("\uFEFFStaff,Staff type,Orders,Trips,Order pay,Trip pay,Bonus,Allowance,Penalties,Net pay\r\n");
+        StringBuilder csv = new StringBuilder("\uFEFFStaff,Staff type,Orders,Trips,Order pay,Trip pay,Bonus,Allowance,Penalties,Adjustments,Net pay\r\n");
         boolean calculated = detail.period().getCalculatedAt() != null;
         for (var entry : detail.lines()) {
             PayrollLine line = entry.line();
@@ -126,6 +160,7 @@ public class PayrollPeriodService {
                     .append(calculated ? csvValue(line.getBonusAmount().toPlainString()) : "").append(',')
                     .append(calculated ? csvValue(line.getAllowanceAmount().toPlainString()) : "").append(',')
                     .append(calculated ? csvValue(line.getPenaltyAmount().toPlainString()) : "").append(',')
+                    .append(csvValue(entry.adjustmentTotal().toPlainString())).append(',')
                     .append(calculated ? csvValue(line.getNetPay().toPlainString()) : "").append("\r\n");
         }
         return csv.toString();
