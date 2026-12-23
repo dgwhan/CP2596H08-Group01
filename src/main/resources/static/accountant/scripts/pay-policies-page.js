@@ -64,7 +64,9 @@
         field.required = Boolean(select.value);
         if (!select.value) field.value = "";
       });
-      document.querySelectorAll("[data-allowance-dependent]").forEach((field) => { field.hidden = !select.value; });
+      document.querySelectorAll("[data-allowance-dependent]").forEach((field) => {
+        field.hidden = !select.value;
+      });
     };
     select.addEventListener("change", sync);
     sync();
@@ -74,39 +76,37 @@
   const bonusTargets = [...document.querySelectorAll("[data-bonus-target]")];
   const syncBonusFields = () => {
     const selected = bonusTargets.some((target) => target.checked);
-    document.querySelectorAll("[data-requires-bonus]").forEach((field) => {
-      field.disabled = !selected;
-      field.required = selected;
-      if (!selected) field.value = "";
+    document.querySelectorAll("[data-bonus-dependent]").forEach((field) => {
+      field.hidden = !selected;
     });
-    document.querySelectorAll("[data-bonus-dependent]").forEach((field) => { field.hidden = !selected; });
+    document.querySelectorAll("[data-bonus-empty-hint]").forEach((hint) => {
+      hint.hidden = selected;
+    });
   };
   bonusTargets.forEach((target) => target.addEventListener("change", syncBonusFields));
   syncBonusFields();
 
-  const adjustmentList = document.querySelector("[data-event-adjustment-list]");
-  const adjustmentTemplate = document.getElementById("event-adjustment-template");
-  const reindexAdjustments = () => {
-    if (!adjustmentList) return;
-    [...adjustmentList.querySelectorAll("[data-event-adjustment-row]")].forEach((row, index) => {
-      const name = row.querySelector('input[type="text"]');
-      const amount = row.querySelector('input[type="number"]');
-      if (name) name.name = `eventAdjustments[${index}].name`;
-      if (amount) amount.name = `eventAdjustments[${index}].amount`;
+  // Show only the fields that apply to the selected staff type.
+  const staffTypeSelect = form?.querySelector('[name="staffType"]');
+  const syncStaffType = () => {
+    form.querySelectorAll("[data-staff-only]").forEach((block) => {
+      const visible = block.dataset.staffOnly === staffTypeSelect.value;
+      block.hidden = !visible;
+      if (!staffTypeSelect.value) return;
+      block.querySelectorAll("input").forEach((input) => {
+        if (input.type === "checkbox") {
+          if (!visible) input.checked = false;
+        } else if (!visible) {
+          if (input.dataset.kept === undefined) input.dataset.kept = input.value;
+          input.value = input.required ? "0" : "";
+        } else if (input.dataset.kept !== undefined) {
+          input.value = input.dataset.kept;
+          delete input.dataset.kept;
+        }
+      });
     });
+    syncBonusFields();
   };
-  document.querySelector("[data-add-event-adjustment]")?.addEventListener("click", () => {
-    if (!adjustmentList || !adjustmentTemplate || adjustmentList.children.length >= 20) return;
-    const row = adjustmentTemplate.content.firstElementChild.cloneNode(true);
-    adjustmentList.append(row);
-    reindexAdjustments();
-    row.querySelector("input")?.focus();
-  });
-  adjustmentList?.addEventListener("click", (event) => {
-    const remove = event.target.closest("[data-remove-event-adjustment]");
-    if (!remove) return;
-    remove.closest("[data-event-adjustment-row]")?.remove();
-    reindexAdjustments();
-  });
-  reindexAdjustments();
+  staffTypeSelect?.addEventListener("change", syncStaffType);
+  if (staffTypeSelect) syncStaffType();
 })();

@@ -65,6 +65,26 @@ public class PayPolicyForm {
 
     private List<@Valid EventAdjustmentForm> eventAdjustments = new ArrayList<>();
 
+    /** Drivers are paid per trip, shippers per order; drops whatever does not apply. */
+    public void clearFieldsOutsideStaffType() {
+        if (staffType == StaffType.DRIVER) {
+            perOrderAmount = BigDecimal.ZERO;
+            remoteOrderAmount = null;
+            latePenaltyAmount = null;
+            failPenaltyAmount = null;
+            removeMetric(BonusMetric.DELIVERED_ORDERS);
+        } else if (staffType == StaffType.DELIVERY) {
+            perTripAmount = BigDecimal.ZERO;
+            fuelPerTripAmount = null;
+            removeMetric(BonusMetric.COMPLETED_TRIPS);
+        }
+    }
+
+    // Works on a copy because the current list may be unmodifiable.
+    private void removeMetric(BonusMetric metric) {
+        bonusMetrics = new ArrayList<>(bonusMetrics.stream().filter(value -> value != metric).toList());
+    }
+
     public enum BonusMetric {
         DELIVERED_ORDERS("Successfully delivered orders"),
         COMPLETED_TRIPS("Completed trips"),

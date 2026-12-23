@@ -42,6 +42,11 @@ public class PayrollPeriodController {
     @GetMapping("/{id}")
     public String detail(@PathVariable Long id, Model model, RedirectAttributes redirect) {
         try {
+            try {
+                calculation.refresh(id);
+            } catch (IllegalArgumentException ex) {
+                model.addAttribute("error", ex.getMessage()); // e.g. no pay policy for a date
+            }
             PayrollPeriodDetail detail = service.detail(id);
             model.addAttribute("detail", detail);
             model.addAttribute("pageTitle", "Payroll period details");
@@ -55,17 +60,6 @@ public class PayrollPeriodController {
             redirect.addFlashAttribute("error", ex.getMessage());
             return "redirect:/payroll/periods";
         }
-    }
-
-    @PostMapping("/{id}/calculate")
-    public String calculate(@PathVariable Long id, Principal principal, RedirectAttributes redirect) {
-        try {
-            calculation.calculate(id, principal.getName());
-            redirect.addFlashAttribute("ok", "Payroll calculated.");
-        } catch (IllegalArgumentException | IllegalStateException ex) {
-            redirect.addFlashAttribute("error", ex.getMessage());
-        }
-        return "redirect:/payroll/periods/" + id;
     }
 
     @PostMapping("/{id}/cancel")

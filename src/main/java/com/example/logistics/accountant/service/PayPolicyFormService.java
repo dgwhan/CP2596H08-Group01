@@ -18,8 +18,6 @@ import java.util.Map;
 public class PayPolicyFormService {
     public PayPolicyForm newForm() {
         PayPolicyForm form = new PayPolicyForm();
-        form.setEventAdjustments(new ArrayList<>(List.of(
-                new EventAdjustmentForm("Violation-related adjustment", BigDecimal.ZERO))));
         padTiers(form);
         return form;
     }

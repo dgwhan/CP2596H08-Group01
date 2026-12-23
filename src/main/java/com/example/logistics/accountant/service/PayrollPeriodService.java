@@ -51,6 +51,7 @@ public class PayrollPeriodService {
     private final AuditService audit;
     private final PayrollActivityRepository activity;
     private final EntityManager em;
+    private final PayrollCalculationService calculation;
 
     @Transactional(readOnly = true)
     public List<PayrollPeriod> list() {
@@ -188,8 +189,12 @@ public class PayrollPeriodService {
         if (period.getStatus() != PayrollStatus.DRAFT) {
             throw new IllegalArgumentException("Only a draft payroll period can be closed.");
         }
+        if (!LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")).isAfter(period.getToDate())) {
+            throw new IllegalArgumentException("A payroll period can only be closed after it has ended.");
+        }
+        calculation.refresh(periodId); // final figures before freezing
         if (period.getCalculatedAt() == null) {
-            throw new IllegalArgumentException("Calculate payroll before closing the period.");
+            throw new IllegalArgumentException("Payroll could not be calculated for this period.");
         }
         period.setStatus(PayrollStatus.CLOSED);
         period.setClosedAt(Instant.now());

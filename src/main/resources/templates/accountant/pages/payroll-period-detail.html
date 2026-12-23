@@ -23,19 +23,14 @@
     </div>
     <div class="page-header__actions">
       <form th:if="${detail.period.status.name() == 'DRAFT'}" method="post"
-            th:action="@{/payroll/periods/{id}/calculate(id=${detail.period.id})}">
-        <button class="btn btn--primary" type="submit"
-                th:text="${detail.period.calculatedAt == null ? 'Calculate payroll' : 'Recalculate'}">Calculate payroll</button>
-      </form>
-      <form th:if="${detail.period.status.name() == 'DRAFT'}" method="post"
             th:action="@{/payroll/periods/{id}/cancel(id=${detail.period.id})}"
             onsubmit="return confirm('Cancel this payroll period?')">
         <button class="btn btn--secondary" type="submit">Cancel period</button>
       </form>
 
-      <form th:if="${detail.period.status.name() == 'DRAFT' and detail.period.calculatedAt != null}" method="post"
+      <form th:if="${detail.period.status.name() == 'DRAFT' and detail.period.toDate.isBefore(#temporals.createToday())}" method="post"
             th:action="@{/payroll/periods/{id}/close(id=${detail.period.id})}"
-            onsubmit="return confirm('Close this payroll period? You cannot recalculate it afterwards.')">
+            onsubmit="return confirm('Close this payroll period? Figures are recalculated one last time and then frozen.')">
         <button class="btn btn--primary" type="submit">Close period</button>
       </form>
 
@@ -73,7 +68,7 @@
 
   <div class="payroll-calculation-notice" role="status" th:if="${detail.period.calculatedAt == null}">
     <strong>Not calculated yet</strong>
-    <span>This draft contains the selected staff group. Money fields below are pending until payroll calculation runs.</span>
+    <span>This draft contains the selected staff group. Pay is calculated automatically once the period starts.</span>
   </div>
 
   <div class="payroll-roster">
