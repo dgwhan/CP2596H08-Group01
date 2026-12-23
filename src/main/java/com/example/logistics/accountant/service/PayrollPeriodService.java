@@ -180,17 +180,33 @@ public class PayrollPeriodService {
     }
 
     // Policies are sorted by effectiveFrom and never overlap.
+    // Policies are sorted by effectiveFrom and never overlap.
     private static void requireFullCoverage(List<PayPolicy> sorted, StaffType type,
                                             LocalDate fromDate, LocalDate toDate) {
-        LocalDate nextUncovered = fromDate;
+        List<String> gaps = new ArrayList<>();
+        LocalDate next = fromDate;
         for (PayPolicy policy : sorted) {
-            if (policy.getEffectiveFrom().isAfter(nextUncovered)) break;
-            if (policy.getEffectiveTo() == null) return;
-            nextUncovered = policy.getEffectiveTo().plusDays(1);
+            if (policy.getEffectiveFrom().isAfter(next)) {
+                gaps.add(range(next, policy.getEffectiveFrom().minusDays(1)));
+            }
+            if (policy.getEffectiveTo() == null) {
+                next = toDate.plusDays(1);
+                break;
+            }
+            next = policy.getEffectiveTo().plusDays(1);
         }
-        if (!nextUncovered.isAfter(toDate)) {
-            throw new IllegalArgumentException("No " + type + " pay policy covers " + nextUncovered + ".");
-        }
+        if (!next.isAfter(toDate)) gaps.add(range(next, toDate));
+        if (gaps.isEmpty()) return;
+
+        String group = type == StaffType.DRIVER ? "Driver" : "Shipper";
+        throw new IllegalArgumentException("Cannot open " + group + " payroll for "
+                + fromDate.format(DateTimeFormatter.ofPattern("MM/yyyy")) + ". No pay policy on: "
+                + String.join(", ", gaps) + ". Add or extend a policy to cover the whole month.");
+    }
+
+    private static String range(LocalDate from, LocalDate to) {
+        DateTimeFormatter day = DateTimeFormatter.ofPattern("dd/MM");
+        return from.equals(to) ? from.format(day) : from.format(day) + "–" + to.format(day);
     }
 
     @Transactional
@@ -302,10 +318,7 @@ public class PayrollPeriodService {
                     + " staff are eligible for this payroll month.");
         }
         List<PayPolicy> periodPolicies = policies.findIntersecting(form.getStaffType(), fromDate, toDate);
-        if (periodPolicies.isEmpty()) {
-            throw new IllegalArgumentException("No " + form.getStaffType()
-                    + " pay policy is effective during this month.");
-        }
+
         requireFullCoverage(periodPolicies, form.getStaffType(), fromDate, toDate);
         selected.forEach(s -> {
             if (periods.hasOverlappingPeriodForStaff(s.getId(), fromDate, toDate, PayrollStatus.CANCELLED)) {

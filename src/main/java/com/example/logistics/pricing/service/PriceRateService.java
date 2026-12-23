@@ -71,7 +71,7 @@ public class PriceRateService {
         PriceRate r;
         if (rateId == null) {
             r = new PriceRate();
-            r.setPriceTable(table); // Gán object PriceTable
+            r.setPriceTable(table);
         } else {
             r = getById(priceTableId, rateId);
         }
