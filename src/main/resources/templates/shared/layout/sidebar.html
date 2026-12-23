@@ -68,7 +68,24 @@
         <li th:replace="~{shared/layout/sidebar :: item('acc-dashboard', '/finance', 'i-grid', 'Overview')}"></li>
         <li th:replace="~{shared/layout/sidebar :: item('acc-pricing', '/price-table-list', 'i-tag', 'Price tables and surcharges')}"></li>
         <li th:replace="~{shared/layout/sidebar :: item('acc-cod', '/cod', 'i-wallet', 'COD and settlement')}"></li>
-        <li th:replace="~{shared/layout/sidebar :: item('acc-receivables', '/receivables', 'i-receipt', 'Receivables')}"></li>
+        <li class="sidebar__tree" th:classappend="${active == 'acc-receivables-invoices' or active == 'acc-receivables-unbilled'} ? 'is-expanded'">
+          <button class="sidebar__link sidebar__tree-toggle" type="button" data-sidebar-tree-toggle
+                  aria-controls="finance-receivables-links"
+                  th:attr="aria-expanded=${active == 'acc-receivables-invoices' or active == 'acc-receivables-unbilled'}">
+            <svg class="icon" aria-hidden="true"><use href="#i-receipt"/></svg>
+            <span>Receivables</span>
+            <svg class="icon sidebar__tree-chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+          </button>
+          <ul class="sidebar__tree-children" id="finance-receivables-links"
+              th:hidden="${active != 'acc-receivables-invoices' and active != 'acc-receivables-unbilled'}">
+            <li><a class="sidebar__link sidebar__tree-child" th:href="@{/receivables/invoices}"
+                   th:classappend="${active == 'acc-receivables-invoices'} ? 'is-active'"
+                   th:aria-current="${active == 'acc-receivables-invoices'} ? 'page'">Invoices</a></li>
+            <li><a class="sidebar__link sidebar__tree-child" th:href="@{/receivables/unbilled}"
+                   th:classappend="${active == 'acc-receivables-unbilled'} ? 'is-active'"
+                   th:aria-current="${active == 'acc-receivables-unbilled'} ? 'page'">Unbilled orders</a></li>
+          </ul>
+        </li>
         <li class="sidebar__tree" th:classappend="${active == 'acc-payroll-periods' or active == 'acc-payroll-policies'} ? 'is-expanded'">
           <button class="sidebar__link sidebar__tree-toggle" type="button" data-sidebar-tree-toggle
                   aria-controls="finance-payroll-links"

@@ -1,0 +1,66 @@
+/* Shared flat 4-column summary strip for accounting list pages. */
+.summary-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  margin: var(--space-3) 0 var(--space-4);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.summary-strip__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-flat);
+  background: transparent;
+}
+
+.summary-strip__item + .summary-strip__item {
+  border-left: 1px solid var(--border);
+}
+
+.summary-strip__item span {
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+  font-weight: 500;
+}
+
+.summary-strip__item strong {
+  color: var(--text);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.summary-strip__item--accent strong {
+  color: var(--accent-active);
+  font-size: var(--fs-h3);
+  font-weight: 600;
+}
+
+@media (max-width: 800px) {
+  .summary-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .summary-strip__item:nth-child(3) {
+    border-left: 0;
+  }
+  .summary-strip__item:nth-child(n + 3) {
+    border-top: 1px solid var(--border);
+  }
+}
+
+@media (max-width: 460px) {
+  .summary-strip {
+    grid-template-columns: 1fr;
+  }
+  .summary-strip__item + .summary-strip__item {
+    border-top: 1px solid var(--border);
+    border-left: 0;
+  }
+}
+

@@ -1,0 +1,115 @@
+/* ACC-3 Accounts Receivable table refinements. */
+.receivables-page {
+  font-family: var(--font-accounting);
+  color: var(--text);
+}
+
+.receivables-page .page-header {
+  align-items: center;
+  margin: var(--space-4) 0 var(--space-3);
+}
+
+.receivables-page .page-header h1 {
+  margin: 0;
+  font-size: var(--fs-h3);
+  letter-spacing: -0.02em;
+}
+
+.receivables-page .ar-section {
+  margin-top: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.receivables-page .ar-unbilled-table,
+.receivables-page .ar-invoices-table {
+  width: 100%;
+  font-family: var(--font-accounting);
+  font-size: var(--fs-small);
+}
+
+.receivables-page .ar-unbilled-table th:nth-child(1) { width: 34%; }
+.receivables-page .ar-unbilled-table th:nth-child(2) { width: 16%; }
+.receivables-page .ar-unbilled-table th:nth-child(3) { width: 14%; }
+.receivables-page .ar-unbilled-table th:nth-child(4) { width: 12%; }
+.receivables-page .ar-unbilled-table th:nth-child(5) { width: 12%; }
+.receivables-page .ar-unbilled-table th:nth-child(6) { width: 12%; }
+
+.receivables-page .ar-invoices-table th:nth-child(1) { width: 13%; }
+.receivables-page .ar-invoices-table th:nth-child(2) { width: 21%; }
+.receivables-page .ar-invoices-table th:nth-child(3) { width: 16%; }
+.receivables-page .ar-invoices-table th:nth-child(4) { width: 9%; }
+.receivables-page .ar-invoices-table th:nth-child(5) { width: 10%; }
+.receivables-page .ar-invoices-table th:nth-child(6) { width: 11%; }
+.receivables-page .ar-invoices-table th:nth-child(7) { width: 9%; }
+.receivables-page .ar-invoices-table th:nth-child(8) { width: 10%; }
+.receivables-page .ar-invoices-table th:nth-child(9) { width: 10%; }
+
+.receivables-page .ar-unbilled-table th,
+.receivables-page .ar-invoices-table th {
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.receivables-page .ar-customer-cell {
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}
+
+.receivables-page .ar-customer-cell strong {
+  display: block;
+}
+
+.receivables-page .ar-customer-cell .subtext {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+}
+
+.receivables-page .ar-mono {
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+
+.receivables-page .ar-money {
+  font-weight: 600;
+}
+
+.receivables-page .data-table th.num,
+.receivables-page .data-table td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+
+.receivables-page .ar-due-flag {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fs-caption);
+  font-weight: 600;
+}
+
+.receivables-page .ar-due-flag--overdue {
+  color: var(--danger);
+}
+
+.receivables-page .ar-due-flag--soon {
+  color: var(--warning, #b45309);
+}
+
+.receivables-page .ar-empty-state {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-4);
+  color: var(--text-muted);
+  text-align: center;
+  white-space: normal;
+}
+
+.receivables-page .ar-empty-state strong {
+  color: var(--text);
+}
