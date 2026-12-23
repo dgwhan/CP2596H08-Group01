@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Receivables', 'acc-receivables-unbilled', ~{::section})}">
+<body>
+<section class="pricing-page payroll-ui receivables-page">
+  <link rel="stylesheet" th:href="@{/accountant/styles/accountant.css}">
+  <link rel="stylesheet" th:href="@{/accountant/styles/receivables.css}">
+
+  <div class="page-header">
+    <div>
+      <h1>Unbilled orders</h1>
+      <p class="page-header__meta">Delivered or returned non-COD orders on active postpaid contracts ready to be billed.</p>
+    </div>
+  </div>
+
+  <div th:replace="~{shared/components/toast-region :: toastRegion}"></div>
+
+  <div class="summary-strip" aria-label="Unbilled summary">
+    <article class="summary-strip__item">
+      <span>Customers ready to bill</span>
+      <strong th:text="${#lists.size(unbilledSenders)}">0</strong>
+    </article>
+    <article class="summary-strip__item">
+      <span>Eligible orders</span>
+      <strong th:text="${summary.unbilledOrderCount}">0</strong>
+    </article>
+    <article class="summary-strip__item summary-strip__item--accent">
+      <span>Unbilled total fee</span>
+      <strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(summary.unbilledAmount)}">0 ₫</strong>
+    </article>
+    <article class="summary-strip__item">
+      <span>Current outstanding</span>
+      <strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(summary.totalOutstanding)}">0 ₫</strong>
+    </article>
+  </div>
+
+  <div class="pricing-surface ar-section">
+    <div th:replace="~{shared/components/data-table :: table(~{::#ar-unbilled-head}, ~{::#ar-unbilled-body}, 'ar-unbilled-table')}">
+      <table>
+        <thead id="ar-unbilled-head">
+        <tr>
+          <th>Customer</th>
+          <th>Contract</th>
+          <th>Billing cycle</th>
+          <th class="num">Payment term</th>
+          <th class="num">Eligible orders</th>
+          <th class="num">Total fee</th>
+        </tr>
+        </thead>
+        <tbody id="ar-unbilled-body">
+        <tr th:if="${#lists.isEmpty(unbilledSenders)}">
+          <td colspan="6" class="ar-empty-state">
+            <strong>No unbilled contract orders</strong>
+            <span>All eligible delivered or returned non-COD orders have already been included in invoices.</span>
+          </td>
+        </tr>
+        <tr th:each="row : ${unbilledSenders}">
+          <td class="ar-customer-cell">
+            <strong th:text="${row.customerName}">Customer</strong>
+            <span class="subtext" th:text="${row.customerCode}">CUST-001</span>
+          </td>
+          <td class="ar-mono" th:text="${row.contractNo}">HD-2026-001</td>
+          <td th:text="${row.billingCycle != null ? #strings.capitalize(#strings.toLowerCase(row.billingCycle.name())) : '—'}">Monthly</td>
+          <td class="num" th:text="|${row.paymentTermDays} days|">15 days</td>
+          <td class="num" th:text="${row.orderCount}">0</td>
+          <td class="num ar-money" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(row.totalAmount)}">0 ₫</td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+</body>
+</html>
+

@@ -23,12 +23,6 @@ public class AccountantController {
                 "COD settlement tools will appear here once this module is built.");
     }
 
-    @GetMapping("/receivables")
-    public String receivables(Model model) {
-        return placeholder(model, "Receivables", "acc-receivables",
-                "Receivables tools will appear here once this module is built.");
-    }
-
     @GetMapping("/payroll")
     public String payroll(Model model) {
         return "redirect:/payroll/periods";

@@ -52,27 +52,27 @@
     </div>
   </dialog>
 
-  <div class="payroll-summary-grid">
-    <article class="pricing-surface payroll-summary-card">
+  <div class="summary-strip">
+    <article class="summary-strip__item">
       <span>Periods</span>
       <strong th:text="${periodCount}">0</strong>
     </article>
-    <article class="pricing-surface payroll-summary-card">
+    <article class="summary-strip__item">
       <span>Staff lines</span>
       <strong th:text="${staffCount}">0</strong>
     </article>
-    <article class="pricing-surface payroll-summary-card">
+    <article class="summary-strip__item summary-strip__item--accent">
       <span>Calculated net pay</span>
       <strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(netPayTotal)}">—</strong>
     </article>
-    <article class="pricing-surface payroll-summary-card">
+    <article class="summary-strip__item">
       <span>Awaiting calculation</span>
       <strong th:text="${uncalculatedCount}">0</strong>
     </article>
   </div>
 
   <div class="pricing-surface payroll-period-list">
-    <form class="payroll-filters" th:action="@{/payroll/periods}" method="get">
+    <form class="filter-bar" th:action="@{/payroll/periods}" method="get">
       <label>Period type
         <select class="input select" name="type">
           <option value="">All types</option>
