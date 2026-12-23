@@ -104,18 +104,22 @@
         </thead>
         <tbody id="payroll-periods-table-body">
         <tr th:if="${#lists.isEmpty(periods) and !hasAnyPeriods}">
-          <td colspan="7" class="payroll-periods-table__empty">
-            <strong>No payroll periods yet</strong>
-            <span th:if="${canOpenPeriod}">Create the first period, then review its roster and pay details.</span>
-            <button class="btn btn--primary" type="button" data-open-period-dialog th:if="${canOpenPeriod}">Open first payroll period</button>
-            <span th:unless="${canOpenPeriod}">Create a pay policy before opening a period.</span>
-            <a class="btn btn--primary" th:href="@{/payroll/policies}" th:unless="${canOpenPeriod}">Create first pay policy</a>
+          <td colspan="7" class="payroll-periods-table__empty-cell">
+            <div class="payroll-periods-table__empty">
+              <strong>No payroll periods yet</strong>
+              <span th:if="${canOpenPeriod}">Create the first period, then review its roster and pay details.</span>
+              <button class="btn btn--primary" type="button" data-open-period-dialog th:if="${canOpenPeriod}">Open first payroll period</button>
+              <span th:unless="${canOpenPeriod}">Create a pay policy before opening a period.</span>
+              <a class="btn btn--primary" th:href="@{/payroll/policies}" th:unless="${canOpenPeriod}">Create first pay policy</a>
+            </div>
           </td>
         </tr>
         <tr th:if="${#lists.isEmpty(periods) and hasAnyPeriods}">
-          <td colspan="7" class="payroll-periods-table__empty">
-            <strong>No periods match these filters.</strong>
-            <a class="btn btn--ghost" th:href="@{/payroll/periods}">Clear filters</a>
+          <td colspan="7" class="payroll-periods-table__empty-cell">
+            <div class="payroll-periods-table__empty">
+              <strong>No periods match these filters.</strong>
+              <a class="btn btn--ghost" th:href="@{/payroll/periods}">Clear filters</a>
+            </div>
           </td>
         </tr>
         <tr th:each="row : ${periods}">

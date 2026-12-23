@@ -99,24 +99,94 @@
 .payroll-ui .payroll-status.badge--cancelled { color: var(--danger); background: var(--danger-soft); }
 .payroll-ui .subtext { display: block; margin-top: 2px; color: var(--text-muted); font-size: var(--fs-caption); }
 
-.payroll-ui.payroll-periods-page .payroll-summary-grid { margin: var(--space-3) 0 var(--space-4); }
+/* Summary KPI cards */
+.payroll-ui.payroll-periods-page .payroll-summary-grid {
+  margin: var(--space-3) 0 var(--space-4);
+}
 .payroll-ui.payroll-periods-page .payroll-summary-card {
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: var(--space-1);
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
 }
-.payroll-ui.payroll-periods-page .payroll-summary-card span { color: var(--text-muted); font-size: var(--fs-caption); font-weight: 500; }
-.payroll-ui.payroll-periods-page .payroll-summary-card strong { color: var(--text); font-size: var(--fs-body); font-weight: 600; font-variant-numeric: tabular-nums lining-nums; }
-.payroll-ui.payroll-periods-page .payroll-summary-card:nth-child(3) strong { color: var(--accent-active); font-size: var(--fs-h3); font-weight: 600; }
+.payroll-ui.payroll-periods-page .payroll-summary-card span {
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+  font-weight: 500;
+}
+.payroll-ui.payroll-periods-page .payroll-summary-card strong {
+  color: var(--text);
+  font-size: var(--fs-h3);
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.payroll-ui.payroll-periods-page .payroll-summary-card:nth-child(3) strong {
+  color: var(--accent-active);
+}
+
+/* Filter bar */
 .payroll-ui .payroll-period-list { margin-top: 0; }
-.payroll-ui .payroll-filters { display: flex; align-items: end; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: var(--space-3) 0 var(--space-4); }
-.payroll-ui .payroll-filters label { position: relative; display: grid; gap: var(--space-1); min-width: calc(var(--space-9) + var(--space-6)); color: var(--text-muted); font-size: var(--fs-small); font-weight: 500; }
-.payroll-ui .payroll-filters select.select { width: 100%; height: var(--height-control-compact); padding: 0 var(--space-5) 0 var(--space-2); border: 1px solid var(--border-strong); border-radius: var(--radius-control); font-size: var(--fs-small); appearance: none; background-image: none; }
-.payroll-ui .payroll-filters label:has(select)::after { content: ""; position: absolute; right: var(--space-3); bottom: calc(var(--height-control-compact) / 2); width: var(--space-1); height: var(--space-1); border-right: 1px solid var(--text-muted); border-bottom: 1px solid var(--text-muted); transform: translateY(50%) rotate(45deg); pointer-events: none; }
-.payroll-ui .payroll-filters .btn { align-self: end; height: var(--height-control-compact); padding: 0 var(--space-3); border-radius: var(--radius-control); font-size: var(--fs-small); }
-.payroll-ui .payroll-filters .btn--secondary { color: var(--text); background: var(--surface-subtle); border-color: var(--border-strong); }
-.payroll-ui .payroll-filters .btn--ghost { color: var(--text-muted); text-decoration: none; }
+.payroll-ui .payroll-filters {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3) 0 var(--space-4);
+}
+.payroll-ui .payroll-filters label {
+  position: relative;
+  display: grid;
+  gap: var(--space-1);
+  min-width: calc(var(--space-9) + var(--space-6));
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+.payroll-ui .payroll-filters select.select {
+  width: 100%;
+  height: var(--height-control-compact);
+  padding: 0 var(--space-5) 0 var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  font-size: var(--fs-small);
+  appearance: none;
+  background-image: none;
+}
+.payroll-ui .payroll-filters label:has(select)::after {
+  content: "";
+  position: absolute;
+  right: var(--space-3);
+  bottom: calc(var(--height-control-compact) / 2);
+  width: var(--space-1);
+  height: var(--space-1);
+  border-right: 1px solid var(--text-muted);
+  border-bottom: 1px solid var(--text-muted);
+  transform: translateY(50%) rotate(45deg);
+  pointer-events: none;
+}
+.payroll-ui .payroll-filters .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: end;
+  height: var(--height-control-compact);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-control);
+  font-size: var(--fs-small);
+}
+.payroll-ui .payroll-filters .btn--secondary {
+  color: var(--text);
+  background: var(--surface-subtle);
+  border-color: var(--border-strong);
+}
+.payroll-ui .payroll-filters .btn--ghost {
+  color: var(--text-muted);
+  text-decoration: none;
+}
 
 /* 7-column balanced table */
 .payroll-ui.payroll-periods-page .payroll-periods-table {
@@ -189,16 +259,24 @@
 .payroll-ui.payroll-periods-page .payroll-periods-table__status.is-closed { color: var(--accent-active); background: var(--info-soft); }
 .payroll-ui.payroll-periods-page .payroll-periods-table__status.is-paid { color: var(--success); background: var(--success-soft); }
 .payroll-ui.payroll-periods-page .payroll-periods-table__status.is-cancelled { color: var(--danger); background: var(--danger-soft); }
+
+/* Empty state (spans all 7 columns properly) */
+.payroll-ui.payroll-periods-page .payroll-periods-table .payroll-periods-table__empty-cell {
+  padding: 0;
+  text-align: center;
+  white-space: normal;
+}
 .payroll-ui.payroll-periods-page .payroll-periods-table__empty {
   display: grid;
   justify-items: center;
   gap: var(--space-2);
-  padding: var(--space-6) var(--space-4);
+  padding: var(--space-7, 3rem) var(--space-4);
   color: var(--text-muted);
   text-align: center;
-  white-space: normal;
 }
 .payroll-ui.payroll-periods-page .payroll-periods-table__empty strong { color: var(--text); }
+.payroll-ui.payroll-periods-page .payroll-periods-table__empty .btn { margin-top: var(--space-1); }
+
 .payroll-ui.payroll-periods-page .payroll-periods-table thead th { text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; }
 
 .payroll-ui .period-dialog { width: min(820px, calc(100vw - var(--space-4))); max-height: calc(100dvh - var(--space-4)); padding: 0; border: 0; background: transparent; }
