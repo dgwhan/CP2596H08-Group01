@@ -19,3 +19,10 @@
 .badge--delivered { background: var(--success-soft); color: var(--success); border-color: currentColor; }
 .badge--returned, .badge--rejected { background: var(--danger-soft); color: var(--danger); border-color: currentColor; }
 .badge--cancelled { background: var(--surface-card); color: var(--text-muted); border-color: currentColor; }
+
+/* Receivables */
+.badge--issued { background: var(--info-soft); color: var(--accent-active); }
+.badge--partially-paid { background: var(--warning-soft); color: var(--warning); }
+.badge--paid { background: var(--success-soft); color: var(--success); border-color: currentColor; }
+.badge--overdue { background: var(--danger-soft); color: var(--danger); }
+.badge--void { background: var(--neutral-soft); color: var(--neutral); }

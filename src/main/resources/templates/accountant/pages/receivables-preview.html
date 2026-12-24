@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Receivables', 'acc-receivables-unbilled', ~{::section})}">
+<body>
+<section class="pricing-page payroll-ui receivables-page">
+    <link rel="stylesheet" th:href="@{/accountant/styles/accountant.css}">
+    <link rel="stylesheet" th:href="@{/accountant/styles/receivables.css}">
+
+    <a class="ar-preview-back" th:href="@{/receivables/unbilled}">← Back to Unbilled orders</a>
+
+    <div class="page-header">
+        <div>
+            <h1>Invoice preview</h1>
+            <p class="page-header__meta" th:text="|${preview.customerName}, contract ${preview.contractNo}|"></p>
+            <p class="page-header__meta"
+               th:text="|Period ${#temporals.format(preview.periodFrom, 'dd/MM/yyyy')} to ${#temporals.format(preview.periodTo, 'dd/MM/yyyy')}. Due ${#temporals.format(preview.dueDate, 'dd/MM/yyyy')}.|"></p>
+        </div>
+    </div>
+
+    <form class="filter-bar" method="get" th:action="@{/receivables/invoices/preview}">
+        <input type="hidden" name="customerId" th:value="${preview.customerId}">
+        <input type="hidden" name="contractId" th:value="${preview.contractId}">
+        <label>Billing period date (dd/MM/yyyy)
+            <input class="input" type="text" name="periodDate" required inputmode="numeric"
+                   pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" placeholder="dd/MM/yyyy"
+                   th:value="${dateInput != null ? dateInput : #temporals.format(preview.ref, 'dd/MM/yyyy')}">
+        </label>
+        <button class="btn btn--secondary" type="submit">Change period</button>
+    </form>
+    <p class="ar-preview-date-error" role="alert" th:if="${dateError}" th:text="${dateError}"></p>
+
+    <div class="ar-preview-panel">
+      <div class="pricing-surface ar-section">
+        <div th:replace="~{shared/components/data-table :: table(~{::#ar-preview-head}, ~{::#ar-preview-body}, 'ar-preview-table')}">
+            <table>
+                <thead id="ar-preview-head">
+                <tr><th>Waybill</th><th>Completed</th><th class="num">Fee</th><th class="num">Surcharge</th><th class="num">Discount</th><th class="num">Total</th><th class="table-action-col">Action</th></tr>
+                </thead>
+                <tbody id="ar-preview-body">
+                <tr th:if="${#lists.isEmpty(preview.lines)}"><td colspan="7" class="ar-empty-state">No orders to bill in this period.</td></tr>
+                <tr th:each="l : ${preview.lines}">
+                    <td class="ar-mono" th:text="${l.waybillNo}"></td>
+                    <td>
+                        <span th:text="${#temporals.format(l.completedOn, 'dd/MM/yyyy')}"></span>
+                        <span class="subtext ar-due-flag ar-due-flag--overdue" th:if="${l.carriedOver}"
+                              th:text="|Prior period (${#temporals.format(l.completedOn, 'MM/yyyy')})|"></span>
+                    </td>
+                    <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(l.fee)}"></td>
+                    <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(l.surcharge)}"></td>
+                    <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(l.discount)}"></td>
+                    <td class="num ar-money" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(l.total)}"></td>
+                    <td class="table-action-col">
+                        <a th:replace="~{shared/components/table-action :: link(@{/receivables/orders/{id}(id=${l.orderId},customerId=${preview.customerId},contractId=${preview.contractId},ref=${preview.ref})}, 'View details')}"></a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+      </div>
+      <footer class="ar-preview-footer">
+       <div class="ar-preview-totals">
+        <p th:if="${preview.carriedTotal.signum() > 0}">
+          <span>Prior period</span>
+          <strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(preview.carriedTotal)}"></strong>
+        </p>
+        <p class="ar-preview-total">
+          <span>Invoice total</span>
+          <strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(preview.total)}"></strong>
+        </p>
+       </div>
+       <form method="post" th:action="@{/receivables/invoices}" th:unless="${#lists.isEmpty(preview.lines) or dateError != null}">
+        <input type="hidden" name="customerId" th:value="${preview.customerId}">
+        <input type="hidden" name="contractId" th:value="${preview.contractId}">
+        <input type="hidden" name="ref" th:value="${preview.ref}">
+        <input type="hidden" name="expectedTotal" th:value="${preview.total}">
+        <button class="btn btn--primary" type="submit">Issue invoice</button>
+       </form>
+      </footer>
+    </div>
+</section>
+</body>
+</html>

@@ -9,6 +9,8 @@ import com.example.logistics.accountant.repository.ArInvoiceRepository;
 import com.example.logistics.entities.AdjustmentNote;
 import com.example.logistics.entities.Invoice;
 import com.example.logistics.entities.enums.AdjustmentDirection;
+import com.example.logistics.entities.enums.CustomerType;
+import com.example.logistics.entities.enums.FeeSettlement;
 import com.example.logistics.entities.enums.InvoiceStatus;
 import com.example.logistics.entities.enums.OrderStatus;
 import com.example.logistics.entities.enums.RequestStatus;
@@ -45,7 +47,8 @@ public class ArInvoiceService {
                 .toList();
 
         List<ArEligibleOrderRepository.UnbilledSenderRow> unbilledSenders =
-                eligibleOrders.findUnbilledSenders(List.of(OrderStatus.DELIVERED, OrderStatus.RETURNED));
+                eligibleOrders.findUnbilledSenders(List.of(OrderStatus.DELIVERED, OrderStatus.RETURNED),
+                        CustomerType.BUSINESS, FeeSettlement.SENDER_PAY);
 
         ArReceivablesSummary summary = buildSummary(allItems, unbilledSenders);
 
@@ -85,20 +88,19 @@ public class ArInvoiceService {
     /** Public check for ADM-2 before terminating a corporate customer's contract. */
     @Transactional(readOnly = true)
     public boolean hasOutstandingDebt(Long customerId) {
-        return getCustomerOutstandingBalance(customerId).signum() > 0;
+        return getCustomerOutstandingBalance(customerId).signum() > 0
+                || eligibleOrders.countUnbilled(customerId, List.of(OrderStatus.DELIVERED, OrderStatus.RETURNED),
+                        CustomerType.BUSINESS, FeeSettlement.SENDER_PAY) > 0;
     }
 
     @Transactional(readOnly = true)
     public BigDecimal getCustomerOutstandingBalance(Long customerId) {
-        List<Invoice> openInvoices = invoices.findByCustomerIdAndStatusInOrderByIssueDateAscIdAsc(
-                customerId, List.of(InvoiceStatus.ISSUED, InvoiceStatus.PARTIALLY_PAID));
-        if (openInvoices.isEmpty()) return BigDecimal.ZERO;
-        Map<Long, BigDecimal> adjMap = computeAdjustmentNetByInvoice(openInvoices);
-        return openInvoices.stream()
-                .map(inv -> inv.getTotalAmount()
-                        .add(adjMap.getOrDefault(inv.getId(), BigDecimal.ZERO))
-                        .subtract(inv.getPaidAmount()))
-                .filter(balance -> balance.signum() > 0)
+        List<Invoice> invoiceList = invoices.findByCustomerIdAndStatusInOrderByIssueDateAscIdAsc(
+                customerId, List.of(InvoiceStatus.ISSUED, InvoiceStatus.PARTIALLY_PAID, InvoiceStatus.PAID));
+        if (invoiceList.isEmpty()) return BigDecimal.ZERO;
+        Map<Long, BigDecimal> adjMap = computeAdjustmentNetByInvoice(invoiceList);
+        return invoiceList.stream()
+                .map(inv -> ArInvoiceBalance.outstanding(inv, adjMap.getOrDefault(inv.getId(), BigDecimal.ZERO)))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
@@ -119,8 +121,8 @@ public class ArInvoiceService {
 
     private static ArInvoiceListItem toListItem(Invoice invoice, BigDecimal adjNet, LocalDate today, LocalDate dueSoonEnd) {
         BigDecimal effectiveTotal = invoice.getTotalAmount().add(adjNet);
-        BigDecimal balance = effectiveTotal.subtract(invoice.getPaidAmount()).max(BigDecimal.ZERO);
-        boolean open = balance.signum() > 0 && invoice.getStatus() != InvoiceStatus.PAID;
+        BigDecimal balance = ArInvoiceBalance.outstanding(invoice, adjNet);
+        boolean open = balance.signum() > 0;
         boolean overdue = open && invoice.getDueDate().isBefore(today);
         boolean dueSoon = open && !invoice.getDueDate().isBefore(today) && !invoice.getDueDate().isAfter(dueSoonEnd);
         return new ArInvoiceListItem(invoice, adjNet, effectiveTotal, balance, overdue, dueSoon);
@@ -147,4 +149,3 @@ public class ArInvoiceService {
                 totalOutstanding, overdueAmount, overdueCount, dueSoonCount, unbilledOrderCount, unbilledAmount);
     }
 }
-

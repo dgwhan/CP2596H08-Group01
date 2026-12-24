@@ -9,11 +9,12 @@
   <div class="page-header">
     <div>
       <h1>Unbilled orders</h1>
-      <p class="page-header__meta">Delivered or returned non-COD orders on active postpaid contracts ready to be billed.</p>
+      <p class="page-header__meta">Delivered or returned non-COD orders on postpaid contracts ready to be billed.</p>
     </div>
   </div>
 
   <div th:replace="~{shared/components/toast-region :: toastRegion}"></div>
+  <p role="status" th:if="${message}" th:text="${message}"></p>
 
   <div class="summary-strip" aria-label="Unbilled summary">
     <article class="summary-strip__item">
@@ -45,11 +46,12 @@
           <th class="num">Payment term</th>
           <th class="num">Eligible orders</th>
           <th class="num">Total fee</th>
+          <th class="table-action-col">Action</th>
         </tr>
         </thead>
         <tbody id="ar-unbilled-body">
         <tr th:if="${#lists.isEmpty(unbilledSenders)}">
-          <td colspan="6" class="ar-empty-state">
+          <td colspan="7" class="ar-empty-state">
             <strong>No unbilled contract orders</strong>
             <span>All eligible delivered or returned non-COD orders have already been included in invoices.</span>
           </td>
@@ -64,6 +66,9 @@
           <td class="num" th:text="|${row.paymentTermDays} days|">15 days</td>
           <td class="num" th:text="${row.orderCount}">0</td>
           <td class="num ar-money" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(row.totalAmount)}">0 ₫</td>
+          <td class="table-action-col">
+            <a th:replace="~{shared/components/table-action :: link(@{/receivables/invoices/preview(customerId=${row.customerId},contractId=${row.contractId})}, 'Preview invoice')}"></a>
+          </td>
         </tr>
         </tbody>
       </table>
@@ -72,4 +77,3 @@
 </section>
 </body>
 </html>
-

@@ -14,6 +14,7 @@
   </div>
 
   <div th:replace="~{shared/components/toast-region :: toastRegion}"></div>
+  <p role="status" th:if="${message}" th:text="${message}"></p>
 
   <div class="summary-strip" aria-label="Receivables summary">
     <article class="summary-strip__item summary-strip__item--accent">
@@ -70,12 +71,12 @@
           <th>Invoice no.</th>
           <th>Customer</th>
           <th>Billing period</th>
-          <th class="num">Issue date</th>
-          <th class="num">Due date</th>
+          <th>Issue / due date</th>
           <th class="num">Effective total</th>
           <th class="num">Paid</th>
           <th class="num">Balance</th>
           <th>Status</th>
+          <th class="table-action-col">Action</th>
         </tr>
         </thead>
         <tbody id="ar-invoices-body">
@@ -93,30 +94,31 @@
           </td>
         </tr>
         <tr th:each="item : ${invoices}">
-          <td class="ar-mono" th:text="${item.invoice.invoiceNo}">INV-202612-0001</td>
+          <td class="ar-invoice-number" th:text="${item.invoice.invoiceNo}">INV-202612-0001</td>
           <td class="ar-customer-cell">
             <strong th:text="${item.invoice.customer.name}">Customer</strong>
             <span class="subtext" th:text="${item.invoice.contract.contractNo}">HD-2026-001</span>
           </td>
-          <td class="ar-mono"
-              th:text="|${#temporals.format(item.invoice.periodFrom, 'dd/MM/yyyy')} – ${#temporals.format(item.invoice.periodTo, 'dd/MM/yyyy')}|">01/12/2026 – 31/12/2026</td>
-          <td class="num" th:text="${#temporals.format(item.invoice.issueDate, 'dd/MM/yyyy')}">01/01/2027</td>
-          <td class="num">
-            <span th:text="${#temporals.format(item.invoice.dueDate, 'dd/MM/yyyy')}">16/01/2027</span>
+          <td class="ar-date-cell"
+              th:text="|${#temporals.format(item.invoice.periodFrom, item.invoice.periodFrom.year == item.invoice.periodTo.year ? 'dd/MM' : 'dd/MM/yyyy')} – ${#temporals.format(item.invoice.periodTo, 'dd/MM/yyyy')}|">01/12 – 31/12/2026</td>
+          <td class="ar-date-cell">
+            <span th:text="|Issued ${#temporals.format(item.invoice.issueDate, 'dd/MM/yyyy')}|"></span>
+            <span class="ar-cell-subtext" th:text="|Due ${#temporals.format(item.invoice.dueDate, 'dd/MM/yyyy')}|"></span>
             <span class="subtext ar-due-flag ar-due-flag--overdue" th:if="${item.overdue}">Overdue</span>
             <span class="subtext ar-due-flag ar-due-flag--soon" th:if="${item.dueSoon}">Due soon</span>
           </td>
           <td class="num">
-            <span th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(item.effectiveTotal)}">0 ₫</span>
-            <span class="subtext" th:if="${item.adjustmentNet.signum() != 0}"
-                  th:text="|Adj: ${(item.adjustmentNet.signum() > 0 ? '+' : '') + T(com.example.logistics.common.ui.MoneyDisplay).vnd(item.adjustmentNet)}|"></span>
+            <span th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(item.effectiveTotal)}">0 đ</span>
+            <span class="ar-cell-subtext" th:if="${item.adjustmentNet.signum() != 0}"
+                  th:text="|Adj: ${(item.adjustmentNet.signum() > 0 ? '+' : '') + T(com.example.logistics.common.ui.MoneyDisplay).vndText(item.adjustmentNet)}|"></span>
           </td>
-          <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(item.invoice.paidAmount)}">0 ₫</td>
-          <td class="num ar-money" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(item.balance)}">0 ₫</td>
+          <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(item.invoice.paidAmount)}">0 đ</td>
+          <td class="num ar-money" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(item.balance)}">0 đ</td>
           <td>
-            <span class="payroll-status"
-                  th:classappend="${item.invoice.status.name() == 'PAID' ? 'badge--paid' : (item.invoice.status.name() == 'PARTIALLY_PAID' ? 'badge--closed' : 'badge--draft')}"
-                  th:text="${item.invoice.status.name() == 'PARTIALLY_PAID' ? 'Partially paid' : #strings.capitalize(#strings.toLowerCase(item.invoice.status.name()))}">Issued</span>
+            <span th:replace="~{fragments/status-badge :: status(${item.invoice.status.name()}, ${item.invoice.status.name() == 'PARTIALLY_PAID' ? 'Partially paid' : #strings.capitalize(#strings.toLowerCase(item.invoice.status.name()))})}"></span>
+          </td>
+          <td class="table-action-col">
+            <a th:replace="~{shared/components/table-action :: link(@{/receivables/invoices/{id}(id=${item.invoice.id})}, 'View')}"></a>
           </td>
         </tr>
         </tbody>
@@ -126,4 +128,3 @@
 </section>
 </body>
 </html>
-
