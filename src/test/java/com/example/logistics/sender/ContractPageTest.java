@@ -9,6 +9,7 @@ import com.example.logistics.pricing.repository.SurchargeRepository;
 import com.example.logistics.sender.controller.SenderController;
 import com.example.logistics.sender.repository.ContractAppendixRepository;
 import com.example.logistics.sender.repository.PriceRateRepository;
+import com.example.logistics.sender.service.SenderDashboardService;
 import com.example.logistics.sender.service.SenderService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,6 +38,7 @@ class ContractPageTest {
     private final LocalDate today = LocalDate.now();
     @Autowired MockMvc mvc;
     @MockitoBean SenderService senders;
+    @MockitoBean SenderDashboardService dashboards;
     @MockitoBean ContractAppendixRepository appendices;
     @MockitoBean PriceRateRepository rates;
     @MockitoBean SurchargeRepository surcharges;

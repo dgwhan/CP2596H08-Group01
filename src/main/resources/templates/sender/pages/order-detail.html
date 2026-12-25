@@ -12,6 +12,7 @@
       <button class="btn btn--danger" type="button" data-dialog-open="cancel-order" th:if="${editable or changeable}">Cancel order</button>
       <a class="btn btn--secondary" th:if="${editable}" th:href="@{/orders/{no}/edit(no=${order.waybillNo})}">Edit order</a>
       <a class="btn btn--secondary" th:if="${changeable}" th:href="@{/orders/{no}/change(no=${order.waybillNo})}">Change order</a>
+      <a class="btn btn--secondary" th:if="${complainable}" th:href="@{/complaints/new(order=${order.waybillNo})}">File a complaint</a>
       <form th:if="${order.status.name() == 'DRAFT'}" method="post" th:action="@{/orders/{no}/send(no=${order.waybillNo})}">
         <button class="btn btn--primary" type="submit">Send to KARGO</button>
       </form>
@@ -27,11 +28,11 @@
   <p class="field__help" th:if="${!changeable and {'CONFIRMED', 'PICKED_UP', 'IN_TRANSIT', 'OUT_FOR_DELIVERY'}.contains(order.status.name())}">
     This order is already on its way. To change or cancel it, please contact KARGO directly.</p>
 
-  <div th:replace="~{sender/components/order-shipment :: card(${order}, ${item}, ${goodsLabel})}"></div>
+  <div th:replace="~{shared/components/order-shipment :: card(${order}, ${item}, ${goodsLabel})}"></div>
 
-  <div th:replace="~{sender/components/order-fee :: card(${order}, ${fees})}"></div>
+  <div th:replace="~{shared/components/order-fee :: card(${order}, ${fees})}"></div>
 
-  <div th:replace="~{sender/components/order-journey :: card(${steps})}"></div>
+  <div th:replace="~{shared/components/order-journey :: card(${steps})}"></div>
 
   <div th:replace="~{sender/components/order-change-history :: card(${changes})}"></div>
 

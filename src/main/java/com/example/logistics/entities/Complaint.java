@@ -15,6 +15,8 @@ import java.time.Instant;
 @Entity
 public class Complaint {
     @Id
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "app_id")
+    @SequenceGenerator(name = "app_id", sequenceName = "app_id_seq", allocationSize = 1)
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -50,4 +52,7 @@ public class Complaint {
     private ComplaintStatus status;
 
     private Instant dueAt;
+
+    @Column(nullable = false, updatable = false)
+    private Instant createdAt = Instant.now();
 }

@@ -124,7 +124,7 @@
 .badge--awaiting-redelivery, .badge--delivery-failed { background: var(--warning-soft); color: var(--warning); }
 .badge--returning { background: var(--danger-soft); color: var(--danger); }
 /* kết thúc: thêm viền để phân biệt */
-.badge--delivered { background: var(--success-soft); color: var(--success); border-color: currentColor; }
+.badge--delivered, .badge--resolved { background: var(--success-soft); color: var(--success); border-color: currentColor; }
 .badge--returned, .badge--rejected { background: var(--danger-soft); color: var(--danger); border-color: currentColor; }
 .badge--cancelled { background: var(--surface-card); color: var(--text-muted); border-color: currentColor; }
 

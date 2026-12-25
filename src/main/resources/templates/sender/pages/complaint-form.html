@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('File a complaint', 'snd-complaints', ~{::section})}">
+<body>
+<section>
+  <div class="page-header">
+    <div>
+      <h1>File a complaint</h1>
+      <p class="page-header__meta">Order <span class="code" th:text="${order.waybillNo}"></span></p>
+    </div>
+  </div>
+  <div th:replace="~{fragments/flash :: flash}"></div>
+
+  <form class="card" method="post" enctype="multipart/form-data" th:object="${form}" th:action="@{/complaints}">
+    <div class="card__body">
+      <input type="hidden" name="order" th:value="${order.waybillNo}">
+      <div class="form-grid">
+        <div th:replace="~{sender/components/form-fields :: choiceField('type', 'What went wrong', ${types})}"></div>
+        <div th:replace="~{sender/components/form-fields :: numberField('claimAmount', 'Compensation you ask for (VND)', true, '0', '999999999999', '1')}"></div>
+      </div>
+      <div class="field">
+        <label class="field__label" for="description">Description<span class="field__required" aria-hidden="true">*</span></label>
+        <textarea class="textarea" th:field="*{description}" rows="5" required maxlength="1000"
+                  th:errorclass="is-invalid" aria-describedby="description-error"></textarea>
+        <p class="field__error" id="description-error" th:errors="*{description}"></p>
+      </div>
+      <div class="field">
+        <label class="field__label" for="files" th:text="|Photos or documents (at most ${maxFiles})|"></label>
+        <input class="input" id="files" name="files" type="file" multiple accept=".pdf,.png,.jpg,.jpeg" aria-describedby="files-help">
+        <p class="field__help" id="files-help">PDF, PNG or JPG, up to 5 MB each. Select all files at once.</p>
+      </div>
+      <p class="field__help">A wrong COD amount complaint keeps this order out of COD settlement until it is resolved.</p>
+      <div class="btn-group">
+        <button class="btn btn--primary" type="submit">Send complaint</button>
+        <a class="btn btn--ghost" th:href="@{/orders/{no}(no=${order.waybillNo})}">Back to order</a>
+      </div>
+    </div>
+  </form>
+</section>
+</body>
+</html>

@@ -31,6 +31,7 @@
 ## 4. SND-4: Khiếu nại & Bồi thường
 - Tạo khiếu nại từ đơn (`LOST`, `DAMAGED`, `DELAYED`, `MISSING_ITEM`, `COD_MISMATCH`), mô tả, số tiền đề nghị, tối đa 3 tệp đính kèm.
 - Đơn `DELIVERED` chỉ được khiếu nại trong `complaint_deadline_days` của hợp đồng.
+- Trạng thái: `OPEN` (Mới) → `RESOLVED` (chấp nhận) hoặc `REJECTED` (từ chối), không sửa sau khi giải quyết. Đơn không có hợp đồng dùng thời hạn mặc định 7 ngày.
 - Khiếu nại sai COD tự bật cờ tạm giữ đơn khỏi kỳ đối soát ACC-4 cho đến khi Admin giải quyết xong.
 
 ## 5. SND-D: Dashboard Sender

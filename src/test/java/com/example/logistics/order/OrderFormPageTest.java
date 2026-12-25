@@ -1,6 +1,7 @@
 package com.example.logistics.order;
 
 import com.example.logistics.auth.SecurityConfig;
+import com.example.logistics.complaint.service.ComplaintService;
 import com.example.logistics.entities.*;
 import com.example.logistics.entities.enums.OrderStatus;
 import com.example.logistics.entities.enums.ServiceType;
@@ -52,6 +53,7 @@ class OrderFormPageTest {
     @MockitoBean OrderStatusHistoryRepository history;
     @MockitoBean OrderChangeRequestRepository changes;
     @MockitoBean SenderService senders;
+    @MockitoBean ComplaintService complaints;
     @MockitoBean PickupAddressRepository addresses;
     @MockitoBean ProvinceRepository provinces;
     @MockitoBean WardCatalogRepository wards;

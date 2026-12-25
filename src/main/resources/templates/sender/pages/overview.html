@@ -3,17 +3,54 @@
       th:replace="~{shared/layout/base :: page('Overview', 'snd-dashboard', ~{::section})}">
 <body>
 <section>
+  <link rel="stylesheet" th:href="@{/sender/styles/dashboard.css}">
   <div class="page-header">
     <div>
       <h1 th:text="${sender.name}"></h1>
       <p class="page-header__meta" th:text="${sender.code}"></p>
     </div>
+    <a class="btn btn--secondary" th:href="@{/sender/export(from=${d.from},to=${d.to})}">Export to Excel</a>
   </div>
+  <div th:replace="~{fragments/flash :: flash}"></div>
   <div class="alert alert--warning" th:unless="${canOrder}" role="alert">
     Your account is suspended. You can view past data but cannot create new orders.
   </div>
   <div class="alert alert--warning" th:if="${canOrder and not hasPrices}" role="alert">
     No price table is in effect right now, so new orders are paused. Please contact KARGO.
+  </div>
+
+  <div th:replace="~{sender/components/period-filter :: form(${d.from}, ${d.to})}"></div>
+
+  <div th:replace="~{sender/components/dashboard-stats :: stats(${d})}"></div>
+
+  <div class="dash-charts">
+    <div th:replace="~{sender/components/orders-chart :: card(${d})}"></div>
+    <div th:replace="~{sender/components/delivery-result-chart :: card(${d})}"></div>
+  </div>
+
+  <div class="card">
+    <div class="card__header"><h2>Service history</h2></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Waybill</th><th>Created</th><th>Deliver to</th><th>Service</th><th class="num">COD</th><th class="num">Fee</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr th:each="o : ${orders}">
+            <td><a class="code" th:href="@{/orders/{no}(no=${o.waybillNo})}" th:text="${o.waybillNo}"></a></td>
+            <td th:text="${#temporals.format(o.createdAt.atZone(T(java.time.ZoneId).of('Asia/Ho_Chi_Minh')), 'dd/MM/yyyy')}"></td>
+            <td th:text="|${o.deliveryWard.name}, ${o.deliveryWard.province.name}|"></td>
+            <td th:text="${o.serviceType.name() == 'EXPRESS'} ? 'Express' : 'Standard'"></td>
+            <td class="num" th:text="|${#numbers.formatDecimal(o.codAmount, 1, 'COMMA', 0, 'POINT')} ₫|"></td>
+            <td class="num" th:text="|${#numbers.formatDecimal(o.totalFee, 1, 'COMMA', 0, 'POINT')} ₫|"></td>
+            <td><span th:replace="~{fragments/status-badge :: status(${o.status}, ${o.status.label})}"></span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="empty-state" th:if="${orders.empty}">
+      <svg class="icon" aria-hidden="true"><use href="#i-box"/></svg>
+      <p>No orders were created in this period.</p>
+    </div>
+    <nav th:replace="~{shared/components/pager :: pager(${orders}, |/sender?from=${d.from}&to=${d.to}|, null)}"></nav>
   </div>
 </section>
 </body>

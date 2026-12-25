@@ -2,6 +2,7 @@ package com.example.logistics.order.controller;
 
 import com.example.logistics.common.exception.ApiException;
 import com.example.logistics.common.util.Forms;
+import com.example.logistics.complaint.service.ComplaintService;
 import com.example.logistics.entities.Customer;
 import com.example.logistics.entities.OrderItem;
 import com.example.logistics.entities.PickupAddress;
@@ -14,6 +15,7 @@ import com.example.logistics.entities.enums.ServiceType;
 import com.example.logistics.location.ProvinceRepository;
 import com.example.logistics.location.WardCatalogRepository;
 import com.example.logistics.order.dto.OrderForm;
+import com.example.logistics.order.dto.OrderStep;
 import com.example.logistics.order.repository.OrderFeeLineRepository;
 import com.example.logistics.order.repository.OrderItemRepository;
 import com.example.logistics.order.repository.OrderStatusHistoryRepository;
@@ -70,12 +72,11 @@ public class SenderOrderController {
     private final OrderFeeLineRepository fees;
     private final OrderStatusHistoryRepository history;
     private final OrderChangeRequestRepository changes;
+    private final ComplaintService complaints;
     private final SenderService senders;
     private final PickupAddressRepository addresses;
     private final ProvinceRepository provinces;
     private final WardCatalogRepository wards;
-
-    public record Step(LocalDateTime at, OrderStatus status, String note) {}
 
     public record ChangeLog(LocalDateTime at, String reason, Map<String, Object> detail, BigDecimal feeDiff) {}
 
@@ -161,14 +162,14 @@ public class SenderOrderController {
         model.addAttribute("goodsLabel", GoodsType.valueOf(item.getItemType()).getLabel());
         model.addAttribute("fees", fees.findByOrderIdOrderById(o.getId()));
         model.addAttribute("steps", history.findByOrderIdOrderByIdDesc(o.getId()).stream()
-                .map(h -> new Step(LocalDateTime.ofInstant(h.getChangedAt(), VN), h.getToStatus(), h.getNote()))
-                .toList());
+                .map(OrderStep::of).toList());
         model.addAttribute("changes", changes.findByOrderIdAndStatusOrderByIdDesc(o.getId(), RequestStatus.APPROVED)
                 .stream().map(c -> new ChangeLog(LocalDateTime.ofInstant(c.getCreatedAt(), VN), c.getReason(),
                         c.getChangeDetail(), c.getFeeDiff()))
                 .toList());
         model.addAttribute("editable", OrderService.isEditable(o));
         model.addAttribute("changeable", service.isChangeable(o));
+        model.addAttribute("complainable", complaints.problem(o) == null);
         model.addAttribute("printable", !NO_LABEL.contains(o.getStatus()));
         return "sender/pages/order-detail";
     }
