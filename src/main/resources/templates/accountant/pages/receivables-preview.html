@@ -6,26 +6,54 @@
     <link rel="stylesheet" th:href="@{/accountant/styles/accountant.css}">
     <link rel="stylesheet" th:href="@{/accountant/styles/receivables.css}">
 
-    <a class="ar-preview-back" th:href="@{/receivables/unbilled}">← Back to Unbilled orders</a>
+    <nav th:replace="~{shared/components/breadcrumb :: trail(${breadcrumbs})}"></nav>
 
     <div class="page-header">
         <div>
             <h1>Invoice preview</h1>
-            <p class="page-header__meta" th:text="|${preview.customerName}, contract ${preview.contractNo}|"></p>
+            <p class="page-header__meta" th:text="|${preview.customerName} · ${preview.contractNo}|"></p>
             <p class="page-header__meta"
                th:text="|Period ${#temporals.format(preview.periodFrom, 'dd/MM/yyyy')} to ${#temporals.format(preview.periodTo, 'dd/MM/yyyy')}. Due ${#temporals.format(preview.dueDate, 'dd/MM/yyyy')}.|"></p>
         </div>
     </div>
 
-    <form class="filter-bar" method="get" th:action="@{/receivables/invoices/preview}">
+    <div class="summary-strip ar-preview-summary" aria-label="Invoice summary">
+        <article class="summary-strip__item">
+            <span>Orders</span><strong th:text="${#numbers.formatInteger(preview.orderCount, 1, 'POINT')}">0</strong>
+        </article>
+        <article class="summary-strip__item">
+            <span>Prior period</span><strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(preview.carriedTotal)}">0 đ</strong>
+        </article>
+        <article class="summary-strip__item summary-strip__item--accent">
+            <span>Invoice total</span><strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(preview.total)}">0 đ</strong>
+        </article>
+        <form class="ar-preview-issue" method="post" th:action="@{/receivables/invoices}" th:if="${preview.orderCount > 0 and dateError == null}"
+              onsubmit="return confirm('Issue this invoice for all orders in the billing period?');">
+            <input type="hidden" name="customerId" th:value="${preview.customerId}">
+            <input type="hidden" name="contractId" th:value="${preview.contractId}">
+            <input type="hidden" name="ref" th:value="${preview.ref}">
+            <input type="hidden" name="expectedTotal" th:value="${preview.total}">
+            <button class="btn btn--primary" type="submit">Issue invoice</button>
+        </form>
+    </div>
+
+    <form class="filter-bar ar-preview-toolbar" method="get" th:action="@{/receivables/invoices/preview}">
         <input type="hidden" name="customerId" th:value="${preview.customerId}">
         <input type="hidden" name="contractId" th:value="${preview.contractId}">
-        <label>Billing period date (dd/MM/yyyy)
+        <input type="hidden" name="size" th:value="${pageSize}">
+        <label>Any date in period (dd/MM/yyyy)
             <input class="input" type="text" name="periodDate" required inputmode="numeric"
                    pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" placeholder="dd/MM/yyyy"
                    th:value="${dateInput != null ? dateInput : #temporals.format(preview.ref, 'dd/MM/yyyy')}">
         </label>
         <button class="btn btn--secondary" type="submit">Change period</button>
+        <label>Waybill
+            <input class="input" type="search" name="q" placeholder="Search waybill..." th:value="${query}">
+        </label>
+        <label class="ar-preview-checkbox">
+            <input type="checkbox" name="priorOnly" value="true" th:checked="${priorOnly}"> Prior period only
+        </label>
+        <button class="btn btn--secondary" type="submit">Filter</button>
     </form>
     <p class="ar-preview-date-error" role="alert" th:if="${dateError}" th:text="${dateError}"></p>
 
@@ -37,8 +65,8 @@
                 <tr><th>Waybill</th><th>Completed</th><th class="num">Fee</th><th class="num">Surcharge</th><th class="num">Discount</th><th class="num">Total</th><th class="table-action-col">Action</th></tr>
                 </thead>
                 <tbody id="ar-preview-body">
-                <tr th:if="${#lists.isEmpty(preview.lines)}"><td colspan="7" class="ar-empty-state">No orders to bill in this period.</td></tr>
-                <tr th:each="l : ${preview.lines}">
+                <tr th:if="${preview.page.empty}"><td colspan="7" class="ar-empty-state">No orders match this view.</td></tr>
+                <tr th:each="l : ${preview.page.content}">
                     <td class="ar-mono" th:text="${l.waybillNo}"></td>
                     <td>
                         <span th:text="${#temporals.format(l.completedOn, 'dd/MM/yyyy')}"></span>
@@ -57,24 +85,22 @@
             </table>
         </div>
       </div>
-      <footer class="ar-preview-footer">
-       <div class="ar-preview-totals">
-        <p th:if="${preview.carriedTotal.signum() > 0}">
-          <span>Prior period</span>
-          <strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(preview.carriedTotal)}"></strong>
-        </p>
-        <p class="ar-preview-total">
-          <span>Invoice total</span>
-          <strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(preview.total)}"></strong>
-        </p>
-       </div>
-       <form method="post" th:action="@{/receivables/invoices}" th:unless="${#lists.isEmpty(preview.lines) or dateError != null}">
-        <input type="hidden" name="customerId" th:value="${preview.customerId}">
-        <input type="hidden" name="contractId" th:value="${preview.contractId}">
-        <input type="hidden" name="ref" th:value="${preview.ref}">
-        <input type="hidden" name="expectedTotal" th:value="${preview.total}">
-        <button class="btn btn--primary" type="submit">Issue invoice</button>
-       </form>
+      <footer class="ar-preview-pagination">
+        <span th:text="|Showing ${#numbers.formatInteger(firstResult, 1, 'POINT')}–${#numbers.formatInteger(lastResult, 1, 'POINT')} of ${#numbers.formatInteger(preview.page.totalElements, 1, 'POINT')} orders|"></span>
+        <nav class="ar-preview-pages" aria-label="Order pages">
+          <a class="table-action" th:if="${preview.page.hasPrevious()}"
+             th:href="@{/receivables/invoices/preview(customerId=${preview.customerId},contractId=${preview.contractId},ref=${preview.ref},q=${query},priorOnly=${priorOnly},size=${pageSize},page=${preview.page.number - 1})}">← Prev</a>
+          <th:block th:each="n, stat : ${pageNumbers}">
+            <span th:if="${!stat.first and n - pageNumbers.toArray()[stat.index - 1] > 1}">…</span>
+            <span th:if="${n == preview.page.number}" aria-current="page" th:text="${n + 1}"></span>
+            <a class="table-action" th:unless="${n == preview.page.number}" th:text="${n + 1}"
+               th:href="@{/receivables/invoices/preview(customerId=${preview.customerId},contractId=${preview.contractId},ref=${preview.ref},q=${query},priorOnly=${priorOnly},size=${pageSize},page=${n})}"></a>
+          </th:block>
+          <a class="table-action" th:if="${preview.page.hasNext()}"
+             th:href="@{/receivables/invoices/preview(customerId=${preview.customerId},contractId=${preview.contractId},ref=${preview.ref},q=${query},priorOnly=${priorOnly},size=${pageSize},page=${preview.page.number + 1})}">Next →</a>
+          <a class="table-action" th:href="@{/receivables/invoices/preview(customerId=${preview.customerId},contractId=${preview.contractId},ref=${preview.ref},q=${query},priorOnly=${priorOnly},size=${pageSize == 20 ? 50 : 20})}"
+             th:text="|${pageSize == 20 ? 50 : 20} per page|"></a>
+        </nav>
       </footer>
     </div>
 </section>

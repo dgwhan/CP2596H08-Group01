@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Receivables', 'acc-receivables-invoices', ~{::section})}">
+<body>
+<section class="pricing-page payroll-ui receivables-page">
+  <link rel="stylesheet" th:href="@{/accountant/styles/accountant.css}">
+  <link rel="stylesheet" th:href="@{/accountant/styles/receivables.css}">
+  <nav th:replace="~{shared/components/breadcrumb :: trail(${breadcrumbs})}"></nav>
+  <div class="page-header">
+    <div>
+      <h1>Record payment</h1>
+      <p class="page-header__meta">Apply a payment to one invoice or allocate it in FIFO order.</p>
+    </div>
+  </div>
+  <p role="alert" th:if="${error}" th:text="${error}"></p>
+  <div class="summary-strip" th:if="${fixedContext != null}" aria-label="Selected invoice">
+    <article class="summary-strip__item">
+      <span>Sender</span><strong th:text="|${fixedContext.sender.code} · ${fixedContext.sender.name}|"></strong>
+    </article>
+    <article class="summary-strip__item">
+      <span>Invoice</span><strong th:text="${fixedContext.invoice.number}"></strong>
+    </article>
+    <article class="summary-strip__item summary-strip__item--accent">
+      <span>Outstanding</span>
+      <strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(fixedContext.invoice.balance)}"></strong>
+    </article>
+  </div>
+  <form class="filter-bar" method="get" th:if="${fixedContext == null}"
+        th:action="@{/receivables/payments/new}">
+    <label>Sender
+      <select class="input select" name="customerId" required onchange="this.form.requestSubmit()">
+        <option value="">Select sender</option>
+        <option th:each="sender : ${senders}" th:value="${sender.id}"
+                th:selected="${paymentForm.customerId != null and paymentForm.customerId == sender.id}"
+                th:text="|${sender.code} · ${sender.name}|"></option>
+      </select>
+    </label>
+    <noscript><button class="btn btn--secondary" type="submit">Load sender</button></noscript>
+  </form>
+  <form class="ar-payment-form" method="post" th:action="@{/receivables/payments}"
+        th:if="${paymentForm.customerId != null}">
+    <input type="hidden" name="customerId" th:value="${paymentForm.customerId}">
+    <input type="hidden" name="invoiceId" th:if="${fixedContext != null}" th:value="${fixedContext.invoice.id}">
+    <label class="ar-payment-invoice" th:if="${fixedContext == null}">Invoice
+      <select class="input select" name="invoiceId" data-payment-invoice
+              th:attr="data-balance=${totalBalance.toPlainString()}">
+        <option value="">FIFO · oldest first</option>
+        <option th:each="invoice : ${invoices}" th:value="${invoice.id}"
+                th:attr="data-balance=${invoice.balance.toPlainString()}"
+                th:selected="${paymentForm.invoiceId != null and paymentForm.invoiceId == invoice.id}"
+                th:text="|${invoice.number} · ${T(com.example.logistics.common.ui.MoneyDisplay).vnd(invoice.balance)}|">
+        </option>
+      </select>
+    </label>
+    <div class="ar-payment-primary">
+      <div class="ar-payment-field">
+        <div class="ar-payment-amount-label">
+          <label for="payment-amount"><span>Amount <span aria-hidden="true">*</span></span></label>
+          <button class="ar-payment-fill" type="button" data-fill-balance
+                  th:with="balance=${fixedContext != null ? fixedContext.invoice.balance : totalBalance}"
+                  th:attr="data-balance=${balance.toPlainString()}"
+                  th:text="|Fill full balance (${T(com.example.logistics.common.ui.MoneyDisplay).vnd(balance)})|">
+          </button>
+        </div>
+        <div class="money-input">
+          <input class="input" id="payment-amount" type="number" name="amount" min="0.01" step="0.01" required
+                 th:value="${paymentForm.amount}">
+          <span class="money-input__suffix">VND</span>
+        </div>
+      </div>
+      <label><span>Payment date <span aria-hidden="true">*</span></span>
+        <input class="input" type="text" name="paidDate" required inputmode="numeric"
+               pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" placeholder="dd/MM/yyyy"
+               th:value="${paymentForm.paidDate != null ? #temporals.format(paymentForm.paidDate, 'dd/MM/yyyy') : ''}">
+      </label>
+      <label><span>Method <span aria-hidden="true">*</span></span>
+        <select class="input select" name="method" required>
+          <option th:each="method : ${methods}" th:value="${method}"
+                  th:selected="${paymentForm.method == method}" th:text="${#strings.replace(method, '_', ' ')}"></option>
+        </select>
+      </label>
+    </div>
+    <div class="ar-payment-documents">
+      <label><span>Document reference <span class="ar-payment-optional">(optional)</span></span>
+        <input class="input" name="referenceNo" maxlength="50" placeholder="e.g. UNC-202612-01"
+               th:value="${paymentForm.referenceNo}">
+      </label>
+      <label><span>Document location <span class="ar-payment-optional">(optional)</span></span>
+        <input class="input" name="documentUrl" maxlength="500" placeholder="File path or URL"
+               th:value="${paymentForm.documentUrl}">
+      </label>
+    </div>
+    <div class="ar-payment-actions">
+      <button class="btn btn--primary" type="submit"
+              th:disabled="${fixedContext != null ? fixedContext.invoice.balance.signum() == 0 : #lists.isEmpty(invoices)}"
+              onclick="return confirm('Record this payment?');">Record payment</button>
+      <a class="btn btn--secondary" th:if="${fixedContext != null}"
+         th:href="@{/receivables/invoices/{id}(id=${fixedContext.invoice.id})}">Cancel</a>
+      <a class="btn btn--secondary" th:if="${fixedContext == null}" th:href="@{/receivables/invoices}">Cancel</a>
+    </div>
+  </form>
+  <p class="receivables-note"
+     th:if="${fixedContext == null and paymentForm.customerId != null and #lists.isEmpty(invoices)}">
+    This sender has no outstanding invoices.
+  </p>
+  <p class="receivables-note" th:if="${fixedContext != null and fixedContext.invoice.balance.signum() == 0}">
+    This invoice has no outstanding balance.
+  </p>
+  <script defer th:src="@{/accountant/scripts/receivables-payment.js}"></script>
+</section>
+</body>
+</html>

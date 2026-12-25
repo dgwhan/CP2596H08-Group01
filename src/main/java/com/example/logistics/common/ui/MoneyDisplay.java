@@ -11,7 +11,7 @@ public final class MoneyDisplay {
     private MoneyDisplay() { }
 
     public static String vnd(BigDecimal value) {
-        return format(value, "₫");
+        return format(value, "đ");
     }
 
     public static String vndText(BigDecimal value) {

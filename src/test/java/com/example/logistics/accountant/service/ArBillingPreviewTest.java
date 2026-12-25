@@ -1,6 +1,9 @@
 package com.example.logistics.accountant.service;
 
 import com.example.logistics.accountant.repository.ArEligibleOrderRepository;
+import com.example.logistics.accountant.repository.ArBillingStore;
+import com.example.logistics.accountant.exception.ArBillingException;
+import com.example.logistics.accountant.dto.IssueInvoiceRequest;
 import com.example.logistics.accountant.repository.ArInvoiceRepository;
 import com.example.logistics.common.audit.AuditService;
 import com.example.logistics.common.ui.MoneyDisplay;
@@ -45,8 +48,15 @@ class ArBillingPreviewTest {
     @Test
     void rejectsWrongCustomerAndMissingCompletionHistory() {
         var service = service(List.of(row(null, 1)));
-        assertThrows(IllegalStateException.class, () -> service.preview(9L, 2L, LocalDate.of(2026, 1, 20)));
-        assertThrows(IllegalStateException.class, () -> service.preview(1L, 2L, LocalDate.of(2026, 1, 20)));
+        assertThrows(ArBillingException.class, () -> service.preview(9L, 2L, LocalDate.of(2026, 1, 20)));
+        assertThrows(ArBillingException.class, () -> service.preview(1L, 2L, LocalDate.of(2026, 1, 20)));
+    }
+
+    @Test
+    void rejectsChangedTotalBeforeIssuing() {
+        var service = service(List.of(row("2026-01-10", 1)));
+        var request = new IssueInvoiceRequest(1L, 2L, LocalDate.of(2026, 1, 20), new BigDecimal("99"));
+        assertThrows(ArBillingException.class, () -> service.issue(request, "accountant@example.com"));
     }
 
     private ArBillingService service(List<ArEligibleOrderRepository.BillableRow> rows) {
@@ -59,7 +69,7 @@ class ArBillingPreviewTest {
             assertEquals("find", name);
             return contract;
         });
-        return new ArBillingService(orders, invoices, em, new AuditService(null, null), null, null);
+        return new ArBillingService(orders, invoices, new ArBillingStore(em), new AuditService(null, null), null, null);
     }
 
     private Customer customer() {

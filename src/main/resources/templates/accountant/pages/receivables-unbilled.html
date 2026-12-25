@@ -36,6 +36,13 @@
   </div>
 
   <div class="pricing-surface ar-section">
+    <form class="filter-bar" th:action="@{/receivables/unbilled}" method="get">
+      <label>Search
+        <input class="input" type="search" name="q" th:value="${query}" placeholder="Customer or contract code">
+      </label>
+      <button class="btn btn--secondary" type="submit">Filter</button>
+      <a class="btn btn--ghost" th:href="@{/receivables/unbilled}">Clear</a>
+    </form>
     <div th:replace="~{shared/components/data-table :: table(~{::#ar-unbilled-head}, ~{::#ar-unbilled-body}, 'ar-unbilled-table')}">
       <table>
         <thead id="ar-unbilled-head">
@@ -52,8 +59,9 @@
         <tbody id="ar-unbilled-body">
         <tr th:if="${#lists.isEmpty(unbilledSenders)}">
           <td colspan="7" class="ar-empty-state">
-            <strong>No unbilled contract orders</strong>
-            <span>All eligible delivered or returned non-COD orders have already been included in invoices.</span>
+            <strong th:text="${!#strings.isEmpty(query) ? 'No customers match this search' : 'No unbilled contract orders'}"></strong>
+            <span th:if="${#strings.isEmpty(query)}">All eligible delivered or returned non-COD orders have already been included in invoices.</span>
+            <a class="btn btn--ghost" th:unless="${#strings.isEmpty(query)}" th:href="@{/receivables/unbilled}">Clear search</a>
           </td>
         </tr>
         <tr th:each="row : ${unbilledSenders}">

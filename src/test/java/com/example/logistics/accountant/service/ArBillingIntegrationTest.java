@@ -1,16 +1,24 @@
 package com.example.logistics.accountant.service;
 
 import com.example.logistics.accountant.repository.ArEligibleOrderRepository;
+import com.example.logistics.accountant.dto.BillingPreviewRequest;
+import com.example.logistics.accountant.dto.IssueInvoiceRequest;
+import com.example.logistics.accountant.dto.RecordPaymentRequest;
+import com.example.logistics.accountant.exception.ArBillingException;
 import com.example.logistics.entities.enums.CustomerType;
 import com.example.logistics.entities.enums.FeeSettlement;
+import com.example.logistics.entities.enums.InvoiceStatus;
 import com.example.logistics.entities.enums.OrderStatus;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.TestExecutionListeners;
+import org.springframework.test.context.support.DependencyInjectionTestExecutionListener;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -26,6 +34,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Requires a disposable, migrated PostgreSQL database with a seeded business order. */
 @SpringBootTest
+@TestExecutionListeners(listeners = DependencyInjectionTestExecutionListener.class,
+        mergeMode = TestExecutionListeners.MergeMode.REPLACE_DEFAULTS)
 @EnabledIfEnvironmentVariable(named = "ACC3_TEST_DB_URL", matches = ".+")
 class ArBillingIntegrationTest {
     @DynamicPropertySource
@@ -37,6 +47,8 @@ class ArBillingIntegrationTest {
 
     @Autowired ArBillingService billing;
     @Autowired ArEligibleOrderRepository eligibleOrders;
+    @Autowired ArInvoiceDetailService invoiceDetails;
+    @Autowired ArPaymentService paymentService;
     @Autowired JdbcTemplate jdbc;
 
     @Test
@@ -94,9 +106,21 @@ class ArBillingIntegrationTest {
             assertTrue(preview.lines().getFirst().carriedOver());
             assertEquals(0, new BigDecimal("100").compareTo(preview.carriedTotal()));
             assertEquals(0, new BigDecimal("200").compareTo(preview.total()));
-            assertThrows(IllegalStateException.class, () -> billing.preview(customer + 1, contract, today));
+            var first = billing.previewPage(new BillingPreviewRequest(customer, contract, today, "", false), PageRequest.of(0, 1));
+            var second = billing.previewPage(new BillingPreviewRequest(customer, contract, today, "", false), PageRequest.of(1, 1));
+            var prior = billing.previewPage(new BillingPreviewRequest(customer, contract, today, "", true), PageRequest.of(0, 1));
+            var searched = billing.previewPage(new BillingPreviewRequest(customer, contract, today, "T" + suffix + "1", false), PageRequest.of(0, 1));
+            assertEquals(2, first.orderCount());
+            assertEquals(2, first.page().getTotalElements());
+            assertNotEquals(first.page().getContent().getFirst().orderId(), second.page().getContent().getFirst().orderId());
+            assertEquals(1, prior.page().getTotalElements());
+            assertTrue(prior.page().getContent().getFirst().carriedOver());
+            assertEquals(1, searched.page().getTotalElements());
+            assertEquals(0, preview.total().compareTo(searched.total()));
+            assertEquals(0, preview.carriedTotal().compareTo(searched.carriedTotal()));
+            assertThrows(ArBillingException.class, () -> billing.preview(customer + 1, contract, today));
             jdbc.update("delete from order_status_history where order_id = ?", orderIds.getFirst());
-            assertThrows(IllegalStateException.class, () -> billing.preview(customer, contract, today));
+            assertThrows(ArBillingException.class, () -> billing.preview(customer, contract, today));
             jdbc.update("""
                     insert into order_status_history (id, order_id, to_status, changed_at)
                     values (nextval('app_id_seq'), ?, 'DELIVERED', (?::date + time '12:00') at time zone 'Asia/Ho_Chi_Minh')
@@ -108,9 +132,9 @@ class ArBillingIntegrationTest {
                 for (int i = 0; i < 2; i++) results.add(workers.submit(() -> {
                     start.await();
                     try {
-                        billing.issue(customer, contract, today, preview.total(), actor);
+                        billing.issue(new IssueInvoiceRequest(customer, contract, today, preview.total()), actor);
                         return true;
-                    } catch (IllegalStateException expected) {
+                    } catch (ArBillingException expected) {
                         return false;
                     }
                 }));
@@ -125,7 +149,32 @@ class ArBillingIntegrationTest {
                     select count(*) from audit_log a join invoice i on i.id = a.entity_id
                     where a.entity_type = 'INVOICE' and a.action = 'ISSUE' and i.contract_id = ?
                     """, Integer.class, contract).intValue());
+            Long invoiceId = jdbc.queryForObject("select id from invoice where contract_id = ?", Long.class, contract);
+            var detail = invoiceDetails.find(invoiceId).orElseThrow();
+            assertEquals(2, detail.lineCount());
+            var invoiceLines = invoiceDetails.orderLines(invoiceId, "", PageRequest.of(0, 1));
+            assertEquals(2, invoiceLines.getTotalElements());
+            assertEquals(1, invoiceLines.getNumberOfElements());
+            var matchingLines = invoiceDetails.orderLines(invoiceId, "T" + suffix + "1", PageRequest.of(0, 20));
+            assertEquals(1, matchingLines.getTotalElements());
+            assertEquals(0, preview.total().compareTo(detail.balance()));
+            var partial = new RecordPaymentRequest(customer, invoiceId, new BigDecimal("50"), today,
+                    "BANK_TRANSFER", suffix, null);
+            paymentService.record(partial, actor);
+            assertEquals(InvoiceStatus.PARTIALLY_PAID, invoiceDetails.find(invoiceId).orElseThrow().status());
+            var excessive = new RecordPaymentRequest(customer, invoiceId, new BigDecimal("151"), today,
+                    "CASH", suffix, null);
+            assertThrows(ArBillingException.class, () -> paymentService.record(excessive, actor));
+            var remaining = new RecordPaymentRequest(customer, invoiceId, new BigDecimal("150"), today,
+                    "CASH", suffix, null);
+            paymentService.record(remaining, actor);
+            assertEquals(InvoiceStatus.PAID, invoiceDetails.find(invoiceId).orElseThrow().status());
         } finally {
+            jdbc.update("delete from payment_allocation where payment_id in "
+                    + "(select id from payment where reference_no = ?)", suffix);
+            jdbc.update("delete from audit_log where entity_type = 'PAYMENT' and entity_id in "
+                    + "(select id from payment where reference_no = ?)", suffix);
+            jdbc.update("delete from payment where reference_no = ?", suffix);
             jdbc.update("delete from audit_log where entity_type = 'INVOICE' and entity_id in (select id from invoice where contract_id = ?)", contract);
             jdbc.update("delete from invoice_line where invoice_id in (select id from invoice where contract_id = ?)", contract);
             jdbc.update("delete from invoice where contract_id = ?", contract);
