@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<!-- Nơi lấy, nơi giao và hàng hóa của một đơn. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div class="card" th:fragment="card(order, item, goodsLabel)">
+  <div class="card__header"><h2>Shipment</h2></div>
+  <div class="card__body form-grid">
+    <div>
+      <h3>From</h3>
+      <p th:text="|${order.pickupContact} - ${order.pickupPhone}|"></p>
+      <p th:text="|${order.pickupAddressLine}, ${order.pickupWard.name}, ${order.pickupWard.province.name}|"></p>
+      <p>Pickup <span th:text="${#temporals.format(order.pickupDate, 'dd/MM/yyyy')}"></span><th:block
+          th:if="${order.pickupSlot != null}" th:text="|, ${order.pickupSlot?.label}|"/></p>
+    </div>
+    <div>
+      <h3>To</h3>
+      <p th:text="|${order.recipientName} - ${order.recipientPhone}|"></p>
+      <p th:text="|${order.deliveryAddressLine}, ${order.deliveryWard.name}, ${order.deliveryWard.province.name}|"></p>
+    </div>
+    <div>
+      <h3>Goods</h3>
+      <p><th:block th:text="|${item.quantity} x ${goodsLabel}|"/><th:block th:if="${item.description != null}" th:text="|, ${item.description}|"/></p>
+      <p th:text="|${item.weightKg.stripTrailingZeros().toPlainString()} kg, ${item.lengthCm.stripTrailingZeros().toPlainString()} x ${item.widthCm.stripTrailingZeros().toPlainString()} x ${item.heightCm.stripTrailingZeros().toPlainString()} cm per package|"></p>
+      <p th:if="${item.declaredValue != null}" th:text="|Declared value ${#numbers.formatDecimal(item.declaredValue, 1, 'COMMA', 0, 'POINT')} ₫|"></p>
+      <p th:if="${order.fragile}">Fragile, handle with care</p>
+    </div>
+  </div>
+</div>
+</body>
+</html>

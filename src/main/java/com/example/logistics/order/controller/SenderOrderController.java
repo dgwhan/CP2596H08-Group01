@@ -9,6 +9,7 @@ import com.example.logistics.entities.ShipmentOrder;
 import com.example.logistics.entities.enums.GoodsType;
 import com.example.logistics.entities.enums.OrderStatus;
 import com.example.logistics.entities.enums.PickupSlot;
+import com.example.logistics.entities.enums.RequestStatus;
 import com.example.logistics.entities.enums.ServiceType;
 import com.example.logistics.location.ProvinceRepository;
 import com.example.logistics.location.WardCatalogRepository;
@@ -19,6 +20,7 @@ import com.example.logistics.order.repository.OrderStatusHistoryRepository;
 import com.example.logistics.order.service.OrderImportService;
 import com.example.logistics.order.service.OrderLabelWriter;
 import com.example.logistics.order.service.OrderService;
+import com.example.logistics.sender.repository.OrderChangeRequestRepository;
 import com.example.logistics.sender.repository.PickupAddressRepository;
 import com.example.logistics.sender.service.SenderService;
 import com.example.logistics.tracking.repository.ShipmentOrderRepository;
@@ -41,14 +43,16 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.security.Principal;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
-/** SND-2, phía Sender. */
+/** SND-2 và SND-3, phía Sender. */
 @Controller
 @RequestMapping("/orders")
 @RequiredArgsConstructor
@@ -65,12 +69,15 @@ public class SenderOrderController {
     private final OrderItemRepository items;
     private final OrderFeeLineRepository fees;
     private final OrderStatusHistoryRepository history;
+    private final OrderChangeRequestRepository changes;
     private final SenderService senders;
     private final PickupAddressRepository addresses;
     private final ProvinceRepository provinces;
     private final WardCatalogRepository wards;
 
     public record Step(LocalDateTime at, OrderStatus status, String note) {}
+
+    public record ChangeLog(LocalDateTime at, String reason, Map<String, Object> detail, BigDecimal feeDiff) {}
 
     @InitBinder("form")
     void trim(WebDataBinder binder) {
@@ -86,7 +93,7 @@ public class SenderOrderController {
                 : orders.findByCustomerIdAndStatus(customerId, status, request));
         model.addAttribute("status", status);
         model.addAttribute("statuses", OrderStatus.values());
-        return "order/list";
+        return "sender/pages/order-list";
     }
 
     /** Ô tìm mã vận đơn trên header. */
@@ -156,9 +163,14 @@ public class SenderOrderController {
         model.addAttribute("steps", history.findByOrderIdOrderByIdDesc(o.getId()).stream()
                 .map(h -> new Step(LocalDateTime.ofInstant(h.getChangedAt(), VN), h.getToStatus(), h.getNote()))
                 .toList());
+        model.addAttribute("changes", changes.findByOrderIdAndStatusOrderByIdDesc(o.getId(), RequestStatus.APPROVED)
+                .stream().map(c -> new ChangeLog(LocalDateTime.ofInstant(c.getCreatedAt(), VN), c.getReason(),
+                        c.getChangeDetail(), c.getFeeDiff()))
+                .toList());
         model.addAttribute("editable", OrderService.isEditable(o));
+        model.addAttribute("changeable", service.isChangeable(o));
         model.addAttribute("printable", !NO_LABEL.contains(o.getStatus()));
-        return "order/detail";
+        return "sender/pages/order-detail";
     }
 
     @PostMapping("/{waybillNo}/send")
@@ -174,6 +186,61 @@ public class SenderOrderController {
                 () -> service.cancel(p.getName(), waybillNo, reason));
     }
 
+    @GetMapping("/{waybillNo}/change")
+    public String changeForm(Principal p, @PathVariable String waybillNo, Model model) {
+        ShipmentOrder o = own(p, waybillNo);
+        if (!service.isChangeable(o)) return "redirect:/orders/" + o.getWaybillNo();
+        return changeForm(p, OrderForm.of(o, item(o)), o, model);
+    }
+
+    /** Xem bảng so sánh phí. {@code edit}: từ bảng so sánh quay lại sửa tiếp, giữ dữ liệu đã nhập. */
+    @PostMapping("/{waybillNo}/change")
+    public String previewChange(Principal p, @PathVariable String waybillNo,
+                                @Valid @ModelAttribute("form") OrderForm form, BindingResult errors,
+                                @RequestParam(defaultValue = "false") boolean edit, Model model) {
+        ShipmentOrder o = own(p, waybillNo);
+        if (edit) return changeForm(p, form, o, model);
+        return review(p, form, errors, o, model);
+    }
+
+    @PostMapping("/{waybillNo}/change/confirm")
+    public String confirmChange(Principal p, @PathVariable String waybillNo,
+                                @Valid @ModelAttribute("form") OrderForm form, BindingResult errors,
+                                @RequestParam(defaultValue = "") String reason, Model model, RedirectAttributes ra) {
+        ShipmentOrder o = own(p, waybillNo);
+        if (!errors.hasErrors()) {
+            try {
+                service.change(p.getName(), o.getWaybillNo(), form, reason);
+                ra.addFlashAttribute("ok", "Order changed. The new fee now applies.");
+                return "redirect:/orders/" + o.getWaybillNo();
+            } catch (ApiException | IllegalArgumentException | IllegalStateException e) {
+                model.addAttribute("error", e.getMessage());
+            }
+        }
+        return review(p, form, errors, o, model);
+    }
+
+    private String review(Principal p, OrderForm form, BindingResult errors, ShipmentOrder o, Model model) {
+        if (errors.hasErrors()) {
+            model.addAttribute("error", "Check the highlighted fields.");
+        } else {
+            try {
+                model.addAttribute("preview", service.previewChange(p.getName(), o.getWaybillNo(), form));
+                model.addAttribute("order", o);
+                return "sender/pages/order-change-review";
+            } catch (ApiException | IllegalArgumentException | IllegalStateException e) {
+                model.addAttribute("error", e.getMessage());
+            }
+        }
+        return changeForm(p, form, o, model);
+    }
+
+    private String changeForm(Principal p, OrderForm form, ShipmentOrder o, Model model) {
+        form.keepPickup(o);
+        model.addAttribute("change", true);
+        return form(model, senders.current(p.getName()), form, o);
+    }
+
     @GetMapping("/{waybillNo}/label")
     public ResponseEntity<byte[]> label(Principal p, @PathVariable String waybillNo) {
         ShipmentOrder o = own(p, waybillNo);
@@ -185,7 +252,7 @@ public class SenderOrderController {
 
     @GetMapping("/import")
     public String importForm() {
-        return "order/import";
+        return "sender/pages/order-import";
     }
 
     // hiện kết quả ngay, không redirect: danh sách lỗi có thể dài nên không đưa vào session qua flash
@@ -196,7 +263,7 @@ public class SenderOrderController {
         } catch (IllegalArgumentException | IllegalStateException e) {
             model.addAttribute("error", e.getMessage());
         }
-        return "order/import";
+        return "sender/pages/order-import";
     }
 
     @GetMapping("/import/template")
@@ -218,7 +285,7 @@ public class SenderOrderController {
         model.addAttribute("services", ServiceType.values());
         wardOptions(model, "pickup", form.getPickupWardCode());
         wardOptions(model, "delivery", form.getDeliveryWardCode());
-        return "order/form";
+        return "sender/pages/order-form";
     }
 
     private void wardOptions(Model model, String side, String code) {

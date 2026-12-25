@@ -1,7 +1,7 @@
 # Tài liệu bàn giao API Sender — SND-02 và SND-03
 
-**Phiên bản:** 1.0  
-**Ngày cập nhật:** 2026-12-15  
+**Phiên bản:** 1.1  
+**Ngày cập nhật:** 2026-12-25  
 **Đối tượng:** nhóm Sender Portal, Dispatcher Portal và backend tích hợp  
 **Base path:** `/api/v1`
 
@@ -10,17 +10,16 @@
 | Nghiệp vụ | API | Trạng thái trong project |
 |---|---|---|
 | SND-02 | Tính phí dự kiến | Đã có `POST /api/v1/sender/pricing/quotes`. Form tạo đơn (`/orders/new`) gọi API này để hiện phí dự kiến. |
-| SND-03 | Sender gửi yêu cầu đổi/hủy và xem lịch sử | Đã có `POST` và `GET /api/v1/sender/orders/{shipmentCode}/change-requests`. |
-| SND-03 | Dispatcher xem hàng chờ/chi tiết, duyệt/từ chối | Đã có các endpoint bên dưới. |
+| SND-03 | Sender đổi/hủy đơn và xem lịch sử | Trang web `/orders/{waybillNo}/change`, áp dụng ngay. Bỏ API `change-requests` và bước Dispatcher duyệt. |
 
 Đây là mô tả endpoint đang được triển khai. Những giới hạn chưa hỗ trợ được nêu riêng; không được xem chúng là hành vi đã bàn giao.
 
 ## 2. Xác thực và định dạng chung
 
 - API yêu cầu đăng nhập bằng session của ứng dụng.
-- `/api/v1/sender/**` yêu cầu role `SENDER`; `/api/v1/dispatcher/**` yêu cầu role `DISPATCHER`.
+- `/api/v1/sender/**` yêu cầu role `SENDER`.
 - Với session đăng nhập web, request POST cần cookie session và CSRF token theo cấu hình Spring Security.
-- Backend resolve Sender/Dispatcher từ principal. Không gửi `senderId`, `requestedBy` hoặc `decidedBy` từ client.
+- Backend xác định Sender từ principal. Không gửi `senderId` từ client.
 - Request/response dùng JSON UTF-8; ngày là `yyyy-MM-dd`, thời gian là ISO-8601, tiền là VND.
 - Lỗi API có cấu trúc `{ "code", "message", "fieldErrors" }`.
 
@@ -124,118 +123,32 @@ Quy tắc tính hiện tại:
 
 Mã lỗi chính: `SENDER_NOT_ACTIVE`, `WARD_NOT_FOUND`, `WARD_ZONE_NOT_CONFIGURED`, `WARD_NOT_SERVICEABLE`, `SERVICE_NETWORK_NOT_CONFIGURED`, `CONTRACT_OUT_OF_SCOPE`, `COD_LIMIT_EXCEEDED`, `UNSUPPORTED_REQUIREMENT`, `NO_EFFECTIVE_PRICE_TABLE`, `NO_MATCHING_RATE`, `DISCOUNT_RULE_UNCONFIRMED`.
 
-## 4. SND-03 — Sender gửi yêu cầu đổi/hủy
+## 4. SND-03 — Sender đổi hoặc hủy đơn
 
-### `POST /api/v1/sender/orders/{shipmentCode}/change-requests`
+Chỉ áp dụng cho đơn `CONFIRMED` chưa thuộc chuyến (không có `trip_shipment` nào trỏ tới chuyến khác `CANCELLED`). Không có bước duyệt.
 
-Request đổi thông tin:
+| Đường dẫn | Tác dụng |
+|---|---|
+| `GET /orders/{waybillNo}/change` | Form sửa. Nơi lấy hàng bị khóa, server luôn lấy theo đơn. |
+| `POST /orders/{waybillNo}/change` | Kiểm tra như SND-2, hiện bảng so sánh thông tin và từng khoản phí. Chưa lưu. |
+| `POST /orders/{waybillNo}/change/confirm` | Nhận `reason`, áp dụng thay đổi, thay phí trên đơn và ghi lịch sử. |
+| `POST /orders/{waybillNo}/cancel` | Nhận `reason`, chuyển `CANCELLED`, ghi hành trình và `audit_log`. Dùng chung cho Nháp, Chờ xác nhận. |
 
-```json
-{
-  "requestType": "RECIPIENT",
-  "reason": "Cập nhật số điện thoại người nhận",
-  "changes": {
-    "recipientName": "Nguyễn Văn B",
-    "recipientPhone": "0900000000"
-  }
-}
-```
+- Phí tính lại bằng `PricingService.requote` theo bảng giá và hợp đồng đã lưu trên đơn, kể cả khi bảng giá đó đã hết hiệu lực.
+- Lịch sử nằm trong `order_change_request` (`status = APPROVED`): `reason`, `fee_diff`, `created_at` và `change_detail = {"fields": [{"field", "before", "after"}], "oldFee", "newFee"}`.
+- Module tạo chuyến (DSP-3) phải khóa dòng đơn bằng `ShipmentOrderRepository.lockByWaybillNo` và kiểm tra lại trạng thái trước khi thêm vào chuyến, để không chạy chồng lên lúc Sender đổi hoặc hủy.
 
-Request hủy:
-
-```json
-{
-  "requestType": "CANCEL",
-  "reason": "Người nhận không còn nhu cầu",
-  "changes": {}
-}
-```
-
-`requestType` theo enum hiện có: `ADDRESS`, `RECIPIENT`, `PICKUP_DATE`, `CANCEL`, `OTHER`. `reason` bắt buộc, tối đa 255 ký tự. Nội dung `changes` là object; API chỉ chấp nhận các field hợp lệ theo trạng thái đơn.
-
-Response thành công: HTTP `201 Created`, body cùng schema với response lịch sử ở mục kế tiếp.
-
-### `GET /api/v1/sender/orders/{shipmentCode}/change-requests`
-
-Trả danh sách yêu cầu của vận đơn, mới nhất trước:
-
-```json
-[
-  {
-    "requestId": 123,
-    "shipmentCode": "KARGO-20261215-000123",
-    "requestType": "RECIPIENT",
-    "status": "PENDING",
-    "reason": "Cập nhật số điện thoại người nhận",
-    "changes": {"recipientPhone": "0900000000"},
-    "feeDiffVnd": null,
-    "decisionNote": null,
-    "requestedAt": "2026-12-15T09:30:00Z",
-    "decidedAt": null
-  }
-]
-```
-
-Sender chỉ đọc được đơn thuộc Customer của mình.
-
-## 5. SND-03 — Dispatcher xử lý yêu cầu
-
-### `GET /api/v1/dispatcher/change-requests`
-
-Trả danh sách yêu cầu `PENDING` theo thứ tự ID tăng dần. Endpoint hiện chưa hỗ trợ lọc trạng thái/phân trang.
-
-### `GET /api/v1/dispatcher/change-requests/{requestId}`
-
-Trả chi tiết một yêu cầu theo schema `OrderChangeRequestDto` như trên.
-
-### `POST /api/v1/dispatcher/change-requests/{requestId}/approve`
-
-### `POST /api/v1/dispatcher/change-requests/{requestId}/reject`
-
-Request cho cả hai endpoint:
-
-```json
-{"decisionNote": "Đã xác nhận với bộ phận vận hành"}
-```
-
-`decisionNote` bắt buộc, tối đa 255 ký tự. Duyệt áp dụng thay đổi hỗ trợ; từ chối chỉ ghi trạng thái và lý do. Không thể xử lý lại yêu cầu đã quyết định.
-
-Trạng thái API theo enum DB `RequestStatus`: `PENDING`, `APPROVED`, `REJECTED`, `CANCELLED`. Hiện chưa có trạng thái riêng “Đã áp dụng”.
-
-## 6. Giới hạn hiện tại cần biết trước khi tích hợp
+## 5. Giới hạn hiện tại cần biết trước khi tích hợp
 
 - Quote không được lưu. Khi lưu hoặc gửi đơn, `order/service/OrderService` tính lại bằng cùng `PricingService` và lưu từng khoản phí vào `order_fee_line`.
 - Nếu hợp đồng có `discountPct > 0`, quote hiện trả `DISCOUNT_RULE_UNCONFIRMED`; VAT được trả `null` và có warning.
 - Các yêu cầu vận chuyển khác `FRAGILE` chưa hỗ trợ; khung giờ lấy chưa sinh phụ phí.
 - Surcharge percentage được hiểu là số phần trăm (chia cho 100), ví dụ `1.5` là 1,5%. Migration `V35` đã sửa các giá trị seed ghi nhầm dạng phân số.
-- SND-03 chỉ cho phép gửi yêu cầu khi đơn ở `CONFIRMED`, `PICKED_UP`, `IN_TRANSIT`, `OUT_FOR_DELIVERY`; các trạng thái khác bị từ chối.
-- Theo service hiện tại, hủy sau pickup bị chặn với `RETURN_FEE_UNAVAILABLE` do chưa có giá chặng hoàn.
-- Đổi COD bị chặn với `REQUOTE_REQUIRED`; cần nối quote và lưu/kiểm tra fee difference trước khi cho gửi yêu cầu.
-- Với các trạng thái trước pickup, hỗ trợ đổi recipient, địa chỉ giao, ward giao, ngày/khung giờ lấy. `deliveryWardCode` phải tồn tại và có zone.
-- Chưa nối cập nhật/gỡ đơn khỏi chuyến, thông báo tài xế/shipper, nhắc Dispatcher quá hạn, hoặc loại trừ đơn hủy khỏi hóa đơn/đối soát. Những phần này cần phối hợp module tương ứng.
-- `requestedAt` trong entity được bổ sung qua migration `V31__order_change_request_created_at.sql`.
 
-## 7. Mã lỗi SND-03
-
-| HTTP | Code | Ý nghĩa |
-|---:|---|---|
-| 400 | `VALIDATION_ERROR` | Request thiếu/sai trường. |
-| 400 | `INVALID_CHANGE_FIELDS` | Có field không hợp lệ hoặc không được phép đổi theo trạng thái. |
-| 404 | `ORDER_NOT_FOUND` | Không tìm thấy đơn thuộc Sender hiện tại. |
-| 404 | `CHANGE_REQUEST_NOT_FOUND` | Không tìm thấy yêu cầu. |
-| 404 | `WARD_NOT_FOUND` | Không tìm thấy ward giao được yêu cầu. |
-| 409 | `PENDING_REQUEST_EXISTS` | Đơn đã có yêu cầu đang chờ duyệt. |
-| 409 | `ORDER_STATE_NOT_CHANGEABLE` | Trạng thái đơn không cho phép gửi yêu cầu. |
-| 409 | `REQUEST_ALREADY_DECIDED` | Yêu cầu đã được duyệt/từ chối. |
-| 409 | `RECONCILIATION_CLOSED` | Đơn bị đánh dấu khóa đối soát, không đổi COD. |
-| 422 | `RETURN_FEE_UNAVAILABLE` | Chưa cấu hình phí chặng hoàn cho hủy sau pickup. |
-| 422 | `REQUOTE_REQUIRED` | Cần quote lại COD trước khi nhận yêu cầu đổi. |
-| 422 | `WARD_ZONE_NOT_CONFIGURED` | Ward chưa có vùng tính giá. |
-
-## 8. File triển khai liên quan
+## 6. File triển khai liên quan
 
 - Pricing: `sender/controller/SenderPricingApiController`, `pricing/service/PricingService`.
-- SND-03 API: `sender/controller/OrderChangeApiController`, `sender/service/OrderChangeApiService`.
-- DTO: `pricing/dto/QuoteRequest`, `pricing/dto/QuoteResponse`, `sender/dto/*OrderChange*`, `sender/dto/DecisionRequest`.
-- Persistence: `entities/OrderChangeRequest`, `sender/repository/OrderChangeRequestRepository`, migration `V31__order_change_request_created_at.sql`.
+- SND-03: `order/controller/SenderOrderController`, `order/service/OrderService`, template `sender/pages/order-change-review.html`.
+- DTO: `pricing/dto/QuoteRequest`, `pricing/dto/QuoteResponse`, `order/dto/OrderForm`.
+- Persistence: `entities/OrderChangeRequest`, `sender/repository/OrderChangeRequestRepository`.
 - Mã lỗi JSON: `common/exception/ApiException`, `common/web/ApiExceptionHandler`.

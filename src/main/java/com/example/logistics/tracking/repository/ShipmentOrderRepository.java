@@ -34,6 +34,10 @@ public interface ShipmentOrderRepository extends JpaRepository<ShipmentOrder, Lo
     @Query("select o from ShipmentOrder o where o.waybillNo = :waybillNo")
     Optional<ShipmentOrder> lockByWaybillNo(@Param("waybillNo") String waybillNo);
 
+    @Query(value = "select exists (select 1 from trip_shipment s join trip t on t.id = s.trip_id "
+            + "where s.order_id = :orderId and t.status <> 'CANCELLED')", nativeQuery = true)
+    boolean isInTrip(@Param("orderId") Long orderId);
+
     @Query(value = "select 'KG' || lpad(nextval('waybill_no_seq')::text, 10, '0')", nativeQuery = true)
     String nextWaybillNo();
 }

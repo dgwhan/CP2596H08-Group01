@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<!-- Bảng cước theo vùng, dịch vụ và bậc cân. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div class="card" th:fragment="card(rates)">
+  <div class="card__header"><h2>Rates</h2></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>From zone</th><th>To zone</th><th>Service</th><th>Weight (kg)</th><th>Price (VND)</th><th>Extra per kg</th></tr></thead>
+      <tbody>
+        <tr th:each="r : ${rates}">
+          <td th:text="${r.fromZone.name}"></td>
+          <td th:text="${r.toZone.name}"></td>
+          <td th:text="${r.serviceType}"></td>
+          <td th:text="|${r.weightFromKg} - ${r.weightToKg}|"></td>
+          <td th:text="${#numbers.formatDecimal(r.basePrice, 1, 'COMMA', 0, 'POINT')}"></td>
+          <td th:text="${r.extraPricePerKg == null ? '-' : #numbers.formatDecimal(r.extraPricePerKg, 1, 'COMMA', 0, 'POINT')}"></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(rates)}"><td colspan="6">No rates yet.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</body>
+</html>

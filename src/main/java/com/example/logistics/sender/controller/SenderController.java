@@ -45,7 +45,7 @@ public class SenderController {
         model.addAttribute("sender", sender);
         model.addAttribute("canOrder", SenderService.canCreateOrder(sender));
         model.addAttribute("hasPrices", senders.priceTable(sender, LocalDate.now()).isPresent());
-        return "sender/overview";
+        return "sender/pages/overview";
     }
 
     @GetMapping("/profile")
@@ -56,7 +56,7 @@ public class SenderController {
                 .findTop20ByEntityTypeAndEntityIdOrderByIdDesc("CUSTOMER", sender.getId()).stream()
                 .map(a -> new History(TIME.format(a.getCreatedAt()), a.getAction(), a.getOldValue(), a.getNewValue()))
                 .toList());
-        return "sender/profile";
+        return "sender/pages/profile";
     }
 
     @PostMapping("/profile")
@@ -87,6 +87,6 @@ public class SenderController {
                 : rates.findByPriceTableIdOrderByFromZoneIdAscToZoneIdAscServiceTypeAscWeightFromKgAsc(table.getId()));
         model.addAttribute("surcharges", table == null ? List.of()
                 : surcharges.findByPriceTableIdAndIsActiveTrueOrderByCode(table.getId()));
-        return "sender/contract";
+        return "sender/pages/contract";
     }
 }

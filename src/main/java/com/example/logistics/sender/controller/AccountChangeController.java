@@ -35,7 +35,7 @@ public class AccountChangeController {
         model.addAttribute("sender", sender);
         model.addAttribute("rows", requests.findByCustomerIdOrderByIdDesc(sender.getId()).stream()
                 .map(r -> new Row(r, service.read(r).fields())).toList());
-        return "sender/account-changes";
+        return "sender/pages/account-changes";
     }
 
     @PostMapping(PAGE)

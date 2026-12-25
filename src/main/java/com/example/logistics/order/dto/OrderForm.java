@@ -133,6 +133,14 @@ public class OrderForm {
         return f;
     }
 
+    /** SND-3 không cho đổi nơi lấy hàng: luôn lấy theo đơn, bỏ qua giá trị client gửi lên. */
+    public void keepPickup(ShipmentOrder o) {
+        pickupContact = o.getPickupContact();
+        pickupPhone = o.getPickupPhone();
+        pickupWardCode = o.getPickupWard().getCode();
+        pickupAddressLine = o.getPickupAddressLine();
+    }
+
     // tiền lưu 2 số lẻ nhưng form chỉ nhận số nguyên VND
     private static BigDecimal whole(BigDecimal v) {
         return v == null ? null : v.setScale(0, RoundingMode.HALF_UP);

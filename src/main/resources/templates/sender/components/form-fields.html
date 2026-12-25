@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<!-- Ô nhập của form đơn. Gọi bên trong form có th:object; wardField cần provinces trong model và script ward-select.js. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div class="field" th:fragment="textField(name, label, required, max)">
+  <label class="field__label" th:for="${name}"><th:block th:text="${label}"/><span class="field__required" aria-hidden="true" th:if="${required}">*</span></label>
+  <input class="input" th:field="*{__${name}__}" th:required="${required}" th:maxlength="${max}"
+         th:pattern="${#strings.endsWith(name, 'Phone')} ? '0\d{9,10}'" th:title="${#strings.endsWith(name, 'Phone')} ? '10-11 digits starting with 0'"
+         th:errorclass="is-invalid" th:aria-describedby="|${name}-error|">
+  <p class="field__error" th:id="|${name}-error|" th:errors="*{__${name}__}"></p>
+</div>
+
+<div class="field" th:fragment="numberField(name, label, required, min, max, step)">
+  <label class="field__label" th:for="${name}"><th:block th:text="${label}"/><span class="field__required" aria-hidden="true" th:if="${required}">*</span></label>
+  <input class="input" type="number" th:field="*{__${name}__}" th:required="${required}" th:min="${min}" th:max="${max}" th:step="${step}"
+         th:errorclass="is-invalid" th:aria-describedby="|${name}-error|">
+  <p class="field__error" th:id="|${name}-error|" th:errors="*{__${name}__}"></p>
+</div>
+
+<div class="field" th:fragment="choiceField(name, label, options)">
+  <label class="field__label" th:for="${name}"><th:block th:text="${label}"/><span class="field__required" aria-hidden="true">*</span></label>
+  <select class="select" th:field="*{__${name}__}" required th:errorclass="is-invalid" th:aria-describedby="|${name}-error|">
+    <option value="">Choose</option>
+    <option th:each="o : ${options}" th:value="${o}" th:text="${o.label}"></option>
+  </select>
+  <p class="field__error" th:id="|${name}-error|" th:errors="*{__${name}__}"></p>
+</div>
+
+<th:block th:fragment="wardField(side, name, provinceId, options)">
+  <div class="field">
+    <label class="field__label" th:for="|${side}Province|">Province or city<span class="field__required" aria-hidden="true">*</span></label>
+    <select class="select" th:id="|${side}Province|" required th:data-ward="${name}" th:data-url="@{/sender/wards}">
+      <option value="">Choose a province</option>
+      <option th:each="p : ${provinces}" th:value="${p.id}" th:text="${p.name}" th:selected="${p.id == provinceId}"></option>
+    </select>
+  </div>
+  <div class="field">
+    <label class="field__label" th:for="${name}">Ward or commune<span class="field__required" aria-hidden="true">*</span></label>
+    <select class="select" th:field="*{__${name}__}" data-key="code" required th:errorclass="is-invalid" th:aria-describedby="|${name}-error|">
+      <option value="">Choose a ward</option>
+      <option th:each="w : ${options}" th:value="${w.code}" th:text="${w.name}"></option>
+    </select>
+    <p class="field__error" th:id="|${name}-error|" th:errors="*{__${name}__}"></p>
+  </div>
+</th:block>
+</body>
+</html>

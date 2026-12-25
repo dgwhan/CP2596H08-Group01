@@ -23,26 +23,7 @@
     </div>
   </div>
 
-  <div class="card">
-    <div class="card__header"><h2>Contact information</h2></div>
-    <div class="card__body">
-      <form th:action="@{/sender/profile}" method="post">
-        <div class="field" th:if="${sender.customerType.name() == 'BUSINESS'}">
-          <label class="field__label" for="contactName">Contact person</label>
-          <input class="input" id="contactName" name="contactName" required maxlength="150" th:value="${sender.contactName}">
-        </div>
-        <div class="field">
-          <label class="field__label" for="phone">Phone</label>
-          <input class="input" id="phone" name="phone" required pattern="0\d{9,10}" th:value="${sender.phone}">
-        </div>
-        <div class="field">
-          <label class="field__label" for="email">Contact email</label>
-          <input class="input" id="email" name="email" type="email" required maxlength="150" th:value="${sender.email}">
-        </div>
-        <button class="btn btn--primary" type="submit">Save</button>
-      </form>
-    </div>
-  </div>
+  <div th:replace="~{sender/components/contact-form :: card(${sender})}"></div>
 
   <div class="card">
     <div class="card__header"><h2>Change history</h2></div>

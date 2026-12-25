@@ -130,7 +130,12 @@ Be Vietnam Pro có đủ dấu tiếng Việt, nên tên phường, tỉnh lấy
 
 ### 3.2 Template và Java
 
-- Template, thư mục template: chữ thường, `kebab-case` (`order/change-requests/list.html`).
+- Template, thư mục template: chữ thường, `kebab-case` (`sender/pages/order-list.html`).
+- Giao diện của một module chia hai thư mục, như `accountant/` và `sender/`:
+  - `<module>/pages/`: mỗi file là một màn hình, controller trả về tên file này. Trang chỉ có khung, tiêu đề và lời gọi component.
+  - `<module>/components/`: form, hộp thoại, bảng hoặc ô nhập được tách ra. Mỗi file nhận dữ liệu qua tham số fragment và gọi bằng đường dẫn đầy đủ (`~{sender/components/order-fee :: card(${order}, ${fees})}`), không trả về từ controller.
+  - Từ hai module trở lên cùng dùng thì đặt trong `shared/components/` (ví dụ `pager`).
+  - JS và CSS riêng của module đặt trong `static/<module>/scripts` và `static/<module>/styles`.
 - Khóa menu sidebar: `<mã vai trò>-<tài nguyên>` (`snd-orders`, `dsp-trips`, `acc-cod`).
 - Model attribute và field DTO: `camelCase` (`currentUser`, `statusLabel`). Enum trạng thái: `UPPER_SNAKE_CASE` (`OUT_FOR_DELIVERY`), class badge tương ứng `badge--out-for-delivery`.
 
