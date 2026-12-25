@@ -3,6 +3,10 @@ package com.example.logistics.sender.service;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.MediaTypeFactory;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -56,7 +60,13 @@ public class DocumentStore {
         }
     }
 
-    public Resource load(String name) {
-        return new FileSystemResource(dir.resolve(name));
+    /** Mở ngay trên trình duyệt. Nơi gọi phải kiểm tra quyền trước. */
+    public ResponseEntity<Resource> open(String name) {
+        Resource file = new FileSystemResource(dir.resolve(name));
+        if (!file.exists()) return ResponseEntity.notFound().build();
+        return ResponseEntity.ok()
+                .contentType(MediaTypeFactory.getMediaType(name).orElse(MediaType.APPLICATION_OCTET_STREAM))
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + name + "\"")
+                .body(file);
     }
 }

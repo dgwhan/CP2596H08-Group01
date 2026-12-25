@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<!-- Hỏi lý do rồi hủy đơn. Mở bằng data-dialog-open="cancel-order". -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<dialog class="modal" th:fragment="dialog(order)" id="cancel-order" aria-labelledby="cancel-title">
+  <form method="post" th:action="@{/orders/{no}/cancel(no=${order.waybillNo})}">
+    <h2 id="cancel-title">Cancel this order?</h2>
+    <p>A cancelled order cannot be sent again.</p>
+    <div class="field">
+      <label class="field__label" for="cancel-reason">Reason<span class="field__required" aria-hidden="true">*</span></label>
+      <input class="input" id="cancel-reason" name="reason" required maxlength="255">
+    </div>
+    <div class="btn-group">
+      <button class="btn btn--danger" type="submit">Cancel order</button>
+      <button class="btn btn--secondary" type="button" data-dialog-close>Keep as is</button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>

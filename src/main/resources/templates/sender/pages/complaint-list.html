@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Complaints', 'snd-complaints', ~{::section})}">
+<body>
+<section>
+  <div class="page-header">
+    <div>
+      <h1>Complaints</h1>
+      <p class="page-header__meta">To file a complaint, open the order and choose File a complaint.</p>
+    </div>
+    <a class="btn btn--secondary" th:href="@{/orders}">Go to orders</a>
+  </div>
+  <div th:replace="~{fragments/flash :: flash}"></div>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Complaint</th><th>Order</th><th>Type</th><th class="num">Asked for</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr th:each="c : ${complaints}">
+            <td><a class="code" th:href="@{/complaints/{no}(no=${c.complaintNo})}" th:text="${c.complaintNo}"></a></td>
+            <td><a class="code" th:href="@{/orders/{no}(no=${c.order.waybillNo})}" th:text="${c.order.waybillNo}"></a></td>
+            <td th:text="${c.complaintType.label}"></td>
+            <td class="num" th:text="|${#numbers.formatDecimal(c.claimAmount, 1, 'COMMA', 0, 'POINT')} ₫|"></td>
+            <td><span th:replace="~{fragments/status-badge :: status(${c.status}, ${c.status.label})}"></span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="empty-state" th:if="${complaints.empty}">
+      <svg class="icon" aria-hidden="true"><use href="#i-flag"/></svg>
+      <p>You have no complaints.</p>
+    </div>
+    <nav th:replace="~{shared/components/pager :: pager(${complaints}, '/complaints', null)}"></nav>
+  </div>
+</section>
+</body>
+</html>

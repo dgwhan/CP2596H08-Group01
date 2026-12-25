@@ -44,7 +44,7 @@
       <svg class="icon" aria-hidden="true"><use href="#i-box"/></svg>
       <p th:text="${status == null} ? 'You have no orders yet.' : 'No orders with this status.'"></p>
     </div>
-    <nav th:replace="~{order/pager :: pager(${orders}, '/orders', ${status})}"></nav>
+    <nav th:replace="~{shared/components/pager :: pager(${orders}, '/orders', ${status})}"></nav>
   </div>
 </section>
 </body>

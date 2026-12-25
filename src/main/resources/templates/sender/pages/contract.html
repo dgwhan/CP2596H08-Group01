@@ -54,43 +54,9 @@
     </div>
   </div>
 
-  <div class="card">
-    <div class="card__header"><h2>Rates</h2></div>
-    <div class="table-wrap">
-      <table class="table">
-        <thead><tr><th>From zone</th><th>To zone</th><th>Service</th><th>Weight (kg)</th><th>Price (VND)</th><th>Extra per kg</th></tr></thead>
-        <tbody>
-          <tr th:each="r : ${rates}">
-            <td th:text="${r.fromZone.name}"></td>
-            <td th:text="${r.toZone.name}"></td>
-            <td th:text="${r.serviceType}"></td>
-            <td th:text="|${r.weightFromKg} - ${r.weightToKg}|"></td>
-            <td th:text="${#numbers.formatDecimal(r.basePrice, 1, 'COMMA', 0, 'POINT')}"></td>
-            <td th:text="${r.extraPricePerKg == null ? '-' : #numbers.formatDecimal(r.extraPricePerKg, 1, 'COMMA', 0, 'POINT')}"></td>
-          </tr>
-          <tr th:if="${#lists.isEmpty(rates)}"><td colspan="6">No rates yet.</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
+  <div th:replace="~{sender/components/rate-table :: card(${rates})}"></div>
 
-  <div class="card">
-    <div class="card__header"><h2>Surcharges</h2></div>
-    <div class="table-wrap">
-      <table class="table">
-        <thead><tr><th>Name</th><th>Type</th><th>Value</th><th>Condition</th></tr></thead>
-        <tbody>
-          <tr th:each="s : ${surcharges}">
-            <td th:text="${s.name}"></td>
-            <td th:text="${s.calcType}"></td>
-            <td th:text="${s.value.stripTrailingZeros().toPlainString()} + (${s.calcType.name() == 'PERCENT'} ? ' %' : ' VND')"></td>
-            <td th:text="${s.conditionType}"></td>
-          </tr>
-          <tr th:if="${#lists.isEmpty(surcharges)}"><td colspan="4">No surcharges.</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
+  <div th:replace="~{sender/components/surcharge-table :: card(${surcharges})}"></div>
 </section>
 </body>
 </html>

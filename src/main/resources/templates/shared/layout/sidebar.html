@@ -20,7 +20,6 @@
         <li th:replace="~{shared/layout/sidebar :: item('snd-dashboard', '/sender', 'i-grid', 'Overview')}"></li>
         <li th:replace="~{shared/layout/sidebar :: item('snd-orders', '/orders', 'i-box', 'Orders')}"></li>
         <li th:replace="~{shared/layout/sidebar :: item('snd-order-new', '/orders/new', 'i-plus', 'New order')}"></li>
-        <li th:replace="~{shared/layout/sidebar :: item('snd-change', '/change-requests', 'i-swap', 'Change and cancel requests')}"></li>
         <li th:replace="~{shared/layout/sidebar :: item('snd-complaints', '/complaints', 'i-flag', 'Complaints')}"></li>
         <li th:replace="~{shared/layout/sidebar :: item('snd-profile', '/sender/profile', 'i-id', 'Profile')}"></li>
         <li th:replace="~{shared/layout/sidebar :: item('snd-addresses', '/sender/addresses', 'i-building', 'Pickup addresses')}"></li>
@@ -35,7 +34,6 @@
         <li th:replace="~{shared/layout/sidebar :: item('dsp-dashboard', '/dispatch', 'i-grid', 'Overview')}"></li>
         <li th:replace="~{shared/layout/sidebar :: item('dsp-orders', '/dispatch/orders', 'i-inbox', 'Orders to confirm')}"></li>
         <li th:replace="~{shared/layout/sidebar :: item('dsp-trips', '/trips', 'i-route', 'Trips')}"></li>
-        <li th:replace="~{shared/layout/sidebar :: item('dsp-change', '/dispatch/change-requests', 'i-swap', 'Review changes and cancellations')}"></li>
         <li th:replace="~{shared/layout/sidebar :: item('dsp-incidents', '/incidents', 'i-alert', 'Incidents')}"></li>
         <li th:replace="~{shared/layout/sidebar :: item('exe-scan', '/scan', 'i-scan', 'Hub scan in and out')}"></li>
          <li th:replace="~{shared/layout/sidebar :: item('dsp-staff', '/staff', 'i-users', 'Drivers and Delivery')}"></li>
@@ -68,22 +66,25 @@
         <li th:replace="~{shared/layout/sidebar :: item('acc-dashboard', '/finance', 'i-grid', 'Overview')}"></li>
         <li th:replace="~{shared/layout/sidebar :: item('acc-pricing', '/price-table-list', 'i-tag', 'Price tables and surcharges')}"></li>
         <li th:replace="~{shared/layout/sidebar :: item('acc-cod', '/cod', 'i-wallet', 'COD and settlement')}"></li>
-        <li class="sidebar__tree" th:classappend="${active == 'acc-receivables-invoices' or active == 'acc-receivables-unbilled'} ? 'is-expanded'">
+        <li class="sidebar__tree" th:classappend="${active == 'acc-receivables-invoices' or active == 'acc-receivables-unbilled' or active == 'acc-receivables-compensations'} ? 'is-expanded'">
           <button class="sidebar__link sidebar__tree-toggle" type="button" data-sidebar-tree-toggle
                   aria-controls="finance-receivables-links"
-                  th:attr="aria-expanded=${active == 'acc-receivables-invoices' or active == 'acc-receivables-unbilled'}">
+                  th:attr="aria-expanded=${active == 'acc-receivables-invoices' or active == 'acc-receivables-unbilled' or active == 'acc-receivables-compensations'}">
             <svg class="icon" aria-hidden="true"><use href="#i-receipt"/></svg>
             <span>Receivables</span>
             <svg class="icon sidebar__tree-chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg>
           </button>
           <ul class="sidebar__tree-children" id="finance-receivables-links"
-              th:hidden="${active != 'acc-receivables-invoices' and active != 'acc-receivables-unbilled'}">
+              th:hidden="${active != 'acc-receivables-invoices' and active != 'acc-receivables-unbilled' and active != 'acc-receivables-compensations'}">
             <li><a class="sidebar__link sidebar__tree-child" th:href="@{/receivables/invoices}"
                    th:classappend="${active == 'acc-receivables-invoices'} ? 'is-active'"
                    th:aria-current="${active == 'acc-receivables-invoices'} ? 'page'">Invoices</a></li>
             <li><a class="sidebar__link sidebar__tree-child" th:href="@{/receivables/unbilled}"
                    th:classappend="${active == 'acc-receivables-unbilled'} ? 'is-active'"
                    th:aria-current="${active == 'acc-receivables-unbilled'} ? 'page'">Unbilled orders</a></li>
+            <li><a class="sidebar__link sidebar__tree-child" th:href="@{/receivables/compensations}"
+                   th:classappend="${active == 'acc-receivables-compensations'} ? 'is-active'"
+                   th:aria-current="${active == 'acc-receivables-compensations'} ? 'page'">Unbooked compensation</a></li>
           </ul>
         </li>
         <li class="sidebar__tree" th:classappend="${active == 'acc-payroll-periods' or active == 'acc-payroll-policies'} ? 'is-expanded'">

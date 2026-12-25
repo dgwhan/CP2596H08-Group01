@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<!-- Phụ phí của bảng giá đang áp dụng. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div class="card" th:fragment="card(surcharges)">
+  <div class="card__header"><h2>Surcharges</h2></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Name</th><th>Type</th><th>Value</th><th>Condition</th></tr></thead>
+      <tbody>
+        <tr th:each="s : ${surcharges}">
+          <td th:text="${s.name}"></td>
+          <td th:text="${s.calcType}"></td>
+          <td th:text="${s.value.stripTrailingZeros().toPlainString()} + (${s.calcType.name() == 'PERCENT'} ? ' %' : ' VND')"></td>
+          <td th:text="${s.conditionType}"></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(surcharges)}"><td colspan="4">No surcharges.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</body>
+</html>

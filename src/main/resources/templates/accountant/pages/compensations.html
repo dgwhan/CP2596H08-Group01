@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Receivables', 'acc-receivables-compensations', ~{::section})}">
+<body>
+<section class="pricing-page payroll-ui receivables-page">
+  <link rel="stylesheet" th:href="@{/accountant/styles/accountant.css}">
+  <link rel="stylesheet" th:href="@{/accountant/styles/receivables.css}">
+
+  <div class="page-header">
+    <div>
+      <h1>Unbooked compensation</h1>
+      <p class="page-header__meta">Compensation approved for customer complaints. Book each one as a decrease on an open invoice.</p>
+    </div>
+  </div>
+
+  <div th:replace="~{shared/components/toast-region :: toastRegion}"></div>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Complaint</th><th>Customer</th><th>Order</th><th class="num">Amount</th><th>Book on invoice</th></tr></thead>
+        <tbody>
+          <tr th:each="row : ${rows}" th:with="c=${row.compensation}">
+            <td><span class="code" th:text="${c.complaint.complaintNo}"></span>
+              <div class="field__help" th:text="${c.complaint.complaintType.label}"></div></td>
+            <td th:text="${c.complaint.order.customer.name}"></td>
+            <td class="code" th:text="${c.complaint.order.waybillNo}"></td>
+            <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(c.amount)}"></td>
+            <td>
+              <span th:if="${#lists.isEmpty(row.invoices)}">No open invoice covers this amount. Keep it for the next COD settlement.</span>
+              <form method="post" th:unless="${#lists.isEmpty(row.invoices)}" th:action="@{/receivables/compensations/{id}/book(id=${c.id})}">
+                <div class="field">
+                  <label class="field__label" th:for="|invoice-${c.id}|">Invoice</label>
+                  <select class="select" th:id="|invoice-${c.id}|" name="invoiceId" required>
+                    <option th:each="i : ${row.invoices}" th:value="${i.invoice.id}"
+                            th:text="|${i.invoice.invoiceNo}, balance ${T(com.example.logistics.common.ui.MoneyDisplay).vnd(i.balance)}|"></option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="field__label" th:for="|reason-${c.id}|">Reason</label>
+                  <input class="input" th:id="|reason-${c.id}|" name="reason" required maxlength="230">
+                </div>
+                <button class="btn btn--primary btn--sm" type="submit">Create adjustment</button>
+              </form>
+            </td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(rows)}"><td colspan="5">Nothing to book.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+</body>
+</html>

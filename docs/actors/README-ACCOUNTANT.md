@@ -34,6 +34,9 @@
   - Chọn Sender & kỳ đối soát → lấy các đơn `DELIVERED`, COD `REMITTED`, chưa đối soát và không bị cờ tạm giữ (khiếu nại sai COD).
   - Công thức: `Tiền trả Sender = Tổng COD - (Cước + Phụ phí đã lưu trên đơn) ± Điều chỉnh`.
   - Chốt kỳ (`CLOSED`) → ghi nhận chuyển khoản (`PAID`) theo `bank_account` hiệu lực của Sender. Nếu tổng kỳ âm, chuyển sang kỳ sau thành "chênh lệch kỳ trước".
+- **Nối với khiếu nại (SND-4), khi làm ACC-4:**
+  - Bỏ qua đơn có `shipment_order.hold_from_recon = true`. Cờ do `ComplaintService` tự bật và gỡ.
+  - Bồi thường chưa hạch toán là `compensation.status = APPROVED`. Trừ vào kỳ đối soát thì gán `statement_id` và chuyển `ISSUED`, làm giống `CompensationService.book` đang làm cho hóa đơn (ACC-3).
 
 ## 4. ACC-2: Thù lao Driver & Shipper 
 - **Phạm vi nghiệp vụ:** ACC-2 quản lý bảng tính thù lao nội bộ cho Driver/Shipper theo chính sách của KARGO, dựa trên đơn/chuyến và các khoản điều chỉnh được cấu hình. Đây không phải hệ thống tính đầy đủ mọi nghĩa vụ tiền lương theo hợp đồng lao động, thuế TNCN, bảo hiểm, lương làm thêm/ban đêm hay kiểm tra mức lương tối thiểu; các nội dung đó nằm ngoài scope hiện tại.

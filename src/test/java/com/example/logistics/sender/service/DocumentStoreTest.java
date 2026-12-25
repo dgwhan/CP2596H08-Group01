@@ -16,7 +16,7 @@ class DocumentStoreTest {
     void acceptsRealDocumentsAndRefusesRenamedFiles() {
         DocumentStore store = new DocumentStore(dir.toString());
 
-        assertThat(store.load(store.save(file("a.PDF", "%PDF-1.7".getBytes()))).exists()).isTrue();
+        assertThat(store.open(store.save(file("a.PDF", "%PDF-1.7".getBytes()))).getStatusCode().is2xxSuccessful()).isTrue();
         assertThat(store.save(file("a.jpg", new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 1}))).endsWith(".jpg");
 
         assertThatThrownBy(() -> store.save(file("a.pdf", "<script>".getBytes()))).hasMessageContaining("not a valid");
