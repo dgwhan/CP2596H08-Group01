@@ -1,0 +1,28 @@
+.receivables-page .statement-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.receivables-page .statement-ledger .shared-data-table__table { width: 100%; }
+
+.receivables-page .statement-ledger th small {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.receivables-page .statement-ledger td:nth-child(3) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.receivables-page .statement-ledger .statement-empty { color: var(--text-muted); }
+
+.receivables-page .statement-ledger tbody tr:last-child td {
+  border-bottom: 1px solid #cbd5e1;
+}

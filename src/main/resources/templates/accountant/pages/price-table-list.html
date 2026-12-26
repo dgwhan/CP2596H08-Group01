@@ -21,7 +21,7 @@
 
   <div th:replace="~{shared/components/toast-region :: toastRegion}"></div>
 
-  <div class="pricing-surface">
+  <div class="surface">
     <nav class="tab-strip" role="tablist" aria-label="Price table status tabs">
       <button type="button" class="tab-strip__item" role="tab" aria-selected="false"
               data-status-filter="ALL">All</button>
@@ -49,7 +49,7 @@
     </div>
 
     <div class="table-wrap">
-      <table class="table pricing-table" id="price-tables-grid">
+      <table class="table interactive-table" id="price-tables-grid">
         <thead>
         <tr>
           <th>Code</th>
@@ -57,7 +57,7 @@
           <th class="date-col">Effective period</th>
           <th class="num">Volumetric divisor</th>
           <th>Status</th>
-          <th>Actions</th>
+          <th class="table-action-col">Action</th>
         </tr>
         </thead>
         <tbody>

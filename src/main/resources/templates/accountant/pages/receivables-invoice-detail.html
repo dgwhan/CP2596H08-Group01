@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Receivables', 'acc-receivables-invoices', ~{::section})}">
+<body>
+<section class="pricing-page payroll-ui receivables-page ar-invoice-detail">
+  <link rel="stylesheet" th:href="@{/accountant/styles/receivables-invoice-detail.css}">
+  <nav th:replace="~{shared/components/breadcrumb :: trail(${breadcrumbs})}"></nav>
+  <p role="status" th:if="${message}" th:text="${message}"></p>
+  <div class="page-header">
+    <div><h1 th:text="${detail.invoiceNo}">Invoice details</h1><p class="page-header__meta">Invoice details</p></div>
+    <div class="page-header__actions">
+      <a class="btn btn--secondary" th:if="${detail.status.name() != 'VOID' and detail.status.name() != 'DRAFT'}"
+         th:href="@{/receivables/invoices/{id}/adjustments/new(id=${invoiceId})}">Adjust debt</a>
+      <a class="btn btn--primary" th:if="${detail.balance.signum() > 0}"
+         th:href="@{/receivables/payments/new(invoiceId=${invoiceId})}">Record payment</a>
+    </div>
+  </div>
+
+  <div class="detail-layout" th:classappend="${showLines} ? 'detail-layout--full'">
+    <div>
+      <nav class="tab-strip tab-strip--flush detail-tabs" aria-label="Invoice sections">
+        <a class="tab-strip__item" th:classappend="${!showLines} ? 'is-active'"
+           th:attr="aria-current=${!showLines ? 'page' : null}"
+           th:href="@{/receivables/invoices/{id}(id=${invoiceId},tab='summary')}">Summary / Payments</a>
+        <a class="tab-strip__item" th:classappend="${showLines} ? 'is-active'"
+           th:attr="aria-current=${showLines ? 'page' : null}"
+           th:href="@{/receivables/invoices/{id}(id=${invoiceId},tab='lines')}">
+          Order lines (<span th:text="${#numbers.formatInteger(detail.lineCount, 1, 'POINT')}">0</span>)
+        </a>
+      </nav>
+      <div class="detail-section" th:if="${!showLines}">
+        <h2>Customer &amp; contract</h2>
+        <dl>
+          <div><dt>Customer</dt><dd th:text="${detail.customer}"></dd></div>
+          <div><dt>Contract</dt><dd th:text="${detail.contract}"></dd></div>
+          <div><dt>Status</dt><dd><span th:replace="~{fragments/status-badge :: status(${detail.status.name()}, ${detail.status.name() == 'PARTIALLY_PAID' ? 'Partially paid' : #strings.capitalize(#strings.toLowerCase(detail.status.name()))})}"></span></dd></div>
+        </dl>
+      </div>
+      <div class="detail-section" th:if="${!showLines}">
+        <h2>Billing period</h2>
+        <dl>
+          <div><dt>Period</dt><dd th:text="|${#temporals.format(detail.periodFrom, 'dd/MM/yyyy')} – ${#temporals.format(detail.periodTo, 'dd/MM/yyyy')}|"></dd></div>
+          <div><dt>Issue date</dt><dd th:text="${#temporals.format(detail.issueDate, 'dd/MM/yyyy')}"></dd></div>
+          <div><dt>Due date</dt><dd th:text="${#temporals.format(detail.dueDate, 'dd/MM/yyyy')}"></dd></div>
+        </dl>
+      </div>
+      <div class="detail-section" th:if="${!showLines}">
+        <h2>Payment history</h2>
+        <p th:if="${#lists.isEmpty(detail.payments)}">No payments recorded.</p>
+        <div class="table-wrap" th:unless="${#lists.isEmpty(detail.payments)}"><table class="table">
+          <thead><tr><th>Date</th><th>Method</th><th>Reference</th><th class="num">Amount</th></tr></thead>
+          <tbody><tr th:each="p : ${detail.payments}">
+            <td th:text="${#temporals.format(p.date, 'dd/MM/yyyy')}"></td><td th:text="${p.method}"></td>
+            <td><span th:text="${p.reference}"></span>
+              <a class="table-action__link" th:if="${p.hasDocument}"
+                 th:href="@{/receivables/invoices/{id}/documents/payments/{allocationId}(id=${invoiceId},allocationId=${p.allocationId})}">Download document</a>
+            </td>
+            <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(p.amount)}"></td>
+          </tr></tbody>
+        </table></div>
+      </div>
+      <div class="detail-section" th:if="${!showLines}">
+        <h2>Adjustments</h2>
+        <p th:if="${#lists.isEmpty(detail.adjustments)}">No adjustments recorded.</p>
+        <div class="table-wrap" th:unless="${#lists.isEmpty(detail.adjustments)}"><table class="table">
+          <thead><tr><th>Direction</th><th>Reason</th><th>Status</th><th class="num">Amount</th></tr></thead>
+          <tbody><tr th:each="a : ${detail.adjustments}">
+            <td th:text="${a.direction}"></td>
+            <td><span th:text="${a.reason}"></span>
+              <a class="table-action__link" th:if="${a.hasDocument}"
+                 th:href="@{/receivables/invoices/{id}/documents/adjustments/{noteId}(id=${invoiceId},noteId=${a.id})}">Download document</a>
+            </td>
+            <td th:text="${a.status}"></td>
+            <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(a.amount)}"></td>
+          </tr></tbody>
+        </table></div>
+      </div>
+      <div class="detail-section" th:if="${showLines}">
+        <form class="filter-bar" method="get" th:action="@{/receivables/invoices/{id}(id=${invoiceId})}">
+          <input type="hidden" name="tab" value="lines">
+          <input type="hidden" name="size" th:value="${linePageSize}">
+          <label>Waybill
+            <input class="input" type="search" name="q" placeholder="Search waybill..." th:value="${lineQuery}">
+          </label>
+          <button class="btn btn--secondary" type="submit">Filter</button>
+          <a class="btn btn--ghost" th:href="@{/receivables/invoices/{id}(id=${invoiceId},tab='lines',size=${linePageSize})}">Clear</a>
+        </form>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>Waybill</th><th>Completed</th><th class="num">Fee</th><th class="num">Surcharge</th><th class="num">Discount</th><th class="num">Total</th><th class="table-action-col">Action</th></tr></thead>
+          <tbody>
+          <tr th:if="${linePage.empty}"><td colspan="7">No matching orders.</td></tr>
+          <tr th:each="line : ${linePage.content}">
+            <td th:text="${line.waybill}"></td>
+            <td th:text="${line.completedOn == null ? '—' : #temporals.format(line.completedOn, 'dd/MM/yyyy')}"></td>
+            <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(line.fee)}"></td>
+            <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(line.surcharge)}"></td>
+            <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(line.discount)}"></td>
+            <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(line.total)}"></td>
+              <td class="table-action-col"><a class="table-action__link" data-order-drawer
+                                            th:href="@{/receivables/invoices/{id}/orders/{orderId}(id=${invoiceId},orderId=${line.orderId})}">View details</a></td>
+          </tr>
+          </tbody>
+        </table></div>
+        <footer th:replace="~{shared/components/pagination :: bar(${paging})}"></footer>
+      </div>
+    </div>
+    <div class="detail-document" th:unless="${showLines}">
+      <div class="detail-section">
+        <p class="detail-document__brand">KARGO</p>
+        <h2>Invoice summary</h2>
+        <p class="page-header__meta" th:text="${detail.invoiceNo}"></p>
+        <dl>
+          <div><dt>Billed by</dt><dd>KARGO</dd></div>
+          <div><dt>Billed to</dt><dd th:text="${detail.customer}"></dd></div>
+        </dl>
+      </div>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Item</th><th class="num">Amount</th></tr></thead>
+        <tbody>
+        <tr>
+          <td>Original total</td>
+          <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(detail.originalTotal)}"></td>
+        </tr>
+        <tr class="ar-sum-muted">
+          <td>Approved adjustments</td>
+          <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(detail.adjustmentNet)}"></td>
+        </tr>
+        <tr class="ar-sum-subtotal">
+          <td>Effective total</td>
+          <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(detail.effectiveTotal)}"></td>
+        </tr>
+        <tr>
+          <td>Paid</td>
+          <td class="num" th:text="${detail.paid.signum() > 0 ? '−' + T(com.example.logistics.common.ui.MoneyDisplay).vnd(detail.paid) : T(com.example.logistics.common.ui.MoneyDisplay).vnd(detail.paid)}"></td>
+        </tr>
+        </tbody>
+        <tfoot><tr><th>Balance</th><td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(detail.balance)}"></td></tr></tfoot>
+      </table></div>
+      <p class="text-note">Balance includes approved adjustments and recorded payments. The original invoice total is unchanged.</p>
+    </div>
+  </div>
+  <th:block th:if="${showLines}" th:replace="~{accountant/pages/receivables-order-drawer :: drawer}"></th:block>
+  <script th:if="${showLines}" th:src="@{/accountant/scripts/receivables-order-drawer.js}" defer></script>
+</section>
+</body>
+</html>

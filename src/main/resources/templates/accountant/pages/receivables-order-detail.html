@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Order details', 'acc-receivables-unbilled', ~{::section})}">
+<body>
+<section class="pricing-page payroll-ui receivables-page">
+
+  <a class="back-link" th:if="${invoiceId != null}"
+     th:href="@{/receivables/invoices/{id}(id=${invoiceId},tab='lines')}">Back to Invoice order lines</a>
+  <a class="back-link" th:if="${invoiceId == null}"
+     th:href="@{/receivables/invoices/preview(customerId=${customerId},contractId=${contractId},ref=${ref})}">Back to Invoice preview</a>
+  <div class="page-header"><div><h1 th:text="${order.waybillNo}">Order details</h1><p class="page-header__meta">Order details</p></div></div>
+
+  <div class="detail-layout" th:fragment="content" th:attr="data-waybill=${order.waybillNo}">
+    <div>
+      <div class="detail-section">
+        <h2>Customer &amp; contract</h2>
+        <dl>
+          <div><dt>Customer</dt><dd th:text="${order.customerName}"></dd></div>
+          <div><dt>Contract</dt><dd th:text="${order.contractNo}"></dd></div>
+          <div><dt>Status</dt><dd th:text="${order.status}"></dd></div>
+        </dl>
+      </div>
+      <div class="detail-section">
+        <h2>Route &amp; delivery</h2>
+        <dl>
+          <div><dt>Service</dt><dd th:text="${order.serviceType}"></dd></div>
+          <div><dt>Pickup date</dt><dd th:text="${#temporals.format(order.pickupDate, 'dd/MM/yyyy')}"></dd></div>
+          <div><dt>Pickup address</dt><dd th:text="${order.pickupAddress}"></dd></div>
+          <div><dt>Recipient</dt><dd th:text="${order.recipientName}"></dd></div>
+          <div><dt>Delivery address</dt><dd th:text="${order.deliveryAddress}"></dd></div>
+        </dl>
+      </div>
+      <div class="detail-section" th:if="${order.item != null}">
+        <h2>Goods information</h2>
+        <dl>
+          <div><dt>Goods type</dt><dd th:text="${order.item.type}"></dd></div>
+          <div><dt>Description</dt><dd th:text="${order.item.description}"></dd></div>
+          <div><dt>Quantity</dt><dd th:text="${order.item.quantity}"></dd></div>
+          <div><dt>Weight</dt><dd th:text="${order.item.weightLabel()}"></dd></div>
+        </dl>
+      </div>
+    </div>
+    <div class="detail-document">
+      <div class="detail-section">
+        <p class="detail-document__brand">KARGO</p>
+        <h2>Order charges</h2>
+        <p class="page-header__meta" th:text="${order.waybillNo}"></p>
+        <dl>
+          <div><dt>Billed by</dt><dd>KARGO</dd></div>
+          <div><dt>Billed to</dt><dd th:text="${order.customerName}"></dd></div>
+        </dl>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Item</th><th class="num">Amount</th></tr></thead>
+          <tbody>
+          <tr th:each="line : ${order.feeLines}"><td th:text="${line.description}"></td><td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(line.amount)}"></td></tr>
+          <th:block th:if="${#lists.isEmpty(order.feeLines)}">
+            <tr><td>Fee</td><td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(order.fee)}"></td></tr>
+            <tr><td>Surcharge</td><td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(order.surcharge)}"></td></tr>
+          </th:block>
+          <tr><td>Discount</td><td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(order.discount)}"></td></tr>
+          </tbody>
+          <tfoot><tr><th>Total</th><td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(order.total)}"></td></tr></tfoot>
+        </table>
+      </div>
+      <p class="text-note">Charges reflect the amounts saved on the order.</p>
+    </div>
+  </div>
+</section>
+</body>
+</html>

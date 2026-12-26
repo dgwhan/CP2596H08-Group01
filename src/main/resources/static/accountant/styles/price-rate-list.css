@@ -90,7 +90,7 @@
 }
 
 /* Khối bề mặt chính: tabs, toolbar, bảng rates & surcharges */
-.pricing-surface {
+.surface {
     background: var(--surface-card);
     border: 1px solid var(--border);
     border-radius: 0;
@@ -176,11 +176,11 @@
     overflow-x: auto;
 }
 
-.pricing-table {
+.interactive-table {
     min-width: 920px;
 }
 
-.pricing-table th {
+.interactive-table th {
     text-transform: uppercase;
     letter-spacing: 0.04em;
     font-size: var(--fs-caption);
@@ -188,16 +188,16 @@
     padding: var(--space-3) var(--space-4);
 }
 
-.pricing-table td {
+.interactive-table td {
     padding: var(--space-3) var(--space-4);
 }
 
-.pricing-table tbody tr[data-row="true"] {
+.interactive-table tbody tr[data-row="true"] {
     cursor: pointer;
     transition: background-color var(--dur-fast) ease;
 }
 
-.pricing-table tbody tr[data-row="true"]:focus-visible {
+.interactive-table tbody tr[data-row="true"]:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: -2px;
 }
@@ -219,15 +219,15 @@
     white-space: nowrap;
 }
 
-.pricing-table .num,
+.interactive-table .num,
 .col-money {
     text-align: right;
     white-space: nowrap;
 }
 
 .col-actions,
-.pricing-table th:last-child,
-.pricing-table td:last-child {
+.interactive-table th:last-child,
+.interactive-table td:last-child {
     text-align: right;
     white-space: nowrap;
 }
@@ -346,14 +346,14 @@
     height: 34px;
 }
 
-.pricing-page .pricing-table th {
+.pricing-page .interactive-table th {
     padding: 10px 14px;
     background: var(--surface-subtle);
     font-size: 11px;
     letter-spacing: 0.035em;
 }
 
-.pricing-page .pricing-table td {
+.pricing-page .interactive-table td {
     padding: 8px 14px;
     line-height: 1.4;
 }

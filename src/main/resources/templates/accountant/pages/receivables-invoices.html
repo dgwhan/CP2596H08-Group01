@@ -3,8 +3,7 @@
       th:replace="~{shared/layout/base :: page('Receivables', 'acc-receivables-invoices', ~{::section})}">
 <body>
 <section class="pricing-page payroll-ui receivables-page">
-  <link rel="stylesheet" th:href="@{/accountant/styles/accountant.css}">
-  <link rel="stylesheet" th:href="@{/accountant/styles/receivables.css}">
+  <link rel="stylesheet" th:href="@{/accountant/styles/receivables-invoices.css}">
 
   <div class="page-header">
     <div>
@@ -14,6 +13,7 @@
   </div>
 
   <div th:replace="~{shared/components/toast-region :: toastRegion}"></div>
+  <p role="status" th:if="${message}" th:text="${message}"></p>
 
   <div class="summary-strip" aria-label="Receivables summary">
     <article class="summary-strip__item summary-strip__item--accent">
@@ -34,34 +34,37 @@
     </article>
   </div>
 
-  <div class="pricing-surface ar-section">
+  <div class="surface workspace-section">
     <form class="filter-bar" th:action="@{/receivables/invoices}" method="get">
       <label>Search
         <input class="input" type="search" name="q" th:value="${query}"
                placeholder="Customer, code, or invoice no.">
       </label>
 
-      <label>Status
-        <select class="input select" name="status">
-          <option value="">All statuses</option>
-          <option th:each="s : ${invoiceStatuses}"
-                  th:value="${s}"
-                  th:text="${s.name() == 'PARTIALLY_PAID' ? 'Partially paid' : #strings.capitalize(#strings.toLowerCase(s.name()))}"
-                  th:selected="${selectedStatus != null and selectedStatus == s}"></option>
-        </select>
-      </label>
-
-      <label>Due window
-        <select class="input select" name="due">
-          <option value="ALL" th:selected="${selectedDue == 'ALL'}">All</option>
-          <option value="DUE_SOON" th:selected="${selectedDue == 'DUE_SOON'}">Due soon (≤ 7 days)</option>
-          <option value="OVERDUE" th:selected="${selectedDue == 'OVERDUE'}">Overdue</option>
-        </select>
-      </label>
+      <input type="hidden" name="status" th:if="${selectedStatus != null}" th:value="${selectedStatus}">
+      <input type="hidden" name="due" th:if="${selectedDue != 'ALL'}" th:value="${selectedDue}">
 
       <button class="btn btn--secondary" type="submit">Filter</button>
       <a class="btn btn--ghost" th:href="@{/receivables/invoices}">Clear</a>
     </form>
+
+    <nav class="tab-strip tab-strip--flush" aria-label="Invoice status">
+      <a class="tab-strip__item" th:classappend="${selectedTab == 'ALL'} ? 'is-active'"
+         th:attr="aria-current=${selectedTab == 'ALL' ? 'page' : null}"
+         th:href="@{/receivables/invoices(q=${query})}">All</a>
+      <a class="tab-strip__item" th:classappend="${selectedTab == 'ISSUED'} ? 'is-active'"
+         th:attr="aria-current=${selectedTab == 'ISSUED' ? 'page' : null}"
+         th:href="@{/receivables/invoices(q=${query},status='ISSUED')}">Issued</a>
+      <a class="tab-strip__item" th:classappend="${selectedTab == 'PARTIALLY_PAID'} ? 'is-active'"
+         th:attr="aria-current=${selectedTab == 'PARTIALLY_PAID' ? 'page' : null}"
+         th:href="@{/receivables/invoices(q=${query},status='PARTIALLY_PAID')}">Partially paid</a>
+      <a class="tab-strip__item" th:classappend="${selectedTab == 'OVERDUE'} ? 'is-active'"
+         th:attr="aria-current=${selectedTab == 'OVERDUE' ? 'page' : null}"
+         th:href="@{/receivables/invoices(q=${query},due='OVERDUE')}">Overdue</a>
+      <a class="tab-strip__item" th:classappend="${selectedTab == 'PAID'} ? 'is-active'"
+         th:attr="aria-current=${selectedTab == 'PAID' ? 'page' : null}"
+         th:href="@{/receivables/invoices(q=${query},status='PAID')}">Paid</a>
+    </nav>
 
     <div th:replace="~{shared/components/data-table :: table(~{::#ar-invoices-head}, ~{::#ar-invoices-body}, 'ar-invoices-table')}">
       <table>
@@ -69,54 +72,45 @@
         <tr>
           <th>Invoice no.</th>
           <th>Customer</th>
-          <th>Billing period</th>
-          <th class="num">Issue date</th>
-          <th class="num">Due date</th>
-          <th class="num">Effective total</th>
-          <th class="num">Paid</th>
+          <th>Due date</th>
+          <th class="num">Total</th>
           <th class="num">Balance</th>
           <th>Status</th>
+          <th class="table-action-col">Action</th>
         </tr>
         </thead>
         <tbody id="ar-invoices-body">
         <tr th:if="${#lists.isEmpty(invoices) and !hasAnyInvoices}">
-          <td colspan="9" class="ar-empty-state">
+          <td colspan="7" class="table-empty-state">
             <strong>No invoices issued yet</strong>
             <span>Check Unbilled orders to review eligible contract orders ready for billing.</span>
             <a class="btn btn--secondary" th:href="@{/receivables/unbilled}">View unbilled orders</a>
           </td>
         </tr>
         <tr th:if="${#lists.isEmpty(invoices) and hasAnyInvoices}">
-          <td colspan="9" class="ar-empty-state">
+          <td colspan="7" class="table-empty-state">
             <strong>No invoices match these filters.</strong>
             <a class="btn btn--ghost" th:href="@{/receivables/invoices}">Clear filters</a>
           </td>
         </tr>
         <tr th:each="item : ${invoices}">
-          <td class="ar-mono" th:text="${item.invoice.invoiceNo}">INV-202612-0001</td>
-          <td class="ar-customer-cell">
-            <strong th:text="${item.invoice.customer.name}">Customer</strong>
+          <td class="identifier-cell" th:text="${item.invoice.invoiceNo}">INV-202612-0001</td>
+          <td class="entity-cell">
+            <strong th:text="${item.invoice.customer.name}" th:title="${item.invoice.customer.name}">Customer</strong>
             <span class="subtext" th:text="${item.invoice.contract.contractNo}">HD-2026-001</span>
           </td>
-          <td class="ar-mono"
-              th:text="|${#temporals.format(item.invoice.periodFrom, 'dd/MM/yyyy')} – ${#temporals.format(item.invoice.periodTo, 'dd/MM/yyyy')}|">01/12/2026 – 31/12/2026</td>
-          <td class="num" th:text="${#temporals.format(item.invoice.issueDate, 'dd/MM/yyyy')}">01/01/2027</td>
-          <td class="num">
-            <span th:text="${#temporals.format(item.invoice.dueDate, 'dd/MM/yyyy')}">16/01/2027</span>
-            <span class="subtext ar-due-flag ar-due-flag--overdue" th:if="${item.overdue}">Overdue</span>
-            <span class="subtext ar-due-flag ar-due-flag--soon" th:if="${item.dueSoon}">Due soon</span>
+          <td class="date-cell">
+            <span th:text="${#temporals.format(item.invoice.dueDate, 'dd/MM/yyyy')}"></span>
+            <span class="subtext status-note status-note--overdue" th:if="${item.overdue}">Overdue</span>
           </td>
-          <td class="num">
-            <span th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(item.effectiveTotal)}">0 ₫</span>
-            <span class="subtext" th:if="${item.adjustmentNet.signum() != 0}"
-                  th:text="|Adj: ${(item.adjustmentNet.signum() > 0 ? '+' : '') + T(com.example.logistics.common.ui.MoneyDisplay).vnd(item.adjustmentNet)}|"></span>
-          </td>
-          <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(item.invoice.paidAmount)}">0 ₫</td>
-          <td class="num ar-money" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(item.balance)}">0 ₫</td>
+          <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(item.effectiveTotal)}">0 đ</td>
+          <td class="num amount-emphasis" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(item.balance)}">0 đ</td>
           <td>
-            <span class="payroll-status"
-                  th:classappend="${item.invoice.status.name() == 'PAID' ? 'badge--paid' : (item.invoice.status.name() == 'PARTIALLY_PAID' ? 'badge--closed' : 'badge--draft')}"
-                  th:text="${item.invoice.status.name() == 'PARTIALLY_PAID' ? 'Partially paid' : #strings.capitalize(#strings.toLowerCase(item.invoice.status.name()))}">Issued</span>
+            <span th:replace="~{fragments/status-badge :: status(${item.invoice.status.name()}, ${item.invoice.status.name() == 'PARTIALLY_PAID' ? 'Partially paid' : #strings.capitalize(#strings.toLowerCase(item.invoice.status.name()))})}"></span>
+          </td>
+          <td class="table-action-col">
+            <a class="table-action__link"
+               th:href="@{/receivables/invoices/{id}(id=${item.invoice.id})}">Detail</a>
           </td>
         </tr>
         </tbody>
@@ -126,4 +120,3 @@
 </section>
 </body>
 </html>
-
