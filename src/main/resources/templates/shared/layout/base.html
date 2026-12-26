@@ -26,6 +26,20 @@
   <link rel="stylesheet" th:href="@{/css/shared/components/filter-bar.css}">
   <link rel="stylesheet" th:href="@{/css/shared/components/summary-strip.css}">
   <link rel="stylesheet" th:href="@{/css/shared/components/toast.css}">
+  <link rel="stylesheet" th:href="@{/css/shared/components/workspace-typography.css}">
+  <link rel="stylesheet" th:href="@{/css/shared/components/surface.css}">
+  <link rel="stylesheet" th:href="@{/css/shared/components/breadcrumb.css}">
+  <link rel="stylesheet" th:href="@{/css/shared/components/money-input.css}">
+  <link rel="stylesheet" th:href="@{/css/shared/components/tab-strip.css}">
+  <link rel="stylesheet" th:href="@{/css/shared/components/toolbar-row.css}">
+  <link rel="stylesheet" th:href="@{/css/shared/components/table-actions.css}">
+  <link rel="stylesheet" th:href="@{/css/shared/components/workspace-page.css}">
+  <link rel="stylesheet" th:href="@{/css/shared/components/back-link.css}">
+  <link rel="stylesheet" th:href="@{/css/shared/components/table-utilities.css}">
+  <link rel="stylesheet" th:href="@{/css/shared/components/detail-layout.css}">
+  <link rel="stylesheet" th:href="@{/css/shared/components/document-form.css}">
+  <link rel="stylesheet" th:href="@{/css/shared/components/pagination.css}">
+  <link rel="stylesheet" th:href="@{/css/shared/components/report.css}">
   <link rel="stylesheet" th:href="@{/css/drawer.css}">
   <link rel="stylesheet" th:href="@{/css/layout.css}">
 </head>
@@ -37,10 +51,11 @@
   <div class="sidebar-overlay" aria-hidden="true"></div>
   <div class="app-main">
     <header th:replace="~{shared/layout/header :: header(${title})}"></header>
-    <main id="main" class="app-content" th:insert="${content}"></main>
+    <main id="main" class="app-content workspace-page" th:insert="${content}"></main>
   </div>
 </div>
 <script th:src="@{/js/app.js}" defer></script>
 <script th:src="@{/js/shared/search-bar.js}" defer></script>
+<script th:src="@{/js/shared/sender-search.js}" defer></script>
 </body>
 </html>

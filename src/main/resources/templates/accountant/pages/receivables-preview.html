@@ -3,8 +3,7 @@
       th:replace="~{shared/layout/base :: page('Receivables', 'acc-receivables-unbilled', ~{::section})}">
 <body>
 <section class="pricing-page payroll-ui receivables-page">
-    <link rel="stylesheet" th:href="@{/accountant/styles/accountant.css}">
-    <link rel="stylesheet" th:href="@{/accountant/styles/receivables.css}">
+    <link rel="stylesheet" th:href="@{/accountant/styles/receivables-preview.css}">
 
     <nav th:replace="~{shared/components/breadcrumb :: trail(${breadcrumbs})}"></nav>
 
@@ -58,51 +57,38 @@
     <p class="ar-preview-date-error" role="alert" th:if="${dateError}" th:text="${dateError}"></p>
 
     <div class="ar-preview-panel">
-      <div class="pricing-surface ar-section">
+      <div class="surface workspace-section">
         <div th:replace="~{shared/components/data-table :: table(~{::#ar-preview-head}, ~{::#ar-preview-body}, 'ar-preview-table')}">
             <table>
                 <thead id="ar-preview-head">
                 <tr><th>Waybill</th><th>Completed</th><th class="num">Fee</th><th class="num">Surcharge</th><th class="num">Discount</th><th class="num">Total</th><th class="table-action-col">Action</th></tr>
                 </thead>
                 <tbody id="ar-preview-body">
-                <tr th:if="${preview.page.empty}"><td colspan="7" class="ar-empty-state">No orders match this view.</td></tr>
+                <tr th:if="${preview.page.empty}"><td colspan="7" class="table-empty-state">No orders match this view.</td></tr>
                 <tr th:each="l : ${preview.page.content}">
-                    <td class="ar-mono" th:text="${l.waybillNo}"></td>
+                    <td class="tabular" th:text="${l.waybillNo}"></td>
                     <td>
                         <span th:text="${#temporals.format(l.completedOn, 'dd/MM/yyyy')}"></span>
-                        <span class="subtext ar-due-flag ar-due-flag--overdue" th:if="${l.carriedOver}"
+                        <span class="subtext status-note status-note--overdue" th:if="${l.carriedOver}"
                               th:text="|Prior period (${#temporals.format(l.completedOn, 'MM/yyyy')})|"></span>
                     </td>
                     <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(l.fee)}"></td>
                     <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(l.surcharge)}"></td>
                     <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(l.discount)}"></td>
-                    <td class="num ar-money" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(l.total)}"></td>
+                    <td class="num amount-emphasis" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(l.total)}"></td>
                     <td class="table-action-col">
-                        <a th:replace="~{shared/components/table-action :: link(@{/receivables/orders/{id}(id=${l.orderId},customerId=${preview.customerId},contractId=${preview.contractId},ref=${preview.ref})}, 'View details')}"></a>
+                        <a class="table-action__link" data-order-drawer
+                           th:href="@{/receivables/orders/{id}(id=${l.orderId},customerId=${preview.customerId},contractId=${preview.contractId},ref=${preview.ref})}">View details</a>
                     </td>
                 </tr>
                 </tbody>
             </table>
         </div>
       </div>
-      <footer class="ar-preview-pagination">
-        <span th:text="|Showing ${#numbers.formatInteger(firstResult, 1, 'POINT')}–${#numbers.formatInteger(lastResult, 1, 'POINT')} of ${#numbers.formatInteger(preview.page.totalElements, 1, 'POINT')} orders|"></span>
-        <nav class="ar-preview-pages" aria-label="Order pages">
-          <a class="table-action" th:if="${preview.page.hasPrevious()}"
-             th:href="@{/receivables/invoices/preview(customerId=${preview.customerId},contractId=${preview.contractId},ref=${preview.ref},q=${query},priorOnly=${priorOnly},size=${pageSize},page=${preview.page.number - 1})}">← Prev</a>
-          <th:block th:each="n, stat : ${pageNumbers}">
-            <span th:if="${!stat.first and n - pageNumbers.toArray()[stat.index - 1] > 1}">…</span>
-            <span th:if="${n == preview.page.number}" aria-current="page" th:text="${n + 1}"></span>
-            <a class="table-action" th:unless="${n == preview.page.number}" th:text="${n + 1}"
-               th:href="@{/receivables/invoices/preview(customerId=${preview.customerId},contractId=${preview.contractId},ref=${preview.ref},q=${query},priorOnly=${priorOnly},size=${pageSize},page=${n})}"></a>
-          </th:block>
-          <a class="table-action" th:if="${preview.page.hasNext()}"
-             th:href="@{/receivables/invoices/preview(customerId=${preview.customerId},contractId=${preview.contractId},ref=${preview.ref},q=${query},priorOnly=${priorOnly},size=${pageSize},page=${preview.page.number + 1})}">Next →</a>
-          <a class="table-action" th:href="@{/receivables/invoices/preview(customerId=${preview.customerId},contractId=${preview.contractId},ref=${preview.ref},q=${query},priorOnly=${priorOnly},size=${pageSize == 20 ? 50 : 20})}"
-             th:text="|${pageSize == 20 ? 50 : 20} per page|"></a>
-        </nav>
-      </footer>
+      <footer th:replace="~{shared/components/pagination :: bar(${paging})}"></footer>
     </div>
+  <th:block th:replace="~{accountant/pages/receivables-order-drawer :: drawer}"></th:block>
+  <script th:src="@{/accountant/scripts/receivables-order-drawer.js}" defer></script>
 </section>
 </body>
 </html>

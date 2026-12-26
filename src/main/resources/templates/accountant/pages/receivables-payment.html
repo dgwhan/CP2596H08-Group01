@@ -3,8 +3,6 @@
       th:replace="~{shared/layout/base :: page('Receivables', 'acc-receivables-invoices', ~{::section})}">
 <body>
 <section class="pricing-page payroll-ui receivables-page">
-  <link rel="stylesheet" th:href="@{/accountant/styles/accountant.css}">
-  <link rel="stylesheet" th:href="@{/accountant/styles/receivables.css}">
   <nav th:replace="~{shared/components/breadcrumb :: trail(${breadcrumbs})}"></nav>
   <div class="page-header">
     <div>
@@ -37,7 +35,7 @@
     </label>
     <noscript><button class="btn btn--secondary" type="submit">Load sender</button></noscript>
   </form>
-  <form class="ar-payment-form" method="post" th:action="@{/receivables/payments}"
+  <form class="document-form" method="post" enctype="multipart/form-data" th:action="@{/receivables/payments}"
         th:if="${paymentForm.customerId != null}">
     <input type="hidden" name="customerId" th:value="${paymentForm.customerId}">
     <input type="hidden" name="invoiceId" th:if="${fixedContext != null}" th:value="${fixedContext.invoice.id}">
@@ -52,11 +50,11 @@
         </option>
       </select>
     </label>
-    <div class="ar-payment-primary">
-      <div class="ar-payment-field">
-        <div class="ar-payment-amount-label">
+    <div class="document-form__primary">
+      <div class="document-form__field">
+        <div class="document-form__label-actions">
           <label for="payment-amount"><span>Amount <span aria-hidden="true">*</span></span></label>
-          <button class="ar-payment-fill" type="button" data-fill-balance
+          <button class="document-form__fill" type="button" data-fill-balance
                   th:with="balance=${fixedContext != null ? fixedContext.invoice.balance : totalBalance}"
                   th:attr="data-balance=${balance.toPlainString()}"
                   th:text="|Fill full balance (${T(com.example.logistics.common.ui.MoneyDisplay).vnd(balance)})|">
@@ -80,17 +78,17 @@
         </select>
       </label>
     </div>
-    <div class="ar-payment-documents">
-      <label><span>Document reference <span class="ar-payment-optional">(optional)</span></span>
+    <div class="document-form__documents">
+      <label><span>Document reference <span class="document-form__optional">(optional)</span></span>
         <input class="input" name="referenceNo" maxlength="50" placeholder="e.g. UNC-202612-01"
                th:value="${paymentForm.referenceNo}">
       </label>
-      <label><span>Document location <span class="ar-payment-optional">(optional)</span></span>
-        <input class="input" name="documentUrl" maxlength="500" placeholder="File path or URL"
-               th:value="${paymentForm.documentUrl}">
+      <label><span>Supporting document <span class="document-form__optional">(optional)</span></span>
+        <input class="input file-input" type="file" name="file" accept=".pdf,.png,.jpg,.jpeg">
+        <small class="field__help">PDF, PNG or JPG · up to 5 MB</small>
       </label>
     </div>
-    <div class="ar-payment-actions">
+    <div class="document-form__actions">
       <button class="btn btn--primary" type="submit"
               th:disabled="${fixedContext != null ? fixedContext.invoice.balance.signum() == 0 : #lists.isEmpty(invoices)}"
               onclick="return confirm('Record this payment?');">Record payment</button>
@@ -99,11 +97,11 @@
       <a class="btn btn--secondary" th:if="${fixedContext == null}" th:href="@{/receivables/invoices}">Cancel</a>
     </div>
   </form>
-  <p class="receivables-note"
+  <p class="text-note"
      th:if="${fixedContext == null and paymentForm.customerId != null and #lists.isEmpty(invoices)}">
     This sender has no outstanding invoices.
   </p>
-  <p class="receivables-note" th:if="${fixedContext != null and fixedContext.invoice.balance.signum() == 0}">
+  <p class="text-note" th:if="${fixedContext != null and fixedContext.invoice.balance.signum() == 0}">
     This invoice has no outstanding balance.
   </p>
   <script defer th:src="@{/accountant/scripts/receivables-payment.js}"></script>

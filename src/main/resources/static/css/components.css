@@ -27,6 +27,7 @@
 .btn--icon { width: 40px; padding: 0; background: transparent; color: var(--text-muted); }
 .btn--icon:hover { background: var(--surface-subtle); color: var(--text); }
 .btn--sm { height: 32px; padding: 0 var(--space-3); font-size: var(--fs-small); }
+.btn--xs { height: 28px; padding: 0 10px; font-size: var(--fs-small); }
 .btn--sm.btn--icon { width: 32px; padding: 0; }
 .btn--lg { height: 52px; padding: 0 var(--space-6); font-size: var(--fs-body); }
 .btn--block { width: 100%; }
@@ -64,7 +65,8 @@
 .textarea { height: auto; min-height: 96px; padding: var(--space-2) var(--space-3); resize: vertical; }
 .input::placeholder, .textarea::placeholder { color: var(--placeholder); }
 .input:hover, .select:hover, .textarea:hover { border-color: var(--ink-500); }
-.input:focus-visible, .select:focus-visible, .textarea:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.input:focus, .select:focus, .textarea:focus { border-color: var(--text-muted); box-shadow: none; }
+.input:focus-visible, .select:focus-visible, .textarea:focus-visible { outline: 1px solid var(--text-muted); outline-offset: 1px; }
 .input.is-invalid, .select.is-invalid, .textarea.is-invalid { border-color: var(--danger); }
 .input:disabled, .input[readonly], .select:disabled { background-color: var(--surface-subtle); color: var(--text-muted); cursor: default; }
 
@@ -94,15 +96,6 @@
 /* ---------- bảng ---------- */
 .table-wrap { overflow-x: auto; }
 .table-wrap > .table { min-width: 640px; }
-.table { width: 100%; font-size: var(--fs-body); }
-.table th {
-  text-align: left; font-size: var(--fs-small); font-weight: 500; color: var(--text-muted);
-  background: var(--surface-subtle); padding: var(--space-2) var(--space-4); white-space: nowrap;
-}
-.table td { padding: var(--space-3) var(--space-4); border-top: 1px solid var(--border); vertical-align: middle; }
-.table tbody tr:hover { background: var(--surface-hover); }
-.table .num { text-align: right; }
-.table tfoot td { font-weight: 600; border-top: 2px solid var(--text); }
 
 .empty-state { padding: var(--space-8) var(--space-5); text-align: center; display: grid; justify-items: center; gap: var(--space-3); color: var(--text-muted); }
 

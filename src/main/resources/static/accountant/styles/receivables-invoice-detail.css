@@ -1,0 +1,46 @@
+.receivables-page .detail-layout--full {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.receivables-page.ar-invoice-detail {
+  padding-top: var(--space-3);
+}
+
+/* Tách rõ khối Invoice summary khỏi nền trang */
+.ar-invoice-detail .detail-document {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  padding: 20px 24px;
+}
+
+/* Phân cấp rõ các dòng tiền trong bảng Invoice summary */
+.ar-invoice-detail .detail-document .ar-sum-muted td {
+  color: #64748b;
+}
+
+.ar-invoice-detail .detail-document .ar-sum-subtotal td {
+  font-weight: 600;
+  color: #0f172a;
+  background: #f8fafc;
+}
+
+.ar-invoice-detail .detail-document .table tfoot :is(th, td) {
+  border-top: 2px solid #0f172a;
+  background: #f8fafc;
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f172a;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+/* Giữ bảng Order lines thoáng khi mở full width */
+.detail-layout--full .table :is(th, td) {
+  white-space: nowrap;
+}
+
+/* Căn số thẳng hàng và bỏ gạch chân ở ký hiệu tiền tệ */
+.ar-invoice-detail .num {
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+}

@@ -4,6 +4,8 @@ import com.example.logistics.accountant.repository.ArEligibleOrderRepository;
 import com.example.logistics.accountant.dto.BillingPreviewRequest;
 import com.example.logistics.accountant.dto.IssueInvoiceRequest;
 import com.example.logistics.accountant.dto.RecordPaymentRequest;
+import com.example.logistics.accountant.dto.AdjustDebtRequest;
+import com.example.logistics.entities.enums.AdjustmentDirection;
 import com.example.logistics.accountant.exception.ArBillingException;
 import com.example.logistics.entities.enums.CustomerType;
 import com.example.logistics.entities.enums.FeeSettlement;
@@ -49,6 +51,9 @@ class ArBillingIntegrationTest {
     @Autowired ArEligibleOrderRepository eligibleOrders;
     @Autowired ArInvoiceDetailService invoiceDetails;
     @Autowired ArPaymentService paymentService;
+    @Autowired ArAdjustmentService adjustmentService;
+    @Autowired ArReceivablesReportService reportService;
+    @Autowired ArInvoiceService invoiceService;
     @Autowired JdbcTemplate jdbc;
 
     @Test
@@ -169,7 +174,30 @@ class ArBillingIntegrationTest {
                     "CASH", suffix, null);
             paymentService.record(remaining, actor);
             assertEquals(InvoiceStatus.PAID, invoiceDetails.find(invoiceId).orElseThrow().status());
+            adjustmentService.apply(new AdjustDebtRequest(invoiceId, AdjustmentDirection.INCREASE,
+                    new BigDecimal("50"), "Additional charge", "DOC-" + suffix), actor);
+            assertEquals(InvoiceStatus.PARTIALLY_PAID, invoiceDetails.find(invoiceId).orElseThrow().status());
+            assertEquals(0, new BigDecimal("50").compareTo(invoiceDetails.find(invoiceId).orElseThrow().balance()));
+            assertThrows(ArBillingException.class, () -> adjustmentService.apply(
+                    new AdjustDebtRequest(invoiceId, AdjustmentDirection.DECREASE,
+                            new BigDecimal("51"), "Correction", "DOC-" + suffix), actor));
+            var current = reportService.reconcile(customer, today, today);
+            var next = reportService.reconcile(customer, today.plusDays(1), today.plusDays(1));
+            assertEquals(0, current.getFirst().closing().compareTo(next.getFirst().opening()));
+            assertFalse(reportService.aging(null, today).isEmpty());
+            BigDecimal agingTotal = reportService.aging(customer, today).stream()
+                    .map(ArReceivablesCalculations.Aging::total).reduce(BigDecimal.ZERO, BigDecimal::add);
+            assertEquals(0, invoiceService.getCustomerOutstandingBalance(customer).compareTo(agingTotal));
+            var statement = reportService.statement(customer, today, today);
+            assertEquals(customer, statement.sender().id());
+            assertTrue(statement.lines().stream().anyMatch(line -> invoiceId.equals(line.invoiceId())));
+            assertEquals(0, statement.summary().closing().compareTo(statement.lines().getLast().balance()));
         } finally {
+            jdbc.update("delete from audit_log where entity_type = 'ADJUSTMENT_NOTE' and entity_id in "
+                    + "(select a.id from adjustment_note a join invoice i on i.id = a.invoice_id where i.contract_id = ?)",
+                    contract);
+            jdbc.update("delete from adjustment_note where invoice_id in "
+                    + "(select id from invoice where contract_id = ?)", contract);
             jdbc.update("delete from payment_allocation where payment_id in "
                     + "(select id from payment where reference_no = ?)", suffix);
             jdbc.update("delete from audit_log where entity_type = 'PAYMENT' and entity_id in "

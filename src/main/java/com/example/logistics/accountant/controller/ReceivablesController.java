@@ -8,6 +8,7 @@ import com.example.logistics.accountant.service.ArBillingService;
 import com.example.logistics.accountant.service.ArInvoiceService;
 import com.example.logistics.accountant.service.ArInvoiceDetailService;
 import com.example.logistics.common.ui.BreadcrumbItem;
+import com.example.logistics.common.ui.PaginationView;
 import com.example.logistics.entities.enums.InvoiceStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -31,7 +32,6 @@ import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.util.List;
 import java.util.Locale;
-import java.util.TreeSet;
 
 /**
  * Handles the receivables pages and invoice issuance requests.
@@ -83,10 +83,11 @@ public class ReceivablesController {
         model.addAttribute("summary", view.summary());
         model.addAttribute("invoices", view.invoices());
         model.addAttribute("hasAnyInvoices", view.hasAnyInvoices());
-        model.addAttribute("invoiceStatuses", List.of(InvoiceStatus.ISSUED, InvoiceStatus.PARTIALLY_PAID, InvoiceStatus.PAID));
         model.addAttribute("query", q == null ? "" : q);
         model.addAttribute("selectedStatus", status);
         model.addAttribute("selectedDue", due == null ? "ALL" : due.trim().toUpperCase());
+        model.addAttribute("selectedTab", "OVERDUE".equalsIgnoreCase(due)
+                ? "OVERDUE" : status == null ? "ALL" : status.name());
         model.addAttribute("activeMenu", "acc-receivables-invoices");
         return "accountant/pages/receivables-invoices";
     }
@@ -170,13 +171,12 @@ public class ReceivablesController {
             preview = billingService.previewPage(request, PageRequest.of(page, pageSize));
         }
         model.addAttribute("preview", preview);
-        model.addAttribute("pageNumbers", pageNumbers(page, preview.page().getTotalPages() - 1));
+        model.addAttribute("paging", PaginationView.of(preview.page(), "orders", "/receivables/invoices/preview",
+                PaginationView.filters("customerId", preview.customerId(), "contractId", preview.contractId(),
+                        "ref", preview.ref(), "q", query, "priorOnly", isPriorOnly)));
         model.addAttribute("query", query);
         model.addAttribute("priorOnly", isPriorOnly);
         model.addAttribute("pageSize", pageSize);
-        long offset = preview.page().getNumber() * (long) pageSize;
-        model.addAttribute("firstResult", preview.page().isEmpty() ? 0 : offset + 1);
-        model.addAttribute("lastResult", offset + preview.page().getNumberOfElements());
     }
 
     private static int pageNumber(Integer page) {
@@ -193,8 +193,9 @@ public class ReceivablesController {
      */
     @GetMapping("/invoices/{id}")
     public String invoiceDetail(@PathVariable Long id, @ModelAttribute InvoiceDetailParams params, Model model) {
-        model.addAttribute("detail", invoiceDetails.find(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Invoice not found.")));
+        var detail = invoiceDetails.find(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Invoice not found."));
+        model.addAttribute("detail", detail);
         boolean showLines = "lines".equals(params.tab());
         model.addAttribute("showLines", showLines);
         model.addAttribute("invoiceId", id);
@@ -209,26 +210,41 @@ public class ReceivablesController {
                 linePage = invoiceDetails.orderLines(id, query, PageRequest.of(pageNumber, pageSize));
             }
             model.addAttribute("linePage", linePage);
+            model.addAttribute("paging", PaginationView.of(linePage, "orders", "/receivables/invoices/" + id,
+                    PaginationView.filters("tab", "lines", "q", query)));
             model.addAttribute("lineQuery", query);
             model.addAttribute("linePageSize", pageSize);
-            model.addAttribute("linePageNumbers", pageNumbers(pageNumber, lastPage));
         }
         model.addAttribute("breadcrumbs", List.of(
                 BreadcrumbItem.link("Receivables", "/receivables"),
                 BreadcrumbItem.link("Invoices", "/receivables/invoices"),
-                BreadcrumbItem.current("Invoice details")));
+                BreadcrumbItem.current(detail.invoiceNo())));
         model.addAttribute("activeMenu", "acc-receivables-invoices");
         return "accountant/pages/receivables-invoice-detail";
     }
 
-    private static TreeSet<Integer> pageNumbers(int page, int last) {
-        var numbers = new TreeSet<Integer>();
-        if (last >= 0) {
-            numbers.add(0);
-            numbers.add(last);
-            for (int i = Math.max(0, page - 1); i <= Math.min(last, page + 1); i++) numbers.add(i);
+    /**
+     * Displays an order belonging to an issued invoice.
+     *
+     * @param id invoice ID
+     * @param orderId order ID
+     * @param drawer whether to return drawer content
+     * @param model view model
+     * @return order detail view
+     */
+    @GetMapping("/invoices/{id}/orders/{orderId}")
+    public String invoiceOrder(@PathVariable Long id, @PathVariable Long orderId,
+                               @RequestParam(defaultValue = "false") boolean drawer, Model model) {
+        var context = invoiceDetails.orderContext(id, orderId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Invoice order not found."));
+        try {
+            model.addAttribute("order", billingService.orderDetail(orderId, context.customerId(), context.contractId()));
+        } catch (ArBillingException e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getMessage(), e);
         }
-        return numbers;
+        model.addAttribute("invoiceId", id);
+        model.addAttribute("activeMenu", "acc-receivables-invoices");
+        return orderDetailView(drawer);
     }
 
     /**
@@ -236,11 +252,13 @@ public class ReceivablesController {
      *
      * @param orderId order ID
      * @param context billing scope and return date
+     * @param drawer whether to return drawer content
      * @param model view model
      * @return order detail view
      */
     @GetMapping("/orders/{orderId}")
-    public String orderDetail(@PathVariable Long orderId, @ModelAttribute OrderContext context, Model model) {
+    public String orderDetail(@PathVariable Long orderId, @ModelAttribute OrderContext context,
+                              @RequestParam(defaultValue = "false") boolean drawer, Model model) {
         try {
             model.addAttribute("order", billingService.orderDetail(orderId, context.customerId(), context.contractId()));
         } catch (ArBillingException e) {
@@ -250,7 +268,12 @@ public class ReceivablesController {
         model.addAttribute("contractId", context.contractId());
         model.addAttribute("ref", context.ref());
         model.addAttribute("activeMenu", "acc-receivables-unbilled");
-        return "accountant/pages/receivables-order-detail";
+        return orderDetailView(drawer);
+    }
+
+    private static String orderDetailView(boolean drawer) {
+        return drawer ? "accountant/pages/receivables-order-detail :: content"
+                : "accountant/pages/receivables-order-detail";
     }
 
     /**

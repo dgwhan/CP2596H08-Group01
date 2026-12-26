@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Receivables', 'acc-receivables-aging', ~{::section})}">
+<body>
+<section class="pricing-page payroll-ui receivables-page report-page ar-report-list">
+  <nav th:replace="~{shared/components/breadcrumb :: trail(${breadcrumbs})}"></nav>
+  <div class="page-header"><div><h1>Aging report</h1>
+    <p class="page-header__meta" th:text="|As of ${#temporals.format(asOf, 'dd/MM/yyyy')}|"></p>
+    <p class="text-note">Calculated by days since issue date</p>
+  </div></div>
+  <div class="report-summary">
+    <div class="report-summary__values report-summary__values--aging">
+      <div><span>Total outstanding</span><strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(total.total)}"></strong></div>
+      <div><span>0–30 days</span><strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(total.days0To30)}"></strong></div>
+      <div><span>31–60 days</span><strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(total.days31To60)}"></strong></div>
+      <div><span>61–90 days</span><strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(total.days61To90)}"></strong></div>
+      <div><span>Over 90 days</span><strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(total.over90)}"></strong></div>
+    </div>
+    <div class="report-risk-bar" aria-label="Outstanding balance by age range">
+      <span th:each="width, stat : ${riskWidths}" th:if="${width.signum() > 0}"
+            class="report-risk-bar__segment" th:classappend="|report-risk-bar__segment--${stat.index + 1}|"
+            th:style="|width: ${width.toPlainString()}%|"></span>
+    </div>
+  </div>
+  <form class="filter-bar" method="get" th:action="@{/receivables/aging}">
+    <div th:replace="~{shared/components/sender-search :: picker(${selectedSender})}"></div>
+    <label>As of<input class="input" name="asOf" required placeholder="dd/MM/yyyy"
+                       th:value="${#temporals.format(asOf, 'dd/MM/yyyy')}"></label>
+    <button class="btn btn--secondary" type="submit">Filter</button>
+    <button class="btn btn--secondary report-print" type="button" onclick="window.print()">Print</button>
+  </form>
+  <p role="alert" th:if="${error}" th:text="${error}"></p>
+  <div class="shared-data-table"><table class="shared-data-table__table">
+    <thead><tr><th>Sender</th><th class="num">0–30 days</th><th class="num">31–60 days</th>
+      <th class="num">61–90 days</th><th class="num">Over 90 days</th><th class="num">Outstanding</th><th class="report-action">Action</th></tr></thead>
+    <tbody>
+      <tr th:if="${#lists.isEmpty(rows)}"><td colspan="7">No outstanding invoices.</td></tr>
+      <tr th:each="row : ${rows}">
+        <td th:text="${row.sender.name}"></td>
+        <td class="num">
+      <a class="report-amount-link" th:if="${row.days0To30.signum() > 0}"
+             th:href="@{/receivables/aging/{id}(id=${row.sender.id},asOf=${#temporals.format(asOf, 'dd/MM/yyyy')},bucket='DAYS_0_30')}"
+             th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(row.days0To30)}"></a>
+          <span class="table-zero" th:if="${row.days0To30.signum() == 0}">—</span>
+        </td>
+        <td class="num">
+          <a class="report-amount-link" th:if="${row.days31To60.signum() > 0}"
+             th:href="@{/receivables/aging/{id}(id=${row.sender.id},asOf=${#temporals.format(asOf, 'dd/MM/yyyy')},bucket='DAYS_31_60')}"
+             th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(row.days31To60)}"></a>
+          <span class="table-zero" th:if="${row.days31To60.signum() == 0}">—</span>
+        </td>
+        <td class="num">
+          <a class="report-amount-link" th:if="${row.days61To90.signum() > 0}"
+             th:href="@{/receivables/aging/{id}(id=${row.sender.id},asOf=${#temporals.format(asOf, 'dd/MM/yyyy')},bucket='DAYS_61_90')}"
+             th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(row.days61To90)}"></a>
+          <span class="table-zero" th:if="${row.days61To90.signum() == 0}">—</span>
+        </td>
+        <td class="num">
+          <a class="report-amount-link" th:if="${row.over90.signum() > 0}"
+             th:href="@{/receivables/aging/{id}(id=${row.sender.id},asOf=${#temporals.format(asOf, 'dd/MM/yyyy')},bucket='OVER_90')}"
+             th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(row.over90)}"></a>
+          <span class="table-zero" th:if="${row.over90.signum() == 0}">—</span>
+        </td>
+        <td class="num amount-emphasis">
+          <a class="report-amount-link" th:if="${row.total.signum() > 0}"
+             th:href="@{/receivables/aging/{id}(id=${row.sender.id},asOf=${#temporals.format(asOf, 'dd/MM/yyyy')},bucket='ALL')}"
+             th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(row.total)}"></a>
+          <span class="table-zero" th:if="${row.total.signum() == 0}">—</span>
+        </td>
+        <td class="report-action"><a class="table-action__link"
+          th:href="@{/receivables/aging/{id}(id=${row.sender.id},asOf=${#temporals.format(asOf, 'dd/MM/yyyy')})}">Detail</a></td>
+      </tr>
+    </tbody>
+  </table></div>
+  <footer th:replace="~{shared/components/pagination :: bar(${paging})}"></footer>
+</section>
+</body>
+</html>

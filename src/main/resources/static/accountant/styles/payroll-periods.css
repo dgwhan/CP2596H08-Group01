@@ -31,7 +31,7 @@
 .payroll-periods-page h2 { font-size: var(--fs-body); }
 .payroll-ui .page-header .page-header__meta { margin-top: var(--space-1); }
 .payroll-ui .btn,
-.payroll-ui .pricing-surface,
+.payroll-ui .surface,
 .payroll-ui .policy-form-section,
 .payroll-ui .period-dialog fieldset,
 .payroll-ui .policy-rule-grid fieldset,
@@ -47,39 +47,19 @@
 .payroll-ui .btn { box-shadow: none !important; }
 .payroll-ui .btn--primary { border: 1px solid var(--accent); border-radius: var(--radius-control) !important; }
 .payroll-ui .btn--secondary { border: 1px solid var(--border-strong); }
-.payroll-ui .pricing-surface {
+.payroll-ui .surface {
   border: 0;
   border-radius: var(--radius-flat) !important;
   background: transparent;
   overflow: visible;
 }
 .payroll-ui .payroll-period-list,
-.payroll-ui .pricing-surface:has(.table-wrap) { border-radius: var(--radius-flat) !important; }
+.payroll-ui .surface:has(.table-wrap) { border-radius: var(--radius-flat) !important; }
 .payroll-ui .table-wrap {
   border-top: 1px solid var(--payroll-line);
   border-bottom: 1px solid var(--payroll-line);
   overflow-x: auto;
 }
-.payroll-ui .data-table { border-collapse: collapse; }
-.payroll-ui .data-table th {
-  padding: var(--space-3);
-  background: var(--surface-subtle);
-  border: 0;
-  border-bottom: 1px solid var(--border);
-  color: var(--text-muted);
-  font-size: var(--fs-caption);
-  font-weight: 600;
-  letter-spacing: .03em;
-  text-transform: uppercase;
-}
-.payroll-ui .data-table td {
-  padding: var(--space-3);
-  border: 0;
-  border-bottom: 1px solid var(--border);
-  vertical-align: middle;
-}
-.payroll-ui .data-table tbody tr:last-child td { border-bottom: 0; }
-.payroll-ui .data-table tbody tr:hover { background: var(--surface-hover); }
 .payroll-ui .payroll-status {
   display: inline-flex;
   align-items: center;

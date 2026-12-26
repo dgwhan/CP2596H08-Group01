@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Receivables', 'acc-receivables-reconciliation', ~{::section})}">
+<body>
+<section class="pricing-page payroll-ui receivables-page report-page statement-page">
+  <link rel="stylesheet" th:href="@{/accountant/styles/reconciliation-detail.css}">
+  <nav th:replace="~{shared/components/breadcrumb :: trail(${breadcrumbs})}"></nav>
+  <div class="statement-page" th:fragment="content">
+  <div class="page-header statement-header">
+    <div>
+      <h1 th:text="|Reconciliation Statement · ${statement.sender.code}|"></h1>
+      <p class="page-header__meta" th:text="|${statement.sender.name} · ${statement.sender.code}|"></p>
+      <p class="page-header__meta"
+         th:text="|${#temporals.format(statement.from, 'dd/MM/yyyy')} – ${#temporals.format(statement.to, 'dd/MM/yyyy')}|"></p>
+    </div>
+    <button class="btn btn--secondary statement-actions" type="button" onclick="window.print()">Print / Save PDF</button>
+  </div>
+
+  <div class="summary-strip" aria-label="Statement summary">
+    <article class="summary-strip__item"><span>Opening</span>
+      <strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(statement.summary.opening)}"></strong>
+    </article>
+    <article class="summary-strip__item"><span>Issued</span>
+      <strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(statement.summary.issued)}"></strong>
+    </article>
+    <article class="summary-strip__item"><span>Paid</span>
+      <strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(statement.summary.paid)}"></strong>
+    </article>
+    <article class="summary-strip__item summary-strip__item--accent"><span>Closing balance</span>
+      <strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(statement.summary.closing)}"></strong>
+    </article>
+  </div>
+
+  <div class="shared-data-table statement-ledger">
+    <table class="shared-data-table__table">
+      <thead><tr>
+        <th>Date</th><th>Reference</th><th>Description</th>
+        <th class="num">Debit <small>Issued / +Adj</small></th>
+        <th class="num">Credit <small>Paid / −Adj</small></th><th class="num">Balance</th><th class="report-action">Action</th>
+      </tr></thead>
+      <tbody>
+        <tr class="ar-statement-opening">
+          <td th:text="${#temporals.format(statement.from, 'dd/MM/yyyy')}"></td>
+          <td>—</td><td>Opening balance</td><td class="num statement-empty">—</td>
+          <td class="num statement-empty">—</td>
+          <td class="num amount-emphasis" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(statement.summary.opening)}"></td>
+          <td class="report-action"></td>
+        </tr>
+        <tr th:each="line : ${statement.lines}">
+          <td class="date-cell" th:text="${#temporals.format(line.date, 'dd/MM/yyyy')}"></td>
+          <td class="identifier-cell" th:text="${line.reference}"></td>
+          <td th:text="${line.description}"></td>
+          <td class="num">
+            <span th:if="${line.debit.signum() == 0}" class="statement-empty">—</span>
+            <span th:unless="${line.debit.signum() == 0}"
+                  th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(line.debit)}"></span>
+          </td>
+          <td class="num">
+            <span th:if="${line.credit.signum() == 0}" class="statement-empty">—</span>
+            <span th:unless="${line.credit.signum() == 0}"
+                  th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(line.credit)}"></span>
+          </td>
+          <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(line.balance)}"></td>
+          <td class="report-action"><a class="table-action__link"
+              th:href="@{/receivables/invoices/{id}(id=${line.invoiceId})}">Detail</a></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <footer class="statement-signatures">
+    <div><strong>Prepared by (KARGO)</strong><p>Signature and full name</p></div>
+    <div><strong>Confirmed by (Customer)</strong><p>Signature and full name</p></div>
+  </footer>
+  </div>
+</section>
+</body>
+</html>

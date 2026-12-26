@@ -3,7 +3,6 @@
       th:replace="~{shared/layout/base :: page('Payroll', 'acc-payroll-periods', ~{::section})}">
 <body>
 <section class="pricing-page payroll-ui payroll-periods-page">
-  <link rel="stylesheet" th:href="@{/accountant/styles/accountant.css}">
   <link rel="stylesheet" th:href="@{/accountant/styles/payroll-periods.css}">
 
   <div class="page-header">
@@ -16,13 +15,13 @@
 
   <div th:replace="~{shared/components/toast-region :: toastRegion}"></div>
 
-  <div class="pricing-surface payroll-period-error" th:if="${formError != null and !canOpenPeriod}">
+  <div class="surface payroll-period-error" th:if="${formError != null and !canOpenPeriod}">
     <p class="toast toast--error" role="alert" th:text="${formError}"></p>
     <a class="btn btn--secondary" th:href="@{/payroll/policies}">Create a pay policy</a>
   </div>
 
   <dialog class="period-dialog" id="open-period-dialog" th:if="${canOpenPeriod}" th:attr="data-open=${formError != null}">
-    <div class="pricing-surface period-dialog__surface">
+    <div class="surface period-dialog__surface">
       <h2>Open a payroll period</h2>
       <p class="page-header__meta">Choose a calendar month and staff group. Active staff in that group are added automatically; payment is scheduled for the 10th of the following month.</p>
       <p class="toast toast--error" role="alert" th:if="${formError}" th:text="${formError}"></p>
@@ -71,7 +70,7 @@
     </article>
   </div>
 
-  <div class="pricing-surface payroll-period-list">
+  <div class="surface payroll-period-list">
     <form class="filter-bar" th:action="@{/payroll/periods}" method="get">
       <label>Period type
         <select class="input select" name="type">

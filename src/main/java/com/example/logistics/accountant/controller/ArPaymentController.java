@@ -3,6 +3,7 @@ package com.example.logistics.accountant.controller;
 import com.example.logistics.accountant.dto.RecordPaymentRequest;
 import com.example.logistics.accountant.exception.ArBillingException;
 import com.example.logistics.accountant.service.ArPaymentService;
+import com.example.logistics.accountant.service.ArDocumentService;
 import com.example.logistics.common.ui.BreadcrumbItem;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -29,6 +31,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ArPaymentController {
     private final ArPaymentService payments;
+    private final ArDocumentService documents;
 
     /**
      * Displays the payment form for a sender.
@@ -90,12 +93,14 @@ public class ArPaymentController {
      */
     @PostMapping
     public String record(@ModelAttribute RecordPaymentRequest request, BindingResult bindingResult,
-                         Principal principal, RedirectAttributes flash) {
+                         @RequestParam(required = false) MultipartFile file, Principal principal, RedirectAttributes flash) {
         try {
             if (bindingResult.hasErrors()) {
                 throw new ArBillingException("Enter a valid amount and payment date (dd/MM/yyyy).");
             }
-            payments.record(request, principal.getName());
+            documents.withDocument(file, false, name -> payments.record(new RecordPaymentRequest(
+                    request.customerId(), request.invoiceId(), request.amount(), request.paidDate(),
+                    request.method(), request.referenceNo(), name), principal.getName()));
             flash.addFlashAttribute("message", "Payment recorded.");
             return "redirect:/receivables/invoices";
         } catch (ArBillingException e) {

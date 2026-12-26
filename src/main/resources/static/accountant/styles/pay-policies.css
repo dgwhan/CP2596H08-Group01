@@ -66,7 +66,7 @@
   border: 1px solid var(--border-strong);
 }
 
-.payroll-ui .pricing-surface {
+.payroll-ui .surface {
   border: 0;
   border-radius: var(--radius-flat);
   background: transparent;
@@ -150,35 +150,6 @@
   border-collapse: collapse;
   table-layout: fixed;
   font-size: var(--fs-small);
-}
-
-.payroll-ui .pay-policy-table th {
-  padding: var(--space-2) var(--space-3);
-  background: var(--payroll-head);
-  border: 0;
-  border-bottom: 1px solid var(--border);
-  color: var(--text-muted);
-  font-size: var(--fs-caption);
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  line-height: 1.25;
-  white-space: nowrap;
-}
-
-.payroll-ui .pay-policy-table td {
-  padding: var(--space-3);
-  border: 0;
-  border-bottom: 1px solid var(--border);
-  vertical-align: middle;
-}
-
-.payroll-ui .pay-policy-table tbody tr:last-child td {
-  border-bottom: 0;
-}
-
-.payroll-ui .pay-policy-table tbody tr:hover {
-  background: var(--surface-hover);
 }
 
 .payroll-ui .pay-policy-table th:nth-child(1) { width: 12%; }

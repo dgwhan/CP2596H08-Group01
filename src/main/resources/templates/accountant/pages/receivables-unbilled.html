@@ -3,8 +3,7 @@
       th:replace="~{shared/layout/base :: page('Receivables', 'acc-receivables-unbilled', ~{::section})}">
 <body>
 <section class="pricing-page payroll-ui receivables-page">
-  <link rel="stylesheet" th:href="@{/accountant/styles/accountant.css}">
-  <link rel="stylesheet" th:href="@{/accountant/styles/receivables.css}">
+  <link rel="stylesheet" th:href="@{/accountant/styles/receivables-unbilled.css}">
 
   <div class="page-header">
     <div>
@@ -35,7 +34,7 @@
     </article>
   </div>
 
-  <div class="pricing-surface ar-section">
+  <div class="surface workspace-section">
     <form class="filter-bar" th:action="@{/receivables/unbilled}" method="get">
       <label>Search
         <input class="input" type="search" name="q" th:value="${query}" placeholder="Customer or contract code">
@@ -58,22 +57,22 @@
         </thead>
         <tbody id="ar-unbilled-body">
         <tr th:if="${#lists.isEmpty(unbilledSenders)}">
-          <td colspan="7" class="ar-empty-state">
+          <td colspan="7" class="table-empty-state">
             <strong th:text="${!#strings.isEmpty(query) ? 'No customers match this search' : 'No unbilled contract orders'}"></strong>
             <span th:if="${#strings.isEmpty(query)}">All eligible delivered or returned non-COD orders have already been included in invoices.</span>
             <a class="btn btn--ghost" th:unless="${#strings.isEmpty(query)}" th:href="@{/receivables/unbilled}">Clear search</a>
           </td>
         </tr>
         <tr th:each="row : ${unbilledSenders}">
-          <td class="ar-customer-cell">
+          <td class="entity-cell">
             <strong th:text="${row.customerName}">Customer</strong>
             <span class="subtext" th:text="${row.customerCode}">CUST-001</span>
           </td>
-          <td class="ar-mono" th:text="${row.contractNo}">HD-2026-001</td>
+          <td class="tabular" th:text="${row.contractNo}">HD-2026-001</td>
           <td th:text="${row.billingCycle != null ? #strings.capitalize(#strings.toLowerCase(row.billingCycle.name())) : '—'}">Monthly</td>
           <td class="num" th:text="|${row.paymentTermDays} days|">15 days</td>
           <td class="num" th:text="${row.orderCount}">0</td>
-          <td class="num ar-money" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(row.totalAmount)}">0 ₫</td>
+          <td class="num amount-emphasis" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(row.totalAmount)}">0 ₫</td>
           <td class="table-action-col">
             <a th:replace="~{shared/components/table-action :: link(@{/receivables/invoices/preview(customerId=${row.customerId},contractId=${row.contractId})}, 'Preview invoice')}"></a>
           </td>

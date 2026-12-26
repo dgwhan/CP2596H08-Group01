@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<footer class="pagination-bar" th:fragment="bar(paging)">
+  <span th:text="|Showing ${#numbers.formatInteger(paging.first, 1, 'POINT')}–${#numbers.formatInteger(paging.last, 1, 'POINT')} of ${#numbers.formatInteger(paging.total, 1, 'POINT')} ${paging.noun}|"></span>
+  <nav class="pagination-pages" aria-label="Pagination">
+    <a class="pagination-link" th:if="${paging.number > 0}"
+       th:href="@{${paging.url(paging.number - 1, paging.size)}}">← Prev</a>
+    <th:block th:each="n, stat : ${paging.numbers}">
+      <span class="pagination-gap" th:if="${!stat.first and n - paging.numbers[stat.index - 1] > 1}">…</span>
+      <span class="pagination-current" th:if="${n == paging.number}" aria-current="page" th:text="${n + 1}"></span>
+      <a class="pagination-link" th:unless="${n == paging.number}" th:text="${n + 1}"
+         th:href="@{${paging.url(n, paging.size)}}"></a>
+    </th:block>
+    <a class="pagination-link" th:if="${paging.last < paging.total}"
+       th:href="@{${paging.url(paging.number + 1, paging.size)}}">Next →</a>
+    <a class="pagination-size" th:href="@{${paging.url(0, paging.size == 20 ? 50 : 20)}}"
+       th:text="|${paging.size == 20 ? 50 : 20} per page|"></a>
+  </nav>
+</footer>
+</body>
+</html>

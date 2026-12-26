@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Receivables', 'acc-receivables-reconciliation', ~{::section})}">
+<body>
+<section class="pricing-page payroll-ui receivables-page report-page ar-report-list">
+  <nav th:replace="~{shared/components/breadcrumb :: trail(${breadcrumbs})}"></nav>
+  <div class="page-header"><div><h1>Reconciliation</h1>
+    <p class="page-header__meta" th:text="|${#temporals.format(from, 'dd/MM/yyyy')} – ${#temporals.format(to, 'dd/MM/yyyy')}|"></p>
+  </div></div>
+  <div class="report-summary">
+    <div class="report-summary__values report-summary__values--reconciliation">
+      <div><span>Opening</span><strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(total.opening)}"></strong></div>
+      <div><span>Issued</span><strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(total.issued)}"></strong></div>
+      <div><span>Paid</span><strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(total.paid)}"></strong></div>
+      <div><span>Increase</span><strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(total.increases)}"></strong></div>
+      <div><span>Decrease</span><strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(total.decreases)}"></strong></div>
+      <div class="report-summary__closing"><span>Closing balance</span><strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(total.closing)}"></strong></div>
+    </div>
+  </div>
+  <form class="filter-bar" method="get" th:action="@{/receivables/reconciliation}">
+    <div th:replace="~{shared/components/sender-search :: picker(${selectedSender})}"></div>
+    <label>From<input class="input" name="from" required placeholder="dd/MM/yyyy"
+                     th:value="${#temporals.format(from, 'dd/MM/yyyy')}"></label>
+    <label>To<input class="input" name="to" required placeholder="dd/MM/yyyy"
+                   th:value="${#temporals.format(to, 'dd/MM/yyyy')}"></label>
+    <button class="btn btn--secondary" type="submit">Filter</button>
+    <button class="btn btn--secondary report-print" type="button" onclick="window.print()">Print</button>
+  </form>
+  <p role="alert" th:if="${error}" th:text="${error}"></p>
+  <div class="shared-data-table"><table class="shared-data-table__table">
+    <thead><tr><th class="report-sender">Sender</th><th class="num">Opening</th><th class="num">Issued</th><th class="num">Paid</th>
+      <th class="num">Increase</th><th class="num">Decrease</th><th class="num">Closing</th><th class="report-action">Action</th></tr></thead>
+    <tbody>
+      <tr th:if="${#lists.isEmpty(rows)}"><td colspan="8">No invoice activity found.</td></tr>
+      <tr th:each="row : ${rows}">
+        <td class="report-sender" th:text="${row.sender.name}"></td>
+        <td class="num"><span class="table-zero" th:if="${row.opening.signum() == 0}">—</span><span th:if="${row.opening.signum() != 0}" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(row.opening)}"></span></td>
+        <td class="num"><span class="table-zero" th:if="${row.issued.signum() == 0}">—</span><span th:if="${row.issued.signum() != 0}" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(row.issued)}"></span></td>
+        <td class="num"><span class="table-zero" th:if="${row.paid.signum() == 0}">—</span><span th:if="${row.paid.signum() != 0}" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(row.paid)}"></span></td>
+        <td class="num"><span class="table-zero" th:if="${row.increases.signum() == 0}">—</span><span th:if="${row.increases.signum() != 0}" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(row.increases)}"></span></td>
+        <td class="num"><span class="table-zero" th:if="${row.decreases.signum() == 0}">—</span><span th:if="${row.decreases.signum() != 0}" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(row.decreases)}"></span></td>
+        <td class="num amount-emphasis"><span class="table-zero" th:if="${row.closing.signum() == 0}">—</span><span th:if="${row.closing.signum() != 0}" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(row.closing)}"></span></td>
+        <td class="report-action">
+          <a class="table-action__link"
+             th:href="@{/receivables/reconciliation/{id}(id=${row.sender.id},from=${#temporals.format(from, 'dd/MM/yyyy')},to=${#temporals.format(to, 'dd/MM/yyyy')})}">Detail</a>
+        </td>
+      </tr>
+    </tbody>
+  </table></div>
+  <footer th:replace="~{shared/components/pagination :: bar(${paging})}"></footer>
+</section>
+</body>
+</html>

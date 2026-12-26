@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Receivables', 'acc-receivables-invoices', ~{::section})}">
+<body>
+<section class="pricing-page payroll-ui receivables-page">
+  <nav th:replace="~{shared/components/breadcrumb :: trail(${breadcrumbs})}"></nav>
+  <div class="page-header"><div><h1>Adjust debt</h1><p class="page-header__meta"
+       th:text="|${context.sender.name} · ${context.invoice.number}|"></p></div></div>
+  <p role="alert" th:if="${error}" th:text="${error}"></p>
+  <form class="document-form" method="post" enctype="multipart/form-data"
+        th:action="@{/receivables/invoices/{id}/adjustments(id=${invoiceId})}">
+    <div class="document-form__documents">
+      <label><span>Direction *</span>
+        <select class="input select" name="direction" required>
+          <option th:each="direction : ${directions}" th:value="${direction}" th:text="${direction}"
+                  th:selected="${adjustmentForm.direction == direction}"></option>
+        </select>
+      </label>
+      <div class="document-form__field"><label for="adjustment-amount">Amount *</label><div class="money-input">
+        <input class="input" id="adjustment-amount" type="number" name="amount" min="0.01" step="0.01" required
+               th:value="${adjustmentForm.amount}">
+        <span class="money-input__suffix">VND</span>
+      </div></div>
+    </div>
+    <label><span>Reason *</span>
+      <textarea class="textarea" name="reason" rows="3" maxlength="255" required
+                th:text="${adjustmentForm.reason}"></textarea>
+    </label>
+    <label><span>Supporting document *</span>
+      <input class="input file-input" type="file" name="file" accept=".pdf,.png,.jpg,.jpeg" required>
+      <small class="field__help">PDF, PNG or JPG · up to 5 MB</small>
+    </label>
+    <div class="document-form__actions">
+      <button class="btn btn--primary" type="submit" onclick="return confirm('Approve this adjustment?')">
+        Approve adjustment
+      </button>
+      <a class="btn btn--secondary" th:href="@{/receivables/invoices/{id}(id=${invoiceId})}">Cancel</a>
+    </div>
+  </form>
+</section>
+</body>
+</html>

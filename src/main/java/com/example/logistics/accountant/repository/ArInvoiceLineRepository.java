@@ -14,6 +14,8 @@ public interface ArInvoiceLineRepository extends JpaRepository<InvoiceLine, Long
 
     long countByInvoiceId(Long invoiceId);
 
+    boolean existsByInvoiceIdAndOrderId(Long invoiceId, Long orderId);
+
     @EntityGraph(attributePaths = "order")
     Page<InvoiceLine> findByInvoiceIdAndOrderWaybillNoContainingIgnoreCaseOrderByIdAsc(
             Long invoiceId, String waybill, Pageable pageable);

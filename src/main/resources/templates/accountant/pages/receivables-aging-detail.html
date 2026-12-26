@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Receivables', 'acc-receivables-aging', ~{::section})}">
+<body>
+<section class="pricing-page payroll-ui receivables-page report-page ar-aging-detail">
+  <link rel="stylesheet" th:href="@{/accountant/styles/receivables-aging-detail.css}">
+  <nav th:replace="~{shared/components/breadcrumb :: trail(${breadcrumbs})}"></nav>
+  <div th:fragment="content">
+    <div class="page-header">
+      <div>
+        <h1 th:text="|Aging · ${detail.sender.code}|"></h1>
+        <p class="page-header__meta" th:text="${detail.sender.name}"></p>
+        <p class="text-note" th:text="|As of ${#temporals.format(detail.asOf, 'dd/MM/yyyy')} · Age since issue date|"></p>
+      </div>
+      <button class="btn btn--secondary report-print" type="button" onclick="window.print()">Print</button>
+    </div>
+    <div class="aging-breakdown">
+      <div class="aging-breakdown__header">
+        <div>
+          <span class="text-note">Total outstanding balance</span>
+          <strong class="aging-breakdown__total" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(detail.total)}"></strong>
+          <span class="text-note" th:text="|${detail.invoiceCount} ${detail.invoiceCount == 1 ? 'invoice' : 'invoices'}|"></span>
+        </div>
+        <div class="aging-breakdown__legend">
+          <span th:each="item : ${detail.breakdown}">
+            <i class="aging-swatch" th:classappend="|age-color-${item.bucket.ordinal()}|"></i>
+            <span th:text="${item.bucket.label()}"></span>
+          </span>
+        </div>
+      </div>
+      <div class="aging-breakdown__bar" aria-label="Outstanding balance by age range">
+        <th:block th:each="item : ${detail.breakdown}">
+          <span th:if="${item.amount.signum() > 0}" class="aging-breakdown__segment"
+                th:classappend="|age-color-${item.bucket.ordinal()}|"
+                th:style="|width: ${item.percent.toPlainString()}%|"
+                th:title="|${item.bucket.label()} · ${T(com.example.logistics.common.ui.MoneyDisplay).vnd(item.amount)} · ${#numbers.formatDecimal(item.percent, 1, 1)}%|"></span>
+        </th:block>
+      </div>
+      <div class="aging-breakdown__items">
+        <a th:each="item : ${detail.breakdown}" class="aging-breakdown__item"
+           th:classappend="${detail.bucket == item.bucket} ? 'is-active' : ''"
+           th:attr="aria-current=${detail.bucket == item.bucket ? 'page' : null}"
+           th:href="@{/receivables/aging/{id}(id=${detail.sender.id},asOf=${#temporals.format(detail.asOf, 'dd/MM/yyyy')},bucket=${item.bucket},q=${query},size=${detail.page.size})}">
+          <span><i class="aging-swatch" th:classappend="|age-color-${item.bucket.ordinal()}|"></i>
+            <span th:text="${item.bucket.label()}"></span></span>
+          <strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(item.amount)}"></strong>
+          <small th:text="|${#numbers.formatDecimal(item.percent, 1, 1)}% · ${item.count} ${item.count == 1 ? 'invoice' : 'invoices'}|"></small>
+        </a>
+      </div>
+    </div>
+    <nav class="tab-strip tab-strip--flush" aria-label="Age range">
+      <a th:each="bucket : ${ageBuckets}" class="tab-strip__item"
+         th:classappend="${bucket == detail.bucket} ? 'is-active' : ''"
+         th:attr="aria-current=${bucket == detail.bucket ? 'page' : null}"
+         th:href="@{/receivables/aging/{id}(id=${detail.sender.id},asOf=${#temporals.format(detail.asOf, 'dd/MM/yyyy')},bucket=${bucket},q=${query},size=${detail.page.size})}"
+         th:text="${bucket.label()}"></a>
+    </nav>
+    <form class="filter-bar aging-search" method="get" th:action="@{/receivables/aging/{id}(id=${detail.sender.id})}">
+      <input type="hidden" name="asOf" th:value="${#temporals.format(detail.asOf, 'dd/MM/yyyy')}">
+      <input type="hidden" name="bucket" th:value="${detail.bucket}">
+      <input type="hidden" name="size" th:value="${detail.page.size}">
+      <label>Invoice search<input class="input" type="search" name="q" placeholder="Search invoice no..." th:value="${query}"></label>
+      <button class="btn btn--secondary" type="submit">Search</button>
+      <a class="btn btn--ghost" th:if="${!#strings.isEmpty(query)}"
+         th:href="@{/receivables/aging/{id}(id=${detail.sender.id},asOf=${#temporals.format(detail.asOf, 'dd/MM/yyyy')},bucket=${detail.bucket},size=${detail.page.size})}">Clear</a>
+    </form>
+    <div class="shared-data-table">
+      <table class="shared-data-table__table">
+        <thead><tr><th>Invoice no.</th><th>Issue date</th><th class="num">Age (days)</th>
+          <th>Age range</th><th class="num">Balance</th><th class="report-action">Action</th></tr></thead>
+        <tbody>
+          <tr th:if="${detail.page.empty}"><td colspan="6">No outstanding invoices match this filter.</td></tr>
+          <tr th:each="line : ${detail.page.content}">
+            <td class="identifier-cell amount-emphasis" th:text="${line.reference}"></td>
+            <td th:text="${#temporals.format(line.issueDate, 'dd/MM/yyyy')}"></td>
+            <td class="num" th:text="${line.days}"></td>
+            <td><span class="badge" th:text="${line.bucket.label()}"></span></td>
+            <td class="num amount-emphasis" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(line.balance)}"></td>
+            <td class="report-action"><a class="table-action__link"
+                th:href="@{/receivables/invoices/{id}(id=${line.invoiceId})}">Detail</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <footer th:replace="~{shared/components/pagination :: bar(${paging})}"></footer>
+  </div>
+</section>
+</body>
+</html>

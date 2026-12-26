@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="drawer">
+  <th:block th:replace="~{shared/components/drawer :: shell(
+      'order-detail-drawer', 'order-detail-backdrop', 'order-detail-title', 'order-detail-close',
+      'Order details', ~{::#order-detail-meta}, ~{::#order-detail-body}, ~{::#order-detail-footer}, '', '')}">
+    <div class="drawer__meta" id="order-detail-meta"><span data-order-waybill></span></div>
+    <div class="drawer__slot" id="order-detail-body" aria-live="polite"></div>
+    <div class="drawer__footer-bar" id="order-detail-footer">
+      <div class="drawer__footer-right"><button class="btn btn--secondary" type="button" data-order-drawer-close>Close</button></div>
+    </div>
+  </th:block>
+</th:block>
+</body>
+</html>
