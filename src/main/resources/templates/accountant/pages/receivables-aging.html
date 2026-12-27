@@ -27,7 +27,9 @@
     <label>As of<input class="input" name="asOf" required placeholder="dd/MM/yyyy"
                        th:value="${#temporals.format(asOf, 'dd/MM/yyyy')}"></label>
     <button class="btn btn--secondary" type="submit">Filter</button>
-    <button class="btn btn--secondary report-print" type="button" onclick="window.print()">Print</button>
+    <div class="page-header__actions">
+      <button th:replace="~{shared/components/action-btn :: printButton('Print / Save PDF')}"></button>
+    </div>
   </form>
   <p role="alert" th:if="${error}" th:text="${error}"></p>
   <div class="shared-data-table"><table class="shared-data-table__table">

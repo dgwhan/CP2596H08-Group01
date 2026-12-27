@@ -43,7 +43,8 @@ public class ArInvoiceDetailService {
                           BigDecimal amount, boolean hasDocument) {}
     public record Adjustment(Long id, String direction, String reason, String status,
                              BigDecimal amount, boolean hasDocument) {}
-    public record Detail(String invoiceNo, String customer, String contract, LocalDate periodFrom, LocalDate periodTo,
+    public record Detail(String invoiceNo, Long customerId, String customer, String contract,
+                         LocalDate periodFrom, LocalDate periodTo,
                          LocalDate issueDate, LocalDate dueDate, InvoiceStatus status, BigDecimal originalTotal,
                          BigDecimal adjustmentNet, BigDecimal effectiveTotal, BigDecimal paid, BigDecimal balance,
                          long lineCount, List<Payment> payments, List<Adjustment> adjustments) {}
@@ -98,7 +99,7 @@ public class ArInvoiceDetailService {
             BigDecimal net = notes.stream().filter(n -> n.getStatus() == RequestStatus.APPROVED)
                     .map(n -> n.getDirection() == AdjustmentDirection.DECREASE ? n.getAmount().negate() : n.getAmount())
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
-            return new Detail(invoice.getInvoiceNo(), invoice.getCustomer().getName(),
+            return new Detail(invoice.getInvoiceNo(), invoice.getCustomer().getId(), invoice.getCustomer().getName(),
                     invoice.getContract().getContractNo(),
                     invoice.getPeriodFrom(), invoice.getPeriodTo(), invoice.getIssueDate(), invoice.getDueDate(),
                     invoice.getStatus(), invoice.getTotalAmount(), net, invoice.getTotalAmount().add(net),

@@ -37,8 +37,10 @@ public class ArAdjustmentController {
     /** Displays the adjustment form for an invoice. */
     @GetMapping("/new")
     public String form(@PathVariable Long id, Model model) {
+        ArPaymentService.InvoicePaymentContext context;
         try {
-            model.addAttribute("context", payments.invoiceContext(id));
+            context = payments.invoiceContext(id);
+            model.addAttribute("context", context);
         } catch (ArBillingException e) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getMessage(), e);
         }
@@ -50,7 +52,7 @@ public class ArAdjustmentController {
         model.addAttribute("activeMenu", "acc-receivables-invoices");
         model.addAttribute("breadcrumbs", List.of(BreadcrumbItem.link("Receivables", "/receivables"),
                 BreadcrumbItem.link("Invoices", "/receivables/invoices"),
-                BreadcrumbItem.link("Invoice details", "/receivables/invoices/" + id),
+                BreadcrumbItem.link(context.invoice().number(), "/receivables/invoices/" + id),
                 BreadcrumbItem.current("Adjust debt")));
         return "accountant/pages/receivables-adjustment";
     }

@@ -8,6 +8,10 @@
   border-bottom: 1px solid var(--border);
 }
 
+.summary-strip--5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
 .summary-strip__item {
   display: flex;
   flex-direction: column;

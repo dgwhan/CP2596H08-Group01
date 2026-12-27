@@ -2,7 +2,7 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{shared/layout/base :: page('Receivables', 'acc-receivables-invoices', ~{::section})}">
 <body>
-<section class="pricing-page payroll-ui receivables-page">
+<section class="pricing-page payroll-ui receivables-page workspace-page">
   <nav th:replace="~{shared/components/breadcrumb :: trail(${breadcrumbs})}"></nav>
   <div class="page-header">
     <div>
@@ -10,7 +10,7 @@
       <p class="page-header__meta">Apply a payment to one invoice or allocate it in FIFO order.</p>
     </div>
   </div>
-  <p role="alert" th:if="${error}" th:text="${error}"></p>
+  <p class="toast toast--danger" role="alert" th:if="${error}" th:text="${error}"></p>
   <div class="summary-strip" th:if="${fixedContext != null}" aria-label="Selected invoice">
     <article class="summary-strip__item">
       <span>Sender</span><strong th:text="|${fixedContext.sender.code} · ${fixedContext.sender.name}|"></strong>
@@ -37,6 +37,10 @@
   </form>
   <form class="document-form" method="post" enctype="multipart/form-data" th:action="@{/receivables/payments}"
         th:if="${paymentForm.customerId != null}">
+    <header class="document-form__section-head">
+      <h2>1. Payment details</h2>
+      <p>Enter the received amount, payment date, method, and supporting reference if available.</p>
+    </header>
     <input type="hidden" name="customerId" th:value="${paymentForm.customerId}">
     <input type="hidden" name="invoiceId" th:if="${fixedContext != null}" th:value="${fixedContext.invoice.id}">
     <label class="ar-payment-invoice" th:if="${fixedContext == null}">Invoice
@@ -53,7 +57,7 @@
     <div class="document-form__primary">
       <div class="document-form__field">
         <div class="document-form__label-actions">
-          <label for="payment-amount"><span>Amount <span aria-hidden="true">*</span></span></label>
+          <label for="payment-amount"><span>Amount <span class="document-form__required" aria-label="required">*</span></span></label>
           <button class="document-form__fill" type="button" data-fill-balance
                   th:with="balance=${fixedContext != null ? fixedContext.invoice.balance : totalBalance}"
                   th:attr="data-balance=${balance.toPlainString()}"
@@ -66,12 +70,12 @@
           <span class="money-input__suffix">VND</span>
         </div>
       </div>
-      <label><span>Payment date <span aria-hidden="true">*</span></span>
+      <label><span>Payment date <span class="document-form__required" aria-label="required">*</span></span>
         <input class="input" type="text" name="paidDate" required inputmode="numeric"
                pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" placeholder="dd/MM/yyyy"
                th:value="${paymentForm.paidDate != null ? #temporals.format(paymentForm.paidDate, 'dd/MM/yyyy') : ''}">
       </label>
-      <label><span>Method <span aria-hidden="true">*</span></span>
+      <label><span>Method <span class="document-form__required" aria-label="required">*</span></span>
         <select class="input select" name="method" required>
           <option th:each="method : ${methods}" th:value="${method}"
                   th:selected="${paymentForm.method == method}" th:text="${#strings.replace(method, '_', ' ')}"></option>
@@ -89,12 +93,12 @@
       </label>
     </div>
     <div class="document-form__actions">
-      <button class="btn btn--primary" type="submit"
-              th:disabled="${fixedContext != null ? fixedContext.invoice.balance.signum() == 0 : #lists.isEmpty(invoices)}"
-              onclick="return confirm('Record this payment?');">Record payment</button>
       <a class="btn btn--secondary" th:if="${fixedContext != null}"
          th:href="@{/receivables/invoices/{id}(id=${fixedContext.invoice.id})}">Cancel</a>
       <a class="btn btn--secondary" th:if="${fixedContext == null}" th:href="@{/receivables/invoices}">Cancel</a>
+      <button class="btn btn--primary" type="submit"
+              th:disabled="${fixedContext != null ? fixedContext.invoice.balance.signum() == 0 : #lists.isEmpty(invoices)}"
+              onclick="return confirm('Record this payment?');">Record payment</button>
     </div>
   </form>
   <p class="text-note"

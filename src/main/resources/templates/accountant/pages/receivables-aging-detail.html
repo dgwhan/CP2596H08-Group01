@@ -12,7 +12,9 @@
         <p class="page-header__meta" th:text="${detail.sender.name}"></p>
         <p class="text-note" th:text="|As of ${#temporals.format(detail.asOf, 'dd/MM/yyyy')} · Age since issue date|"></p>
       </div>
-      <button class="btn btn--secondary report-print" type="button" onclick="window.print()">Print</button>
+      <div class="page-header__actions">
+        <button th:replace="~{shared/components/action-btn :: printButton('Print / Save PDF')}"></button>
+      </div>
     </div>
     <div class="aging-breakdown">
       <div class="aging-breakdown__header">
@@ -77,12 +79,28 @@
             <td><span class="badge" th:text="${line.bucket.label()}"></span></td>
             <td class="num amount-emphasis" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(line.balance)}"></td>
             <td class="report-action"><a class="table-action__link"
-                th:href="@{/receivables/invoices/{id}(id=${line.invoiceId})}">Detail</a></td>
+                th:href="@{/receivables/invoices/{id}(id=${line.invoiceId})}"
+                data-aging-detail>Detail</a></td>
           </tr>
         </tbody>
       </table>
     </div>
     <footer th:replace="~{shared/components/pagination :: bar(${paging})}"></footer>
+
+    <th:block th:replace="~{shared/components/drawer :: shell(
+        'ar-aging-drawer', 'ar-aging-backdrop', 'ar-aging-title', 'ar-aging-close',
+        'Invoice aging details', ~{::#ar-aging-meta}, ~{::#ar-aging-body}, ~{::#ar-aging-footer}, '', '')}">
+      <div class="drawer__meta" id="ar-aging-meta"></div>
+      <div class="drawer__slot" id="ar-aging-body"></div>
+      <div class="drawer__footer-bar" id="ar-aging-footer">
+        <a class="btn btn--primary" id="ar-aging-open-invoice" href="#">Open invoice</a>
+        <div class="drawer__footer-right">
+          <button class="btn btn--secondary" type="button" data-ar-aging-close>Close</button>
+        </div>
+      </div>
+    </th:block>
+
+    <script th:src="@{/accountant/scripts/receivables-aging-detail.js}" defer></script>
   </div>
 </section>
 </body>

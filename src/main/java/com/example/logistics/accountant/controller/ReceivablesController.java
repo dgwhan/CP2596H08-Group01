@@ -215,6 +215,10 @@ public class ReceivablesController {
             model.addAttribute("lineQuery", query);
             model.addAttribute("linePageSize", pageSize);
         }
+        DateTimeFormatter statementFmt = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        model.addAttribute("statementUrl", "/receivables/reconciliation/" + detail.customerId()
+                + "?from=" + detail.periodFrom().withDayOfMonth(1).format(statementFmt)
+                + "&to=" + LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).format(statementFmt));
         model.addAttribute("breadcrumbs", List.of(
                 BreadcrumbItem.link("Receivables", "/receivables"),
                 BreadcrumbItem.link("Invoices", "/receivables/invoices"),

@@ -19,10 +19,10 @@ public class PayrollPeriodForm {
     @NotNull
     private StaffType staffType;
 
+    @Getter
     public enum PeriodType {
         WEEKLY("Weekly"), MONTHLY("Monthly");
         private final String label;
         PeriodType(String label) { this.label = label; }
-        public String getLabel() { return label; }
     }
 }

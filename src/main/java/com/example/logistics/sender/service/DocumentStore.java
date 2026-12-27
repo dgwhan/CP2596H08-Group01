@@ -63,6 +63,14 @@ public class DocumentStore {
         }
     }
 
+    /** Loads a stored file as a Resource when its name is valid. */
+    public Resource load(String name) {
+        if (!isStoredName(name)) {
+            throw new IllegalArgumentException("Invalid stored document name.");
+        }
+        return new FileSystemResource(dir.resolve(name));
+    }
+
     /** Mở ngay trên trình duyệt. Nơi gọi phải kiểm tra quyền trước. */
     public ResponseEntity<Resource> open(String name) {
         Resource file = new FileSystemResource(dir.resolve(name));

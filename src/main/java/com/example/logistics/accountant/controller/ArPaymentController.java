@@ -46,11 +46,12 @@ public class ArPaymentController {
                        @RequestParam(required = false) Long invoiceId, Model model) {
         RecordPaymentRequest previous = (RecordPaymentRequest) model.getAttribute("paymentForm");
         Long selectedInvoice = previous == null ? invoiceId : previous.invoiceId();
+        ArPaymentService.InvoicePaymentContext fixedContext = null;
         if (selectedInvoice != null) {
             try {
-                var context = payments.invoiceContext(selectedInvoice);
-                model.addAttribute("fixedContext", context);
-                customerId = context.sender().id();
+                fixedContext = payments.invoiceContext(selectedInvoice);
+                model.addAttribute("fixedContext", fixedContext);
+                customerId = fixedContext.sender().id();
                 if (previous != null) {
                     model.addAttribute("paymentForm", new RecordPaymentRequest(
                             customerId, selectedInvoice, previous.amount(), previous.paidDate(),
@@ -74,10 +75,17 @@ public class ArPaymentController {
                     .reduce(BigDecimal.ZERO, BigDecimal::add));
         }
         model.addAttribute("methods", ArPaymentService.METHODS);
-        model.addAttribute("breadcrumbs", List.of(
-                BreadcrumbItem.link("Receivables", "/receivables"),
-                BreadcrumbItem.link("Invoices", "/receivables/invoices"),
-                BreadcrumbItem.current("Record payment")));
+        List<BreadcrumbItem> breadcrumbs = fixedContext != null
+                ? List.of(
+                        BreadcrumbItem.link("Receivables", "/receivables"),
+                        BreadcrumbItem.link("Invoices", "/receivables/invoices"),
+                        BreadcrumbItem.link(fixedContext.invoice().number(), "/receivables/invoices/" + selectedInvoice),
+                        BreadcrumbItem.current("Record payment"))
+                : List.of(
+                        BreadcrumbItem.link("Receivables", "/receivables"),
+                        BreadcrumbItem.link("Invoices", "/receivables/invoices"),
+                        BreadcrumbItem.current("Record payment"));
+        model.addAttribute("breadcrumbs", breadcrumbs);
         model.addAttribute("activeMenu", "acc-receivables-invoices");
         return "accountant/pages/receivables-payment";
     }
