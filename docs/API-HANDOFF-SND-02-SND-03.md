@@ -140,7 +140,7 @@ Chỉ áp dụng cho đơn `CONFIRMED` không chờ trong chuyến (không có `
 
 ## 5. Giới hạn hiện tại cần biết trước khi tích hợp
 
-- Quote không được lưu. Khi lưu hoặc gửi đơn, `order/service/OrderService` tính lại bằng cùng `PricingService` và lưu từng khoản phí vào `order_fee_line`.
+- Quote không được lưu. Khi lưu hoặc gửi đơn, `order/service/OrderCreationService` tính lại bằng cùng `PricingService` và lưu từng khoản phí vào `order_fee_line`.
 - Nếu hợp đồng có `discountPct > 0`, quote hiện trả `DISCOUNT_RULE_UNCONFIRMED`; VAT được trả `null` và có warning.
 - Các yêu cầu vận chuyển khác `FRAGILE` chưa hỗ trợ; khung giờ lấy chưa sinh phụ phí.
 - Surcharge percentage được hiểu là số phần trăm (chia cho 100), ví dụ `1.5` là 1,5%. Migration `V35` đã sửa các giá trị seed ghi nhầm dạng phân số.
@@ -148,7 +148,7 @@ Chỉ áp dụng cho đơn `CONFIRMED` không chờ trong chuyến (không có `
 ## 6. File triển khai liên quan
 
 - Pricing: `sender/controller/SenderPricingApiController`, `pricing/service/PricingService`.
-- SND-03: `order/controller/SenderOrderController`, `order/service/OrderService`, template `sender/pages/order-change-review.html`.
+- SND-03: `order/controller/OrderChangeController`, `order/service/OrderChangeService`, template `sender/pages/order-change-review.html`.
 - DTO: `pricing/dto/QuoteRequest`, `pricing/dto/QuoteResponse`, `order/dto/OrderForm`.
-- Persistence: `entities/OrderChangeRequest`, `sender/repository/OrderChangeRequestRepository`.
+- Persistence: `entities/OrderChangeRequest`, `order/repository/OrderChangeRequestRepository`.
 - Mã lỗi JSON: `common/exception/ApiException`, `common/web/ApiExceptionHandler`.

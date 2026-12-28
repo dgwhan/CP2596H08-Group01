@@ -5,7 +5,7 @@ import com.example.logistics.entities.enums.PriceStatus;
 import com.example.logistics.entities.PriceTable;
 import com.example.logistics.pricing.repository.PriceTableRepository;
 import com.example.logistics.pricing.repository.SurchargeRepository;
-import com.example.logistics.sender.repository.PriceRateRepository;
+import com.example.logistics.pricing.repository.PriceRateRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

@@ -38,7 +38,7 @@ import static org.mockito.Mockito.when;
 class OrderImportServiceTest {
     private static final LocalDate PICKUP = LocalDate.now().plusDays(1);
 
-    private final OrderService orders = mock(OrderService.class);
+    private final OrderCreationService orders = mock(OrderCreationService.class);
     private final SenderService senders = mock(SenderService.class);
     private final PickupAddressRepository addresses = mock(PickupAddressRepository.class);
     private final WardCatalogRepository wards = mock(WardCatalogRepository.class);
@@ -74,7 +74,7 @@ class OrderImportServiceTest {
     @Test
     void validRowsBecomeOrdersAndBadRowsAreReportedWithTheirNumber() throws Exception {
         when(orders.save(eq("me@test"), isNull(), any(), eq(true)))
-                .thenReturn(new OrderService.Saved("KG1", null))
+                .thenReturn(new OrderCreationService.Saved("KG1", null))
                 .thenThrow(new ApiException("COD_LIMIT_EXCEEDED", "Over the limit", HttpStatus.UNPROCESSABLE_ENTITY));
 
         OrderImportService.Result result = service.run("me@test", file(wb -> {

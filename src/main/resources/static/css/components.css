@@ -74,13 +74,13 @@
 .form-grid { display: grid; gap: var(--space-4) var(--space-5); grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 .form-section { padding-top: var(--space-5); border-top: 1px solid var(--border); display: grid; gap: var(--space-4); }
 .form-section + .form-section { margin-top: var(--space-6); }
-.form-actions { display: flex; gap: var(--space-3); margin-top: var(--space-6); }
+.form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-6); }
 
 /* ---------- thẻ ---------- */
 .card { background: var(--surface-card); border: 1px solid var(--border); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
 .card__header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--border); }
 .card__body { padding: var(--space-5); }
-.card + .card, .alert + .card { margin-top: var(--space-5); }
+.card + .card, .alert + .card, .form-actions + .card { margin-top: var(--space-5); }
 .app-content .alert { margin-bottom: var(--space-4); }
 .card__body .field { margin-bottom: var(--space-4); }
 .card__body > .field__help { margin-bottom: var(--space-4); }

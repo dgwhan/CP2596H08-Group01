@@ -1,11 +1,11 @@
 package com.example.logistics.trip.service;
 
+import com.example.logistics.common.storage.DocumentStore;
 import com.example.logistics.common.util.Forms;
 import com.example.logistics.entities.*;
 import com.example.logistics.entities.enums.*;
 import com.example.logistics.fleet.service.ResourceHistoryService;
-import com.example.logistics.order.service.OrderService;
-import com.example.logistics.sender.service.DocumentStore;
+import com.example.logistics.order.service.OrderStatusService;
 import com.example.logistics.tracking.repository.ShipmentOrderRepository;
 import com.example.logistics.trip.repository.*;
 import lombok.RequiredArgsConstructor;
@@ -28,7 +28,7 @@ public class FieldService {
     private final TripRepository trips;
     private final TripShipmentRepository stops;
     private final ShipmentOrderRepository orders;
-    private final OrderService orderService;
+    private final OrderStatusService orderStatus;
     private final ScanEventRepository scans;
     private final DeliveryAttemptRepository attempts;
     private final DeliveryProofRepository proofs;
@@ -57,8 +57,8 @@ public class FieldService {
         for (TripShipment stop : stops.findByTripIdOrderByStopSeq(tripId)) {
             ShipmentOrder o = orders.lockByWaybillNo(stop.getOrder().getWaybillNo()).orElseThrow();
             scan(o, trip, me, ScanType.HUB_OUT, ScanResult.SUCCESS);
-            if (o.getStatus() == OrderStatus.RETURNING) orderService.addNote(o, me.getUser(), "On the way back to the sender");
-            else orderService.move(o, OrderStatus.OUT_FOR_DELIVERY, me.getUser(), null);
+            if (o.getStatus() == OrderStatus.RETURNING) orderStatus.addNote(o, me.getUser(), "On the way back to the sender");
+            else orderStatus.move(o, OrderStatus.OUT_FOR_DELIVERY, me.getUser(), null);
         }
     }
 
@@ -66,7 +66,7 @@ public class FieldService {
     public void pickedUp(String email, Long tripId, Long stopId) {
         Visit v = visit(email, tripId, stopId, OrderStatus.CONFIRMED);
         scan(v.order(), v.stop().getTrip(), v.staff(), ScanType.PICKUP, ScanResult.SUCCESS);
-        orderService.move(v.order(), OrderStatus.PICKED_UP, v.staff().getUser(), null);
+        orderStatus.move(v.order(), OrderStatus.PICKED_UP, v.staff().getUser(), null);
         finish(v.stop(), TripStopStatus.COMPLETED);
     }
 
@@ -79,9 +79,9 @@ public class FieldService {
         int failed = scans.countByOrderIdAndScanTypeAndScanResult(v.order().getId(), ScanType.PICKUP, ScanResult.FAILED);
         String note = "Pickup attempt " + failed + " of " + MAX_ATTEMPTS + " failed: " + why;
         if (failed >= MAX_ATTEMPTS) {
-            orderService.move(v.order(), OrderStatus.CANCELLED, v.staff().getUser(), note + ". The order was cancelled.");
+            orderStatus.move(v.order(), OrderStatus.CANCELLED, v.staff().getUser(), note + ". The order was cancelled.");
         } else {
-            orderService.addNote(v.order(), v.staff().getUser(), note);
+            orderStatus.addNote(v.order(), v.staff().getUser(), note);
         }
         finish(v.stop(), TripStopStatus.SKIPPED);
     }
@@ -118,7 +118,7 @@ public class FieldService {
             cods.save(c);
         }
         o.setDeliveredBy(v.staff());
-        orderService.move(o, OrderStatus.DELIVERED, v.staff().getUser(), null);
+        orderStatus.move(o, OrderStatus.DELIVERED, v.staff().getUser(), null);
         finish(v.stop(), TripStopStatus.COMPLETED);
     }
 
@@ -132,7 +132,7 @@ public class FieldService {
         attempt(v, AttemptResult.FAILED, reason, detail, Instant.now());
         o.setFailedAttempts((short) (o.getFailedAttempts() + 1));
         boolean last = o.getFailedAttempts() >= MAX_ATTEMPTS;
-        orderService.move(o, last ? OrderStatus.RETURNING : OrderStatus.DELIVERY_FAILED, v.staff().getUser(),
+        orderStatus.move(o, last ? OrderStatus.RETURNING : OrderStatus.DELIVERY_FAILED, v.staff().getUser(),
                 "Delivery attempt " + o.getFailedAttempts() + " of " + MAX_ATTEMPTS + " failed: "
                         + reason.name().toLowerCase().replace('_', ' ') + (detail == null ? "" : ", " + detail));
         finish(v.stop(), TripStopStatus.SKIPPED);
@@ -141,7 +141,7 @@ public class FieldService {
     @Transactional
     public void returned(String email, Long tripId, Long stopId) {
         Visit v = visit(email, tripId, stopId, OrderStatus.RETURNING);
-        orderService.move(v.order(), OrderStatus.RETURNED, v.staff().getUser(), null);
+        orderStatus.move(v.order(), OrderStatus.RETURNED, v.staff().getUser(), null);
         finish(v.stop(), TripStopStatus.COMPLETED);
     }
 
@@ -150,7 +150,7 @@ public class FieldService {
     public void returnFailed(String email, Long tripId, Long stopId, String reason) {
         String why = Forms.required(reason, 150, "Reason");
         Visit v = visit(email, tripId, stopId, OrderStatus.RETURNING);
-        orderService.addNote(v.order(), v.staff().getUser(), "Return to sender failed: " + why);
+        orderStatus.addNote(v.order(), v.staff().getUser(), "Return to sender failed: " + why);
         finish(v.stop(), TripStopStatus.SKIPPED);
     }
 

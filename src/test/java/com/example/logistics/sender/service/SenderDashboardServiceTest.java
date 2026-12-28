@@ -42,7 +42,19 @@ class SenderDashboardServiceTest {
         assertThat(d.delivered()).isEqualTo(2);
         assertThat(d.failed()).isEqualTo(1);
         assertThat(d.successPct()).isEqualTo(67);
+        assertThat(d.stages().stream().mapToLong(SenderDashboard.Stage::count).sum()).isEqualTo(d.total());
+        assertThat(d.axisMax()).isEqualTo(8);
         assertThat(d.points()).extracting(SenderDashboard.Point::count).containsExactly(8L, 0L, 1L);
+    }
+
+    @Test
+    void axisTopIsRoundAndNeverBelowTheHighestColumn() {
+        long[][] cases = {{0, 2}, {1, 2}, {3, 4}, {10, 10}, {11, 20}, {45, 60}, {100, 100}, {101, 200}};
+        for (long[] c : cases) {
+            var d = new SenderDashboard(D, D, 0, 0, 0, 0, 0, 0, 0, 0, 0, null, null,
+                    List.of(new SenderDashboard.Point("x", c[0])));
+            assertThat(d.axisMax()).as("max %d", c[0]).isEqualTo(c[1]);
+        }
     }
 
     @Test

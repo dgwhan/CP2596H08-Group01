@@ -7,11 +7,13 @@ import com.example.logistics.entities.enums.AppendixStatus;
 import com.example.logistics.entities.enums.CalcType;
 import com.example.logistics.entities.enums.ContractStatus;
 import com.example.logistics.entities.enums.ServiceType;
+import com.example.logistics.pricing.repository.PriceRateRepository;
 import com.example.logistics.pricing.repository.SurchargeRepository;
+import com.example.logistics.pricing.service.PricingService;
 import com.example.logistics.sender.controller.SenderController;
 import com.example.logistics.sender.repository.ContractAppendixRepository;
 import com.example.logistics.sender.repository.PickupAddressRepository;
-import com.example.logistics.sender.repository.PriceRateRepository;
+import com.example.logistics.sender.service.ChangeRequestService;
 import com.example.logistics.sender.service.SenderDashboardService;
 import com.example.logistics.sender.service.SenderService;
 import org.junit.jupiter.api.Test;
@@ -42,6 +44,8 @@ class ContractPageTest {
     private final LocalDate today = LocalDate.now();
     @Autowired MockMvc mvc;
     @MockitoBean SenderService senders;
+    @MockitoBean PricingService pricing;
+    @MockitoBean ChangeRequestService changeRequests;
     @MockitoBean SenderDashboardService dashboards;
     @MockitoBean ContractAppendixRepository appendices;
     @MockitoBean PriceRateRepository rates;
@@ -80,7 +84,7 @@ class ContractPageTest {
     void senderWithoutContractSeesPublicPrices() throws Exception {
         Customer s = new Customer();
         when(senders.current("me@test")).thenReturn(s);
-        when(senders.priceTable(any(), any())).thenReturn(Optional.of(table()));
+        when(pricing.priceTable(any(), any())).thenReturn(Optional.of(table()));
 
         mvc.perform(get("/sender/contract"))
                 .andExpect(content().string(containsString("You have no contract")))
@@ -90,7 +94,7 @@ class ContractPageTest {
     @Test
     void contractPricesThatStoppedAreNotShown() throws Exception {
         given(today.plusDays(1));
-        when(senders.priceTable(any(), any())).thenReturn(Optional.empty());
+        when(pricing.priceTable(any(), any())).thenReturn(Optional.empty());
 
         mvc.perform(get("/sender/contract"))
                 .andExpect(content().string(containsString("contract are not in effect right now")))
@@ -159,7 +163,7 @@ class ContractPageTest {
         Customer s = new Customer();
         s.setContract(c);
         when(senders.current("me@test")).thenReturn(s);
-        when(senders.priceTable(any(), any())).thenReturn(Optional.of(table()));
+        when(pricing.priceTable(any(), any())).thenReturn(Optional.of(table()));
         when(appendices.findByContractIdAndStatusNotOrderByEffectiveFromDesc(1L, AppendixStatus.DRAFT))
                 .thenReturn(List.of(list));
     }

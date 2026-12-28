@@ -1,7 +1,7 @@
 package com.example.logistics.accountant.service;
 
 import com.example.logistics.accountant.exception.ArBillingException;
-import com.example.logistics.sender.service.DocumentStore;
+import com.example.logistics.common.storage.DocumentStore;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.mock.web.MockMultipartFile;

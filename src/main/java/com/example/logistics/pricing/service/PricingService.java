@@ -1,15 +1,14 @@
 package com.example.logistics.pricing.service;
 
+import com.example.logistics.common.exception.ApiException;
 import com.example.logistics.entities.*;
 import com.example.logistics.entities.enums.*;
-import com.example.logistics.common.exception.ApiException;
 import com.example.logistics.fleet.repository.FleetHubRepository;
 import com.example.logistics.location.WardCatalogRepository;
 import com.example.logistics.pricing.dto.QuoteRequest;
 import com.example.logistics.pricing.dto.QuoteResponse;
 import com.example.logistics.pricing.repository.*;
-import com.example.logistics.sender.repository.PriceRateRepository;
-import com.example.logistics.sender.service.SenderService;
+import com.example.logistics.pricing.repository.PriceRateRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -27,7 +26,7 @@ import java.util.stream.Stream;
 public class PricingService {
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
-    private final SenderService senders;
+    private final PriceTableRepository priceTables;
     private final WardCatalogRepository wards;
     private final PriceRateRepository rates;
     private final SurchargeRepository surcharges;
@@ -36,17 +35,29 @@ public class PricingService {
     private final ServiceAreaRepository serviceAreas;
     private final FleetHubRepository hubs;
 
+    /**
+     * Bảng giá của Accountant sẽ dùng để tính phí: hợp đồng đang chạy thì chỉ lấy bảng của hợp đồng, không thì bảng công khai.
+     * Rỗng: bảng chưa có hoặc hết hiệu lực, {@link #quote} cũng từ chối nên chưa gửi đơn được.
+     */
+    public Optional<PriceTable> priceTable(Customer customer, LocalDate today) {
+        if (customer.hasRunningContract(today)) {
+            return Optional.ofNullable(customer.getContract().getPriceTable())
+                    .filter(t -> t.getStatus() == PriceStatus.ACTIVE && !today.isBefore(t.getEffectiveFrom())
+                            && (t.getEffectiveTo() == null || !today.isAfter(t.getEffectiveTo())));
+        }
+        return priceTables.findPublic(PriceStatus.ACTIVE, today);
+    }
+
     // noRollbackFor: lưu đơn Nháp vẫn chạy tiếp khi chưa tính được phí
     @Transactional(readOnly = true, noRollbackFor = ApiException.class)
-    public QuoteResponse quote(String loginEmail, QuoteRequest request) {
-        Customer sender = senders.current(loginEmail);
-        if (!SenderService.canCreateOrder(sender)) {
+    public QuoteResponse quote(Customer sender, QuoteRequest request) {
+        if (sender.getStatus() != CustomerStatus.ACTIVE) {
             throw error("SENDER_NOT_ACTIVE", "Your account is not active, so you cannot create orders.", HttpStatus.FORBIDDEN);
         }
 
         LocalDate pricingDate = request.pickupDate();
         Contract contract = sender.getContract();
-        boolean activeContract = SenderService.hasRunningContract(sender, pricingDate);
+        boolean activeContract = sender.hasRunningContract(pricingDate);
         PriceTable table;
         if (activeContract && contract.getPriceTable() != null) {
             table = contract.getPriceTable();
@@ -54,7 +65,7 @@ public class PricingService {
             throw error("NO_EFFECTIVE_PRICE_TABLE", "Your contract has no price table yet.",
                     HttpStatus.UNPROCESSABLE_CONTENT);
         } else {
-            table = senders.priceTable(sender, pricingDate).orElseThrow(() -> error(
+            table = priceTable(sender, pricingDate).orElseThrow(() -> error(
                     "NO_EFFECTIVE_PRICE_TABLE", "No price table is in effect on the pickup date.", HttpStatus.UNPROCESSABLE_CONTENT));
         }
         if (table.getStatus() != PriceStatus.ACTIVE || pricingDate.isBefore(table.getEffectiveFrom())

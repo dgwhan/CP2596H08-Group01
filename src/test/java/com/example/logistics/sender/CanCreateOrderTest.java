@@ -1,16 +1,20 @@
 package com.example.logistics.sender;
 
-import com.example.logistics.auth.repository.UserAccountRepository;
-import com.example.logistics.common.audit.AuditService;
 import com.example.logistics.entities.Contract;
 import com.example.logistics.entities.Customer;
 import com.example.logistics.entities.PriceTable;
 import com.example.logistics.entities.enums.ContractStatus;
 import com.example.logistics.entities.enums.CustomerStatus;
 import com.example.logistics.entities.enums.PriceStatus;
+import com.example.logistics.fleet.repository.FleetHubRepository;
+import com.example.logistics.location.WardCatalogRepository;
+import com.example.logistics.pricing.repository.ContractScopeRepository;
+import com.example.logistics.pricing.repository.NetworkVersionRepository;
+import com.example.logistics.pricing.repository.PriceRateRepository;
 import com.example.logistics.pricing.repository.PriceTableRepository;
-import com.example.logistics.sender.repository.BankAccountRepository;
-import com.example.logistics.sender.repository.CustomerRepository;
+import com.example.logistics.pricing.repository.ServiceAreaRepository;
+import com.example.logistics.pricing.repository.SurchargeRepository;
+import com.example.logistics.pricing.service.PricingService;
 import com.example.logistics.sender.service.SenderService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,9 +29,9 @@ import static org.mockito.Mockito.when;
 class CanCreateOrderTest {
     private final LocalDate today = LocalDate.of(2026, 6, 15);
     private final PriceTableRepository priceTables = mock(PriceTableRepository.class);
-    private final SenderService service = new SenderService(
-            mock(CustomerRepository.class), mock(UserAccountRepository.class), mock(AuditService.class), priceTables,
-            mock(BankAccountRepository.class));
+    private final PricingService service = new PricingService(priceTables, mock(WardCatalogRepository.class),
+            mock(PriceRateRepository.class), mock(SurchargeRepository.class), mock(ContractScopeRepository.class),
+            mock(NetworkVersionRepository.class), mock(ServiceAreaRepository.class), mock(FleetHubRepository.class));
     private final PriceTable publicTable = new PriceTable();
     private final PriceTable contractTable = new PriceTable();
 

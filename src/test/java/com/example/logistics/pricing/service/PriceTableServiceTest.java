@@ -5,7 +5,7 @@ import com.example.logistics.entities.PriceTable;
 import com.example.logistics.entities.enums.PriceStatus;
 import com.example.logistics.pricing.repository.PriceTableRepository;
 import com.example.logistics.pricing.repository.SurchargeRepository;
-import com.example.logistics.sender.repository.PriceRateRepository;
+import com.example.logistics.pricing.repository.PriceRateRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

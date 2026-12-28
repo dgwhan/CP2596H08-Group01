@@ -173,7 +173,7 @@ Quy tắc **mỗi đơn thanh toán phí đúng một lần**: đơn có COD đ�
 
 | Mã | Quy trình | Điểm chính |
 |---|---|---|
-| SND-1 | Hồ sơ và tài khoản | Tự đăng ký, xác thực email; mặc định khách cá nhân (`INDIVIDUAL`) dùng bảng giá công khai; tùy chọn nâng cấp `BUSINESS` kèm giấy tờ, Admin duyệt; hợp đồng giá riêng không bắt buộc (ADM-2); sổ địa chỉ lấy hàng; thay đổi pháp lý phải qua xác minh; tài khoản ngân hàng tự cập nhật, hiệu lực ngay, kỳ đối soát đang chạy vẫn trả vào tài khoản cũ |
+| SND-1 | Hồ sơ và tài khoản | Tự đăng ký, xác thực email; mặc định khách cá nhân (`INDIVIDUAL`) dùng bảng giá công khai; tùy chọn nâng cấp `BUSINESS` kèm giấy tờ, Admin duyệt; hợp đồng giá riêng không bắt buộc (ADM-2); sổ địa chỉ lấy hàng; thay đổi pháp lý và tài khoản ngân hàng phải qua xác minh, trong lúc chờ thì khóa giải ngân COD; tài khoản ngân hàng mới áp dụng từ kỳ đối soát kế tiếp |
 | SND-2 | Tạo đơn và theo dõi | Nhập tay hoặc import Excel (trả dòng lỗi kèm số dòng); chọn ngày, khung giờ lấy hàng; tính phí dự kiến theo ACC-1; mã vận đơn sinh từ sequence trong cùng transaction; in nhãn PDF có QR sau khi được xác nhận |
 | SND-3 | Yêu cầu đổi hoặc hủy đơn | Dispatcher duyệt; tính lại phí và hiển thị chênh lệch; mỗi đơn chỉ một yêu cầu chờ duyệt |
 | SND-4 | Khiếu nại và bồi thường | Loại: giao chậm, thất lạc, hư hỏng, sai hàng, sai COD; kèm chứng từ; Admin xử lý ở ADM-4; khiếu nại sai COD tạm giữ đơn khỏi kỳ đối soát |
@@ -217,7 +217,7 @@ Dùng để xếp thứ tự làm và thống nhất giao diện giữa các th�
 |---|---|---|
 | ADM-1 | ACC-1, SND-1, SND-2, DSP-3 | Vùng giá, danh mục xã/phường, vùng phục vụ, tuyến trung chuyển |
 | ACC-1 | ADM-2, SND-2, SND-3 | Bảng giá đã phát hành, công thức tính phí dự kiến |
-| SND-1 | ADM-2, ACC-4 | Yêu cầu nâng cấp `BUSINESS` và thay đổi pháp lý chờ duyệt, tài khoản ngân hàng hiện hành |
+| SND-1 | ADM-2, ACC-4 | Yêu cầu nâng cấp `BUSINESS` và thay đổi pháp lý chờ duyệt, tài khoản ngân hàng chờ xác minh, cờ khóa giải ngân COD |
 | ADM-2 | SND-1, SND-2, ACC-3, ACC-4 | Kết quả duyệt pháp lý, hợp đồng hiệu lực, điều khoản thanh toán, chu kỳ chốt cước và đối soát, chiết khấu |
 | SND-2, SND-3 | DSP-3 | Đơn Chờ xác nhận, yêu cầu đổi hoặc hủy chờ duyệt |
 | DSP-1, DSP-2 | DSP-3, ACC-2 | Nhân sự và xe đủ điều kiện, lịch làm việc, số ca |
@@ -241,7 +241,7 @@ Không tính vào các quy trình nhưng mọi chức năng đều phụ thuộc
 | `ADMIN` | ADM-1 đến ADM-4, ADM-D; xem ACC-1 và DSP-1 ở chế độ đọc |
 | `DISPATCHER` | DSP-1 đến DSP-4, DSP-D; EXE-2 tại bưu cục được gán; duyệt SND-2 và SND-3 |
 | `DRIVER`, `SHIPPER` | Chuyến của mình (DSP-3), EXE-1 đến EXE-4, nộp COD (ACC-4 giai đoạn A), phiếu lương của mình (ACC-2), nghỉ phép và đổi ca (DSP-2) |
-| `ACCOUNTANT` | ACC-1 đến ACC-4, ACC-D; thẩm định ADM-2; hạch toán bồi thường ở ADM-4 |
+| `ACCOUNTANT` | ACC-1 đến ACC-4, ACC-D; thẩm định ADM-2; xác minh ngân hàng ở SND-1; hạch toán bồi thường ở ADM-4 |
 | `SENDER` | SND-1 đến SND-4, SND-D, chỉ trên dữ liệu của chính Sender |
 | Công khai | EXE-5, đăng ký Sender (SND-1) |
 
@@ -270,7 +270,7 @@ logistics-management/
     │   │   │
     │   │   ├── order/              # MEMBER 1
     │   │   │   ├── controller/     # CustomerController, OrderController, PickupRequestController
-    │   │   │   ├── service/        # CustomerService, OrderService, FeeCalculatorService,
+    │   │   │   ├── service/        # CustomerService, OrderCreationService, FeeCalculatorService,
     │   │   │   │                   # OrderImportService, LabelService, PickupService
     │   │   │   ├── repository/     # CustomerRepository, AddressRepository, OrderRepository, PickupRequestRepository
     │   │   │   ├── entity/         # Customer, Address, ShipmentOrder, OrderItem, PickupRequest
@@ -345,7 +345,7 @@ Ví dụ: người gửi mở form tạo đơn rồi lưu.
 1. Trình duyệt gửi `GET /orders/new` tới `DispatcherServlet` của Spring MVC.
 2. Bộ lọc Spring Security kiểm tra đã đăng nhập, đúng vai trò và token CSRF.
 3. `DispatcherServlet` chuyển request tới `OrderController` (phương thức có `@GetMapping`).
-4. Controller gọi `OrderService`; service chạy logic nghiệp vụ trong `@Transactional` và dùng repository (Spring Data JPA) để đọc hoặc ghi cơ sở dữ liệu.
+4. Controller gọi `OrderCreationService`; service chạy logic nghiệp vụ trong `@Transactional` và dùng repository (Spring Data JPA) để đọc hoặc ghi cơ sở dữ liệu.
 5. Controller đặt dữ liệu vào `Model` và trả về tên view, ví dụ `order/orders/form`.
 6. Thymeleaf ghép template với layout và fragments, render thành HTML trả về trình duyệt.
 7. Khi người dùng bấm Lưu, form `POST /orders` được gán vào `OrderForm` và kiểm tra bằng `@Valid`. Nếu lỗi, trả lại form kèm thông báo lỗi; nếu thành công, redirect sang trang chi tiết đơn (Post/Redirect/Get) và hiện thông báo thành công.

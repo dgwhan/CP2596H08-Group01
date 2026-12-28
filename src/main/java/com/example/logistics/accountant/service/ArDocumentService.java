@@ -3,7 +3,7 @@ package com.example.logistics.accountant.service;
 import com.example.logistics.accountant.exception.ArBillingException;
 import com.example.logistics.accountant.repository.ArAdjustmentNoteRepository;
 import com.example.logistics.accountant.repository.ArPaymentAllocationRepository;
-import com.example.logistics.sender.service.DocumentStore;
+import com.example.logistics.common.storage.DocumentStore;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;

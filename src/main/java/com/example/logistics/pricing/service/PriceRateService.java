@@ -6,7 +6,7 @@ import com.example.logistics.entities.PriceTable;
 import com.example.logistics.entities.PricingZone;
 import com.example.logistics.entities.enums.ServiceType;
 import com.example.logistics.pricing.repository.PricingZoneRepository;
-import com.example.logistics.sender.repository.PriceRateRepository;
+import com.example.logistics.pricing.repository.PriceRateRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

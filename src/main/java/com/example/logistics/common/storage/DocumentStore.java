@@ -1,4 +1,4 @@
-package com.example.logistics.sender.service;
+package com.example.logistics.common.storage;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.FileSystemResource;

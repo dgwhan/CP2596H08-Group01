@@ -9,8 +9,7 @@ import com.example.logistics.location.WardCatalogRepository;
 import com.example.logistics.pricing.dto.QuoteRequest;
 import com.example.logistics.pricing.dto.QuoteResponse;
 import com.example.logistics.pricing.repository.*;
-import com.example.logistics.sender.repository.PriceRateRepository;
-import com.example.logistics.sender.service.SenderService;
+import com.example.logistics.pricing.repository.PriceRateRepository;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -27,13 +26,13 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class PricingServiceRequoteTest {
-    private final SenderService senders = mock(SenderService.class);
+    private final PriceTableRepository priceTables = mock(PriceTableRepository.class);
     private final WardCatalogRepository wards = mock(WardCatalogRepository.class);
     private final PriceRateRepository rates = mock(PriceRateRepository.class);
     private final NetworkVersionRepository networks = mock(NetworkVersionRepository.class);
     private final ServiceAreaRepository areas = mock(ServiceAreaRepository.class);
     private final FleetHubRepository hubs = mock(FleetHubRepository.class);
-    private final PricingService pricing = new PricingService(senders, wards, rates, mock(SurchargeRepository.class),
+    private final PricingService pricing = new PricingService(priceTables, wards, rates, mock(SurchargeRepository.class),
             mock(ContractScopeRepository.class), networks, areas, hubs);
 
     @Test
@@ -79,7 +78,7 @@ class PricingServiceRequoteTest {
         assertThat(q.totalVnd()).isEqualTo(18000);
         assertThatThrownBy(() -> pricing.requote(order, request("1001")))
                 .isInstanceOf(ApiException.class).hasMessageContaining("COD");
-        verifyNoInteractions(senders); // không tra bảng giá hiện hành
+        verifyNoInteractions(priceTables); // không tra bảng giá hiện hành
     }
 
     @Test

@@ -21,6 +21,16 @@ public enum OrderStatus {
 
     private final String label;
 
+    /** Sender còn tự sửa được. Từ Đã xác nhận trở đi phải đi theo SND-3. */
+    public boolean isEditable() {
+        return this == DRAFT || this == PENDING;
+    }
+
+    /** Chỉ in nhãn sau khi Dispatcher xác nhận. */
+    public boolean hasLabel() {
+        return this != DRAFT && this != PENDING && this != REJECTED && this != CANCELLED;
+    }
+
     /** Vòng đời đơn: chỉ được đi theo các bước này. */
     public boolean canMoveTo(OrderStatus to) {
         return switch (this) {

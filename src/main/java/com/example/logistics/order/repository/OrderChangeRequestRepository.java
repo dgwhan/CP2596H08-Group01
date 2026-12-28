@@ -1,4 +1,4 @@
-package com.example.logistics.sender.repository;
+package com.example.logistics.order.repository;
 
 import com.example.logistics.entities.OrderChangeRequest;
 import com.example.logistics.entities.enums.RequestStatus;

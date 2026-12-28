@@ -1,10 +1,10 @@
 package com.example.logistics.trip.service;
 
+import com.example.logistics.common.storage.DocumentStore;
 import com.example.logistics.entities.*;
 import com.example.logistics.entities.enums.*;
 import com.example.logistics.fleet.service.ResourceHistoryService;
-import com.example.logistics.order.service.OrderService;
-import com.example.logistics.sender.service.DocumentStore;
+import com.example.logistics.order.service.OrderStatusService;
 import com.example.logistics.tracking.repository.ShipmentOrderRepository;
 import com.example.logistics.trip.repository.*;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,11 +24,11 @@ class FieldServiceTest {
     private final TripRepository trips = mock(TripRepository.class);
     private final TripShipmentRepository stops = mock(TripShipmentRepository.class);
     private final ShipmentOrderRepository orders = mock(ShipmentOrderRepository.class);
-    private final OrderService orderService = mock(OrderService.class);
+    private final OrderStatusService orderStatus = mock(OrderStatusService.class);
     private final ScanEventRepository scans = mock(ScanEventRepository.class);
     private final DeliveryAttemptRepository attempts = mock(DeliveryAttemptRepository.class);
     private final CodCollectionRepository cods = mock(CodCollectionRepository.class);
-    private final FieldService service = new FieldService(tripService, trips, stops, orders, orderService, scans, attempts,
+    private final FieldService service = new FieldService(tripService, trips, stops, orders, orderStatus, scans, attempts,
             mock(DeliveryProofRepository.class), cods, mock(DocumentStore.class), mock(ResourceHistoryService.class));
 
     private final ShipmentOrder order = new ShipmentOrder();
@@ -64,15 +64,15 @@ class FieldServiceTest {
         order.setStatus(OrderStatus.CONFIRMED);
         when(scans.countByOrderIdAndScanTypeAndScanResult(5L, ScanType.PICKUP, ScanResult.FAILED)).thenReturn(2);
         service.pickupFailed("me@test", 1L, 7L, "Nobody there");
-        verify(orderService).addNote(eq(order), any(), eq("Pickup attempt 2 of 3 failed: Nobody there"));
-        verify(orderService, never()).move(any(), any(), any(), any());
+        verify(orderStatus).addNote(eq(order), any(), eq("Pickup attempt 2 of 3 failed: Nobody there"));
+        verify(orderStatus, never()).move(any(), any(), any(), any());
         assertThat(stop.getStopStatus()).isEqualTo(TripStopStatus.SKIPPED);
 
         trip.setStatus(TripStatus.IN_PROGRESS);
         stop.setStopStatus(TripStopStatus.PENDING);
         when(scans.countByOrderIdAndScanTypeAndScanResult(5L, ScanType.PICKUP, ScanResult.FAILED)).thenReturn(3);
         service.pickupFailed("me@test", 1L, 7L, "Nobody there");
-        verify(orderService).move(eq(order), eq(OrderStatus.CANCELLED), any(), contains("cancelled"));
+        verify(orderStatus).move(eq(order), eq(OrderStatus.CANCELLED), any(), contains("cancelled"));
     }
 
     @Test
@@ -80,12 +80,12 @@ class FieldServiceTest {
         order.setStatus(OrderStatus.OUT_FOR_DELIVERY);
         order.setFailedAttempts((short) 1);
         service.deliveryFailed("me@test", 1L, 7L, FailReason.WRONG_ADDRESS, null);
-        verify(orderService).move(eq(order), eq(OrderStatus.DELIVERY_FAILED), any(), contains("2 of 3"));
+        verify(orderStatus).move(eq(order), eq(OrderStatus.DELIVERY_FAILED), any(), contains("2 of 3"));
 
         trip.setStatus(TripStatus.IN_PROGRESS);
         stop.setStopStatus(TripStopStatus.PENDING);
         service.deliveryFailed("me@test", 1L, 7L, FailReason.WRONG_ADDRESS, null);
-        verify(orderService).move(eq(order), eq(OrderStatus.RETURNING), any(), contains("3 of 3"));
+        verify(orderStatus).move(eq(order), eq(OrderStatus.RETURNING), any(), contains("3 of 3"));
     }
 
     @Test
@@ -95,7 +95,7 @@ class FieldServiceTest {
         MockMultipartFile photo = new MockMultipartFile("photo", "a.jpg", "image/jpeg", new byte[]{1});
         assertThatThrownBy(() -> service.delivered("me@test", 1L, 7L, null, photo)).hasMessageContaining("COD");
         assertThatThrownBy(() -> service.delivered("me@test", 1L, 7L, BigDecimal.TEN, null)).hasMessageContaining("photo");
-        verifyNoInteractions(orderService, cods, attempts);
+        verifyNoInteractions(orderStatus, cods, attempts);
     }
 
     @Test
@@ -108,6 +108,6 @@ class FieldServiceTest {
 
         stop.setStopStatus(TripStopStatus.COMPLETED);
         assertThatThrownBy(() -> service.pickedUp("me@test", 1L, 7L)).hasMessageContaining("already done");
-        verifyNoInteractions(orderService);
+        verifyNoInteractions(orderStatus);
     }
 }

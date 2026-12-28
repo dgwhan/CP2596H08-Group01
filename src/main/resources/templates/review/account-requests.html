@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- SND-1, phía Admin duyệt (/admin/account-requests). -->
+<!-- SND-1, phía người duyệt. Dùng chung: Admin (/admin/account-requests) và Accountant (/bank-verifications). -->
 <html lang="en" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{shared/layout/base :: page(${title}, ${menu}, ~{::section})}">
 <body>
@@ -7,7 +7,7 @@
   <div class="page-header">
     <div>
       <h1 th:text="${title}">Requests</h1>
-      <p class="page-header__meta">Check the document, then approve or reject. Approved changes apply right away and are logged.</p>
+      <p class="page-header__meta">Check the document, then approve or reject. Approved changes apply right away and are logged. COD payouts to these customers are on hold until you decide.</p>
     </div>
   </div>
   <div th:replace="~{fragments/flash :: flash}"></div>

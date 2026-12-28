@@ -2,7 +2,7 @@ package com.example.logistics.trip.service;
 
 import com.example.logistics.entities.*;
 import com.example.logistics.entities.enums.*;
-import com.example.logistics.order.service.OrderService;
+import com.example.logistics.order.service.OrderStatusService;
 import com.example.logistics.tracking.repository.ShipmentOrderRepository;
 import com.example.logistics.trip.repository.ScanEventRepository;
 import lombok.RequiredArgsConstructor;
@@ -24,7 +24,7 @@ public class HubScanService {
 
     private final TripService tripService;
     private final ShipmentOrderRepository orders;
-    private final OrderService orderService;
+    private final OrderStatusService orderStatus;
     private final ScanEventRepository scans;
 
     @Transactional
@@ -62,7 +62,7 @@ public class HubScanService {
         e.setScannedAt(Instant.now());
         scans.save(e);
         String note = (type == ScanType.HUB_IN ? "Arrived at " : "Left ") + hub.getName();
-        if (o.getStatus() == OrderStatus.PICKED_UP) orderService.move(o, OrderStatus.IN_TRANSIT, me.getUser(), note);
-        else orderService.addNote(o, me.getUser(), note);
+        if (o.getStatus() == OrderStatus.PICKED_UP) orderStatus.move(o, OrderStatus.IN_TRANSIT, me.getUser(), note);
+        else orderStatus.addNote(o, me.getUser(), note);
     }
 }
