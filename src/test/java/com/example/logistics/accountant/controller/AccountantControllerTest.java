@@ -39,7 +39,6 @@ class AccountantControllerTest {
         mvc.perform(get("/cod")).andExpect(status().isForbidden());
         mvc.perform(get("/receivables")).andExpect(status().isForbidden());
         mvc.perform(get("/payroll")).andExpect(status().isForbidden());
-        mvc.perform(get("/bank-verifications")).andExpect(status().isForbidden());
     }
 
     @Test

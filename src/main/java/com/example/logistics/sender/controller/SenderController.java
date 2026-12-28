@@ -106,6 +106,14 @@ public class SenderController {
                 () -> senders.updateContact(principal.getName(), contactName, phone, email));
     }
 
+    @PostMapping("/bank-account")
+    public String updateBankAccount(Principal principal, @RequestParam String bankName,
+                                    @RequestParam String accountNumber, @RequestParam String accountHolder,
+                                    RedirectAttributes ra) {
+        return Forms.submit(ra, "/sender/profile",
+                () -> senders.updateBankAccount(principal.getName(), bankName, accountNumber, accountHolder));
+    }
+
     @GetMapping("/contract")
     public String contract(Principal principal, Model model) {
         Customer sender = senders.current(principal.getName());

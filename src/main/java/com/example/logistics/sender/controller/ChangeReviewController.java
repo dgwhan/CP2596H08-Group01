@@ -18,14 +18,12 @@ import java.security.Principal;
 import java.util.Map;
 
 /**
- * Phía người duyệt yêu cầu của SND-1. Phân quyền theo URL trong SecurityConfig:
- * /admin/** cho Admin (pháp lý, nâng cấp BUSINESS), /bank-verifications/** cho Accountant.
+ * Admin duyệt yêu cầu của SND-1: pháp lý, nâng cấp BUSINESS.
  */
 @Controller
 @RequiredArgsConstructor
 public class ChangeReviewController {
     private static final String ADMIN = "/admin/account-requests";
-    private static final String ACC = "/bank-verifications";
 
     private final ChangeRequestService service;
     private final ChangeRequestRepository requests;
@@ -38,41 +36,20 @@ public class ChangeReviewController {
         return page(model, ChangeRequestService.CUSTOMER, ADMIN, "Account requests", "adm-account-requests");
     }
 
-    @GetMapping(ACC)
-    public String bankPage(Model model) {
-        return page(model, ChangeRequestService.BANK, ACC, "Bank verification", "acc-bank");
-    }
-
     @PostMapping(ADMIN + "/{id}/approve")
     public String adminApprove(Principal p, @PathVariable Long id, @RequestParam(required = false) String note,
                                RedirectAttributes ra) {
-        return Forms.submit(ra, ADMIN, () -> service.approve(p.getName(), ChangeRequestService.CUSTOMER, id, note));
+        return Forms.submit(ra, ADMIN, () -> service.approve(p.getName(), id, note));
     }
 
     @PostMapping(ADMIN + "/{id}/reject")
     public String adminReject(Principal p, @PathVariable Long id, @RequestParam String note, RedirectAttributes ra) {
-        return Forms.submit(ra, ADMIN, () -> service.reject(p.getName(), ChangeRequestService.CUSTOMER, id, note));
-    }
-
-    @PostMapping(ACC + "/{id}/approve")
-    public String bankApprove(Principal p, @PathVariable Long id, @RequestParam(required = false) String note,
-                              RedirectAttributes ra) {
-        return Forms.submit(ra, ACC, () -> service.approve(p.getName(), ChangeRequestService.BANK, id, note));
-    }
-
-    @PostMapping(ACC + "/{id}/reject")
-    public String bankReject(Principal p, @PathVariable Long id, @RequestParam String note, RedirectAttributes ra) {
-        return Forms.submit(ra, ACC, () -> service.reject(p.getName(), ChangeRequestService.BANK, id, note));
+        return Forms.submit(ra, ADMIN, () -> service.reject(p.getName(), id, note));
     }
 
     @GetMapping(ADMIN + "/{id}/document")
     public ResponseEntity<Resource> adminDocument(@PathVariable Long id) {
         return document(ChangeRequestService.CUSTOMER, id);
-    }
-
-    @GetMapping(ACC + "/{id}/document")
-    public ResponseEntity<Resource> bankDocument(@PathVariable Long id) {
-        return document(ChangeRequestService.BANK, id);
     }
 
     private String page(Model model, String type, String base, String title, String menu) {
@@ -90,7 +67,7 @@ public class ChangeReviewController {
         return new Row(r, service.old(r), service.read(r).fields());
     }
 
-    // người duyệt chỉ mở được giấy tờ của loại yêu cầu mình được duyệt
+    // Admin chỉ mở được giấy tờ của loại yêu cầu mình được duyệt
     private ResponseEntity<Resource> document(String type, Long id) {
         String file = requests.findById(id).filter(r -> r.getEntityType().equals(type))
                 .map(r -> service.read(r).file()).orElse(null);

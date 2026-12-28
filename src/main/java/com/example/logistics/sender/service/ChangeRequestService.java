@@ -6,7 +6,6 @@ import com.example.logistics.common.util.Forms;
 import com.example.logistics.entities.*;
 import com.example.logistics.entities.enums.ChangeRequestStatus;
 import com.example.logistics.entities.enums.CustomerType;
-import com.example.logistics.sender.repository.BankAccountRepository;
 import com.example.logistics.sender.repository.ChangeRequestRepository;
 import com.example.logistics.sender.repository.CustomerRepository;
 import lombok.RequiredArgsConstructor;
@@ -17,22 +16,18 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
 public class ChangeRequestService {
     public static final String CUSTOMER = "CUSTOMER"; // Admin duyệt: pháp lý và nâng cấp BUSINESS
-    public static final String BANK = "BANK_ACCOUNT"; // Accountant duyệt
 
     private final ChangeRequestRepository requests;
     private final UserAccountRepository users;
     private final SenderService senders;
     private final CustomerRepository customers;
-    private final BankAccountRepository bankAccounts;
     private final DocumentStore documents;
     private final AuditService audit;
     private final JsonMapper json;
@@ -56,20 +51,7 @@ public class ChangeRequestService {
         Map<String, String> fields = new LinkedHashMap<>();
         Map<String, String> old = new LinkedHashMap<>();
 
-        if (BANK.equals(type)) {
-            fields.put("bankName", Forms.required(input.get("bankName"), 100, "Bank name"));
-            String number = Forms.required(input.get("accountNumber"), 30, "Account number");
-            if (!number.matches("\\d{6,30}"))
-                throw new IllegalArgumentException("Account number must be digits.");
-            fields.put("accountNumber", number);
-            fields.put("accountHolder", Forms.required(input.get("accountHolder"), 150, "Account holder"));
-            BankAccount b = c.getBankAccount();
-            if (b != null) {
-                old.put("bankName", b.getBankName());
-                old.put("accountNumber", b.getAccountNumber());
-                old.put("accountHolder", b.getAccountHolder());
-            }
-        } else if (CUSTOMER.equals(type)) {
+        if (CUSTOMER.equals(type)) {
             // khách cá nhân gửi kèm upgrade=true là yêu cầu nâng cấp BUSINESS, chung hàng
             // chờ với thay đổi pháp lý
             boolean upgrade = c.getCustomerType() == CustomerType.INDIVIDUAL && "true".equals(input.get("upgrade"));
@@ -106,29 +88,23 @@ public class ChangeRequestService {
         requests.save(r);
     }
 
-    /**
-     * Duyệt: thay đổi có hiệu lực ngay và ghi lịch sử. {@code type} lấy từ trang
-     * của người duyệt.
-     */
+    /** Duyệt: thay đổi có hiệu lực ngay và ghi lịch sử. */
     @Transactional
-    public void approve(String reviewerEmail, String type, Long id, String note) {
-        ChangeRequest r = pending(type, id);
+    public void approve(String reviewerEmail, Long id, String note) {
+        ChangeRequest r = pending(id);
         Map<String, String> f = read(r).fields();
         Customer c = r.getCustomer();
-        if (CUSTOMER.equals(type))
-            applyCustomer(c, f);
-        else
-            applyBank(c, f);
+        applyCustomer(c, f);
 
         UserAccount reviewer = close(r, reviewerEmail, ChangeRequestStatus.APPROVED,
                 note == null || note.isBlank() ? null : Forms.required(note, 500, "Note"));
         audit.record(reviewer, "CUSTOMER", c.getId(),
-                CUSTOMER.equals(type) ? "APPROVE_LEGAL_CHANGE" : "APPROVE_BANK_ACCOUNT", old(r), f);
+                "APPROVE_LEGAL_CHANGE", old(r), f);
     }
 
     @Transactional
-    public void reject(String reviewerEmail, String type, Long id, String reason) {
-        ChangeRequest r = pending(type, id);
+    public void reject(String reviewerEmail, Long id, String reason) {
+        ChangeRequest r = pending(id);
         close(r, reviewerEmail, ChangeRequestStatus.REJECTED, Forms.required(reason, 500, "Reason"));
     }
 
@@ -146,34 +122,9 @@ public class ChangeRequestService {
             c.setCustomerType(CustomerType.BUSINESS);
     }
 
-    private void applyBank(Customer c, Map<String, String> f) {
-        List<BankAccount> all = bankAccounts.findByCustomerId(c.getId());
-        BankAccount current = all.stream().filter(BankAccount::isDefault).findFirst().orElse(null);
-        all.forEach(a -> a.setDefault(false));
-        bankAccounts.flush(); // bỏ cờ cũ trước: unique index chỉ một tài khoản mặc định
-        // tài khoản cũ giữ nguyên để kỳ đang chạy và kỳ đã chốt vẫn trả vào đó
-        BankAccount b = all.stream()
-                .filter(a -> a.getBankName().equalsIgnoreCase(f.get("bankName"))
-                        && a.getAccountNumber().equals(f.get("accountNumber")))
-                .findFirst()
-                .orElseGet(BankAccount::new);
-        b.setCustomer(c);
-        b.setBankName(f.get("bankName"));
-        b.setAccountNumber(f.get("accountNumber"));
-        b.setAccountHolder(f.get("accountHolder"));
-        b.setDefault(true);
-        b.setActive(true);
-        // chỉ sửa chủ tài khoản của tài khoản đang dùng thì giữ ngày cũ, nếu không kỳ
-        // đang chạy mất tài khoản nhận tiền
-        if (b != current)
-            b.setEffectiveFrom(LocalDate.now());
-        bankAccounts.save(b);
-        c.setBankAccount(b);
-    }
-
-    private ChangeRequest pending(String type, Long id) {
+    private ChangeRequest pending(Long id) {
         ChangeRequest r = requests.lockById(id)
-                .filter(x -> x.getEntityType().equals(type))
+                .filter(x -> x.getEntityType().equals(CUSTOMER))
                 .orElseThrow(() -> new IllegalArgumentException("Request not found."));
         if (r.getStatus() != ChangeRequestStatus.PENDING) {
             throw new IllegalStateException("This request has already been reviewed.");

@@ -200,7 +200,7 @@ Tham số của `page(title, active, content)`:
 | `SENDER` | Customer: Overview `snd-dashboard`, Orders `snd-orders`, New order `snd-order-new`, Change and cancel requests `snd-change`, Complaints `snd-complaints`, Profile and addresses `snd-profile` |
 | `DISPATCHER` | Dispatch: Overview `dsp-dashboard`, Orders to confirm `dsp-orders`, Trips `dsp-trips`, Review changes and cancellations `dsp-change`, Incidents `dsp-incidents`, Hub scan in and out `exe-scan`. Resources: Drivers and couriers `dsp-staff`, Vehicles `dsp-vehicles`, Work schedules `dsp-schedules` |
 | `DRIVER`, `DELIVERYPERSON` | Field work: My trips `exe-trips`, COD to hand in `exe-cod`, Schedule and leave `exe-schedule`, Payslips `exe-payslips` |
-| `ACCOUNTANT` | Finance: Overview `acc-dashboard`, Price tables and surcharges `acc-pricing`, COD and settlement `acc-cod`, Receivables `acc-receivables`, Payroll `acc-payroll`, Bank verification `acc-bank` |
+| `ACCOUNTANT` | Finance: Overview `acc-dashboard`, Price tables and surcharges `acc-pricing`, COD and settlement `acc-cod`, Receivables `acc-receivables`, Payroll `acc-payroll` |
 | `ADMIN` | Administration: Overview `adm-dashboard`, Hubs and zones `adm-hubs`, Contracts `adm-contracts`, Complaints `adm-complaints`, Accounts and permissions `adm-users` |
 
 Đường dẫn trong sidebar là dự kiến. Ai làm controller nào thì sửa `href` của mục đó cho khớp, và kiểm tra URL đó đã nằm đúng nhóm quyền trong `SecurityConfig`.

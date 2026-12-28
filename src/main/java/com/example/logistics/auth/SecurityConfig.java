@@ -27,7 +27,7 @@ public class SecurityConfig {
                         .hasRole("DISPATCHER")
                         .requestMatchers("/my/**").hasAnyRole("DRIVER", "DELIVERYPERSON")
                         .requestMatchers("/finance/**", "/price-table-list/**", "/cod/**", "/receivables/**",
-                                "/payroll/**", "/bank-verifications/**")
+                                "/payroll/**")
                         .hasRole("ACCOUNTANT")
                         .requestMatchers("/admin/**", "/hubs/**", "/contracts/**", "/users/**").hasRole("ADMIN")
                         .anyRequest().authenticated())   // /home, /profile... chỉ cần đăng nhập

@@ -9,6 +9,7 @@ import com.example.logistics.entities.enums.ContractStatus;
 import com.example.logistics.entities.enums.CustomerStatus;
 import com.example.logistics.entities.enums.PriceStatus;
 import com.example.logistics.pricing.repository.PriceTableRepository;
+import com.example.logistics.sender.repository.BankAccountRepository;
 import com.example.logistics.sender.repository.CustomerRepository;
 import com.example.logistics.sender.service.SenderService;
 import org.junit.jupiter.api.Test;
@@ -24,7 +25,8 @@ class CanCreateOrderTest {
     private final LocalDate today = LocalDate.of(2026, 6, 15);
     private final PriceTableRepository priceTables = mock(PriceTableRepository.class);
     private final SenderService service = new SenderService(
-            mock(CustomerRepository.class), mock(UserAccountRepository.class), mock(AuditService.class), priceTables);
+            mock(CustomerRepository.class), mock(UserAccountRepository.class), mock(AuditService.class), priceTables,
+            mock(BankAccountRepository.class));
     private final PriceTable publicTable = new PriceTable();
     private final PriceTable contractTable = new PriceTable();
 
