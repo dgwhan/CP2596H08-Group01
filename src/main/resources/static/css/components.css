@@ -67,7 +67,8 @@
 .input:hover, .select:hover, .textarea:hover { border-color: var(--ink-500); }
 .input:focus, .select:focus, .textarea:focus { border-color: var(--text-muted); box-shadow: none; }
 .input:focus-visible, .select:focus-visible, .textarea:focus-visible { outline: 1px solid var(--text-muted); outline-offset: 1px; }
-.input.is-invalid, .select.is-invalid, .textarea.is-invalid { border-color: var(--danger); }
+.input.is-invalid, .select.is-invalid, .textarea.is-invalid,
+.input:user-invalid, .select:user-invalid, .textarea:user-invalid { border-color: var(--danger); }
 .input:disabled, .input[readonly], .select:disabled { background-color: var(--surface-subtle); color: var(--text-muted); cursor: default; }
 
 .form-grid { display: grid; gap: var(--space-4) var(--space-5); grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }

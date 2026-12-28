@@ -62,13 +62,13 @@
         <div class="policy-form-grid policy-form-grid--two">
           <label data-staff-only="DELIVERY">
             <span class="policy-field-label">Amount per order <span class="required-mark" aria-label="required">*</span></span>
-            <div class="money-input"><input class="input" type="number" min="0" step="1" th:field="*{perOrderAmount}" data-policy-money required><span class="money-input__suffix">VND</span></div>
+            <div class="money-input"><input max="999999999999" class="input" type="number" min="0" step="1" th:field="*{perOrderAmount}" data-policy-money required><span class="money-input__suffix">VND</span></div>
             <span class="field-error" th:if="${#fields.hasErrors('perOrderAmount')}" th:errors="*{perOrderAmount}"></span>
           </label>
 
           <label data-staff-only="DRIVER">
             <span class="policy-field-label">Amount per trip <span class="required-mark" aria-label="required">*</span></span>
-            <div class="money-input"><input class="input" type="number" min="0" step="1" th:field="*{perTripAmount}" data-policy-money required><span class="money-input__suffix">VND</span></div>
+            <div class="money-input"><input max="999999999999" class="input" type="number" min="0" step="1" th:field="*{perTripAmount}" data-policy-money required><span class="money-input__suffix">VND</span></div>
             <span class="field-error" th:if="${#fields.hasErrors('perTripAmount')}" th:errors="*{perTripAmount}"></span>
           </label>
         </div>
@@ -108,10 +108,10 @@
               </div>
               <div class="bonus-tier-row" th:each="tier, stat : *{bonusTiers}">
                 <span class="bonus-tier-label" th:text="|Tier ${stat.count}|">Tier 1</span>
-                <input class="input" type="number" min="1" step="1" placeholder="e.g. 50"
+                <input max="99999" class="input" type="number" min="1" step="1" placeholder="e.g. 50"
                        th:name="|bonusTiers[${stat.index}].threshold|" th:value="${tier.threshold}">
                 <div class="money-input">
-                  <input class="input" type="number" min="0" step="1" placeholder="0"
+                  <input max="999999999999" class="input" type="number" min="0" step="1" placeholder="0"
                          th:name="|bonusTiers[${stat.index}].amount|" th:value="${tier.amount}" data-policy-money>
                   <span class="money-input__suffix">VND</span>
                 </div>
@@ -138,19 +138,19 @@
 
               <label class="policy-rule-field" data-allowance-dependent th:hidden="${policyForm.allowanceMode == null}">
                 <span>Allowance amount <span class="required-mark" aria-label="required">*</span></span>
-                <div class="money-input"><input class="input" type="number" min="0" step="1" th:field="*{allowanceAmount}" data-policy-money data-requires-allowance th:disabled="${policyForm.allowanceMode == null}"><span class="money-input__suffix">VND</span></div>
+                <div class="money-input"><input max="999999999999" class="input" type="number" min="0" step="1" th:field="*{allowanceAmount}" data-policy-money data-requires-allowance th:disabled="${policyForm.allowanceMode == null}"><span class="money-input__suffix">VND</span></div>
                 <span class="field-error" th:if="${#fields.hasErrors('allowanceAmount')}" th:errors="*{allowanceAmount}"></span>
               </label>
 
               <label data-staff-only="DELIVERY" class="policy-rule-field">
                 <span>Remote area <span class="policy-field-optional">(per delivered order)</span></span>
-                <div class="money-input"><input class="input" type="number" min="0" step="1" th:field="*{remoteOrderAmount}" data-policy-money><span class="money-input__suffix">VND</span></div>
+                <div class="money-input"><input max="999999999999" class="input" type="number" min="0" step="1" th:field="*{remoteOrderAmount}" data-policy-money><span class="money-input__suffix">VND</span></div>
                 <span class="field-error" th:if="${#fields.hasErrors('remoteOrderAmount')}" th:errors="*{remoteOrderAmount}"></span>
               </label>
 
               <label data-staff-only="DRIVER" class="policy-rule-field">
                 <span>Fuel <span class="policy-field-optional">(per completed trip)</span></span>
-                <div class="money-input"><input class="input" type="number" min="0" step="1" th:field="*{fuelPerTripAmount}" data-policy-money><span class="money-input__suffix">VND</span></div>
+                <div class="money-input"><input max="999999999999" class="input" type="number" min="0" step="1" th:field="*{fuelPerTripAmount}" data-policy-money><span class="money-input__suffix">VND</span></div>
                 <span class="field-error" th:if="${#fields.hasErrors('fuelPerTripAmount')}" th:errors="*{fuelPerTripAmount}"></span>
               </label>
             </div>
@@ -165,12 +165,12 @@
             <div class="policy-form-grid policy-form-grid--two">
               <label class="policy-rule-field">
                 <span>Late delivery</span>
-                <div class="money-input"><input class="input" type="number" min="0" step="1" th:field="*{latePenaltyAmount}" data-policy-money><span class="money-input__suffix">VND</span></div>
+                <div class="money-input"><input max="999999999999" class="input" type="number" min="0" step="1" th:field="*{latePenaltyAmount}" data-policy-money><span class="money-input__suffix">VND</span></div>
                 <span class="field-error" th:if="${#fields.hasErrors('latePenaltyAmount')}" th:errors="*{latePenaltyAmount}"></span>
               </label>
               <label class="policy-rule-field">
                 <span>Failed delivery <span class="policy-field-optional">(staff fault)</span></span>
-                <div class="money-input"><input class="input" type="number" min="0" step="1" th:field="*{failPenaltyAmount}" data-policy-money><span class="money-input__suffix">VND</span></div>
+                <div class="money-input"><input max="999999999999" class="input" type="number" min="0" step="1" th:field="*{failPenaltyAmount}" data-policy-money><span class="money-input__suffix">VND</span></div>
                 <span class="field-error" th:if="${#fields.hasErrors('failPenaltyAmount')}" th:errors="*{failPenaltyAmount}"></span>
               </label>
             </div>

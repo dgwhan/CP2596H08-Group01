@@ -12,6 +12,7 @@ import com.example.logistics.pricing.repository.PriceTableRepository;
 import com.example.logistics.sender.repository.BankAccountRepository;
 import com.example.logistics.sender.repository.CustomerRepository;
 import com.example.logistics.sender.service.SenderService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
@@ -29,6 +30,12 @@ class CanCreateOrderTest {
             mock(BankAccountRepository.class));
     private final PriceTable publicTable = new PriceTable();
     private final PriceTable contractTable = new PriceTable();
+
+    @BeforeEach
+    void setUp() {
+        contractTable.setStatus(PriceStatus.ACTIVE);
+        contractTable.setEffectiveFrom(today.minusDays(30));
+    }
 
     private Customer sender(CustomerStatus status, LocalDate end) {
         Customer customer = new Customer();
@@ -59,6 +66,16 @@ class CanCreateOrderTest {
         assertThat(service.priceTable(sender(CustomerStatus.ACTIVE, today), today)).contains(contractTable);
         assertThat(service.priceTable(sender(CustomerStatus.ACTIVE, today.minusDays(1)), today)).contains(publicTable);
         assertThat(service.priceTable(sender(CustomerStatus.ACTIVE, null), today)).contains(publicTable);
+    }
+
+    @Test
+    void contractTableThatIsNotInEffectGivesNoPrices() {
+        when(priceTables.findPublic(PriceStatus.ACTIVE, today)).thenReturn(Optional.of(publicTable));
+        contractTable.setStatus(PriceStatus.EXPIRED);
+        assertThat(service.priceTable(sender(CustomerStatus.ACTIVE, today), today)).isEmpty();
+        contractTable.setStatus(PriceStatus.ACTIVE);
+        contractTable.setEffectiveTo(today.minusDays(1));
+        assertThat(service.priceTable(sender(CustomerStatus.ACTIVE, today), today)).isEmpty();
     }
 
     @Test

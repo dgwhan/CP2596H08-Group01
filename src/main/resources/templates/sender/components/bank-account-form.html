@@ -10,7 +10,7 @@
       <div class="field"><label class="field__label" for="bankName">Bank name</label>
         <input class="input" id="bankName" name="bankName" required maxlength="100" th:value="${bank?.bankName}"></div>
       <div class="field"><label class="field__label" for="accountNumber">Account number</label>
-        <input class="input" id="accountNumber" name="accountNumber" required inputmode="numeric" pattern="\d{6,30}"
+        <input data-allow="0-9" maxlength="30" title="6-30 digits" class="input" id="accountNumber" name="accountNumber" required inputmode="numeric" pattern="\d{6,30}"
                th:value="${bank?.accountNumber}"></div>
       <div class="field"><label class="field__label" for="accountHolder">Account holder</label>
         <input class="input" id="accountHolder" name="accountHolder" required maxlength="150" th:value="${bank?.accountHolder}"></div>

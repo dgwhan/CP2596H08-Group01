@@ -65,13 +65,13 @@
           </button>
         </div>
         <div class="money-input">
-          <input class="input" id="payment-amount" type="number" name="amount" min="0.01" step="0.01" required
+          <input max="999999999999" class="input" id="payment-amount" type="number" name="amount" min="0.01" step="0.01" required
                  th:value="${paymentForm.amount}">
           <span class="money-input__suffix">VND</span>
         </div>
       </div>
       <label><span>Payment date <span class="document-form__required" aria-label="required">*</span></span>
-        <input class="input" type="text" name="paidDate" required inputmode="numeric"
+        <input data-allow="0-9/" maxlength="10" title="dd/MM/yyyy" class="input" type="text" name="paidDate" required inputmode="numeric"
                pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" placeholder="dd/MM/yyyy"
                th:value="${paymentForm.paidDate != null ? #temporals.format(paymentForm.paidDate, 'dd/MM/yyyy') : ''}">
       </label>

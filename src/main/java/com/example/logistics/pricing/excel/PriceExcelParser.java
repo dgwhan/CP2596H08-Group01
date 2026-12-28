@@ -51,8 +51,8 @@ public class PriceExcelParser {
                 ServiceType st = service(r, 2, n, errors);
                 BigDecimal wf    = dec(r, 3, n, true,  5, 3, errors);   // numeric(8,3)  -> 5 chữ số nguyên, 3 thập phân
                 BigDecimal wt    = dec(r, 4, n, true,  5, 3, errors);
-                BigDecimal base  = dec(r, 5, n, true, 16, 2, errors);   // numeric(18,2) -> 16 chữ số nguyên, 2 thập phân
-                BigDecimal extra = dec(r, 6, n, false, 16, 2, errors);
+                BigDecimal base  = dec(r, 5, n, true, 12, 2, errors);   // cùng giới hạn với PriceRateService
+                BigDecimal extra = dec(r, 6, n, false, 12, 2, errors);
 
                 if (wf != null && wf.signum() < 0)
                     errors.add(new RowError(n, "weight_from_kg", "NEGATIVE", "Phải ≥ 0"));

@@ -1,0 +1,36 @@
+/* SND-1: trang hợp đồng và bảng giá của Sender. */
+.pricing .page-header h1 { font-size: 1.5rem; }
+.pricing h2 { font-size: 1.1875rem; }
+.pricing h3 { font-size: var(--fs-body); }
+
+.pricing__facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.pricing__block { margin-top: var(--space-6); scroll-margin-top: var(--space-4); }
+.pricing__block > p, .pricing__block > h3 { margin-top: var(--space-3); max-width: 72ch; }
+.pricing__head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
+.pricing__origin { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.pricing__origin .select { width: auto; min-width: 220px; }
+.pricing__tabs { margin-top: 0; }
+.pricing__note { color: var(--text-muted); font-size: var(--fs-small); }
+.pricing__note strong { color: var(--text); }
+
+/* bảng giá: đơn vị và tên vùng giữ chữ thường để đọc nhanh */
+.pricing .table thead th { text-transform: none; letter-spacing: 0; }
+.pricing__grid tbody th { font-weight: 600; white-space: nowrap; }
+.pricing__grid .field__help { display: block; font-weight: 400; }
+.pricing .table-wrap .pricing__grid tbody :is(th, td) { padding-block: var(--space-3); }
+/* cuộn ngang trên điện thoại vẫn thấy nơi giao */
+.pricing__grid :is(thead, tbody) th:first-child { position: sticky; left: 0; z-index: 1; }
+.pricing__grid tbody th { background: var(--surface-card); }
+.pricing__grid tbody tr:hover th { background: var(--surface-hover); }
+
+/* vùng của chính Sender */
+.pricing__grid .pricing__own :is(th, td), .pricing__grid .pricing__own:hover :is(th, td) { background: var(--accent-soft); }
+
+.pricing__past { margin-top: var(--space-4); }
+.pricing__past summary { cursor: pointer; color: var(--accent); margin-bottom: var(--space-3); }
+
+@media (max-width: 640px) {
+  .pricing__facts { grid-template-columns: 1fr; }
+  .pricing__facts .summary-strip__item + .summary-strip__item { border-left: 0; border-top: 1px solid var(--border); }
+}

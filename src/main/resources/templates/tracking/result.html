@@ -22,7 +22,7 @@
       <h1 id="track-title">Track a shipment</h1>
       <form class="track-search" th:action="@{/tracking}" method="get" role="search">
         <label class="visually-hidden" for="tracking-code">Waybill number</label>
-        <input class="input" id="tracking-code" name="code" type="text" required maxlength="30"
+        <input data-allow="A-Za-z0-9" class="input" id="tracking-code" name="code" type="text" required maxlength="30"
                autocomplete="off" autocapitalize="characters" spellcheck="false"
                placeholder="Enter waybill number" th:value="${code}">
         <button class="btn btn--primary btn--lg" type="submit">Track</button>

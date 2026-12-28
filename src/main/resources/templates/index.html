@@ -62,7 +62,7 @@
             <span id="waybill-title">Track a shipment</span>
           </div>
           <label class="tag__label" for="tracking-code">Waybill number</label>
-          <input class="tag__input" id="tracking-code" name="code" type="text" required
+          <input data-allow="A-Za-z0-9" class="tag__input" id="tracking-code" name="code" type="text" required
                  maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false"
                  placeholder="Printed below the QR code" aria-describedby="waybill-help">
           <button class="btn btn--primary btn--lg btn--block" type="submit">Track parcel</button>

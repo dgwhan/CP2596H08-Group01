@@ -6,6 +6,7 @@
   <label class="field__label" th:for="${name}"><th:block th:text="${label}"/><span class="field__required" aria-hidden="true" th:if="${required}">*</span></label>
   <input class="input" th:field="*{__${name}__}" th:required="${required}" th:maxlength="${max}"
          th:pattern="${#strings.endsWith(name, 'Phone')} ? '0\d{9,10}'" th:title="${#strings.endsWith(name, 'Phone')} ? '10-11 digits starting with 0'"
+         th:data-allow="${#strings.endsWith(name, 'Phone')} ? '0-9'" th:inputmode="${#strings.endsWith(name, 'Phone')} ? 'numeric'"
          th:errorclass="is-invalid" th:aria-describedby="|${name}-error|">
   <p class="field__error" th:id="|${name}-error|" th:errors="*{__${name}__}"></p>
 </div>

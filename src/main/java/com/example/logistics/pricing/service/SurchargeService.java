@@ -1,5 +1,6 @@
 package com.example.logistics.pricing.service;
 
+import com.example.logistics.common.util.Forms;
 import com.example.logistics.entities.PriceTable;
 import com.example.logistics.entities.Surcharge;
 import com.example.logistics.entities.enums.CalcType;
@@ -153,6 +154,8 @@ public class SurchargeService {
         if (calcType == CalcType.PERCENT && value.compareTo(MAX_PERCENT) > 0) {
             throw new IllegalArgumentException("Percentage value cannot exceed 100");
         }
+
+        Forms.number(value, 12, 4, "Value");
 
         s.setName(n);
         s.setCalcType(calcType);

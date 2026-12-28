@@ -216,7 +216,7 @@ public class PricingService {
         }
     }
 
-    private String normalizeCondition(String raw) {
+    public static String normalizeCondition(String raw) {
         if (raw == null || raw.isBlank() || "ALL".equalsIgnoreCase(raw)) return SurchargeCondition.ALWAYS.name();
         if ("REMOTE".equalsIgnoreCase(raw)) return SurchargeCondition.REMOTE_AREA.name();
         return raw.trim().toUpperCase(Locale.ROOT);

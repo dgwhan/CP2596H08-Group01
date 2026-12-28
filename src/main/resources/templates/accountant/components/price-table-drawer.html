@@ -102,7 +102,7 @@
 
           <div class="field" data-field="code">
             <label class="field__label" for="form-code">Code<span class="field__required">*</span></label>
-            <input class="input code" id="form-code" name="code" maxlength="30" required placeholder="e.g. PT-2026-Q1"
+            <input data-allow="A-Za-z0-9_\-" class="input code" id="form-code" name="code" maxlength="30" required placeholder="e.g. PT-2026-Q1"
                    autocomplete="off">
             <span class="field__help" id="help-code">Unique code up to 30 characters. Locked after creation.</span>
           </div>
@@ -131,7 +131,7 @@
 
           <div class="field" data-field="volumetricDivisor">
             <label class="field__label" for="form-divisor">Volumetric divisor<span class="field__required">*</span></label>
-            <input class="input num" id="form-divisor" name="volumetricDivisor" type="number" min="1" step="1"
+            <input max="99999" class="input num" id="form-divisor" name="volumetricDivisor" type="number" min="1" step="1"
                    required value="6000">
             <span class="field__help">Volumetric weight (kg) = Length × Width × Height (cm) ÷ divisor. Standard is 6000.</span>
           </div>

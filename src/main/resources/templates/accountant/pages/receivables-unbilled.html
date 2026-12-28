@@ -37,7 +37,7 @@
   <div class="surface workspace-section">
     <form class="filter-bar" th:action="@{/receivables/unbilled}" method="get">
       <label>Search
-        <input class="input" type="search" name="q" th:value="${query}" placeholder="Customer or contract code">
+        <input maxlength="100" class="input" type="search" name="q" th:value="${query}" placeholder="Customer or contract code">
       </label>
       <button class="btn btn--secondary" type="submit">Filter</button>
       <a class="btn btn--ghost" th:href="@{/receivables/unbilled}">Clear</a>

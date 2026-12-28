@@ -20,7 +20,7 @@
           <option value="HUB_OUT" th:selected="${type.name() == 'HUB_OUT'}">Check out to another hub</option>
         </select></div>
       <div class="field"><label class="field__label" for="code">Waybill number</label>
-        <input class="input" id="code" name="code" required maxlength="20" autofocus autocomplete="off"></div>
+        <input data-allow="A-Za-z0-9" class="input" id="code" name="code" required maxlength="20" autofocus autocomplete="off"></div>
       <div><button class="btn btn--primary" type="submit">Record scan</button></div>
     </form>
   </div></div>

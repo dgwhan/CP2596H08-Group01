@@ -61,10 +61,15 @@ public class SenderService {
                 && (a.getEffectiveTo() == null || !today.isAfter(a.getEffectiveTo()));
     }
 
-    /** Bảng giá của hợp đồng đang chạy, không có thì bảng công khai. Rỗng: chưa có bảng nào, chưa tạo đơn được. */
+    /**
+     * Bảng giá của Accountant sẽ dùng để tính phí: hợp đồng đang chạy thì chỉ lấy bảng của hợp đồng, không thì bảng công khai.
+     * Rỗng: bảng chưa có hoặc hết hiệu lực, PricingService cũng từ chối nên chưa gửi đơn được.
+     */
     public Optional<PriceTable> priceTable(Customer customer, LocalDate today) {
-        if (hasRunningContract(customer, today) && customer.getContract().getPriceTable() != null) {
-            return Optional.of(customer.getContract().getPriceTable());
+        if (hasRunningContract(customer, today)) {
+            return Optional.ofNullable(customer.getContract().getPriceTable())
+                    .filter(t -> t.getStatus() == PriceStatus.ACTIVE && !today.isBefore(t.getEffectiveFrom())
+                            && (t.getEffectiveTo() == null || !today.isAfter(t.getEffectiveTo())));
         }
         return priceTables.findPublic(PriceStatus.ACTIVE, today);
     }

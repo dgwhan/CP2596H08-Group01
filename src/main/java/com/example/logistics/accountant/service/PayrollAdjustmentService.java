@@ -1,5 +1,6 @@
 package com.example.logistics.accountant.service;
 
+import com.example.logistics.common.util.Forms;
 import com.example.logistics.accountant.repository.PayrollAdjustmentRepository;
 import com.example.logistics.accountant.repository.PayrollLineRepository;
 import com.example.logistics.accountant.repository.PayrollPeriodRepository;
@@ -44,6 +45,7 @@ public class PayrollAdjustmentService {
         if (amount == null || amount.compareTo(BigDecimal.ZERO) == 0) {
             throw new IllegalArgumentException("Adjustment amount must be non-zero.");
         }
+        Forms.number(amount, 12, 2, "Adjustment amount");
         String trimmedReason = reason == null ? "" : reason.trim();
         if (trimmedReason.isEmpty() || trimmedReason.length() > MAX_REASON_LENGTH) {
             throw new IllegalArgumentException("Reason is required and must be at most 255 characters.");

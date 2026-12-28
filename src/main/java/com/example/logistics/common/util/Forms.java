@@ -4,6 +4,8 @@ import com.example.logistics.common.exception.ApiException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.math.BigDecimal;
+
 public final class Forms {
     private Forms() {}
 
@@ -24,6 +26,20 @@ public final class Forms {
         String v = required(value, 150, "Email").toLowerCase();
         if(!v.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) throw new IllegalArgumentException("Email is not valid");
         return v;
+    }
+
+    /** Số vừa cột trong DB: tối đa {@code wholeDigits} chữ số nguyên và {@code decimals} chữ số thập phân. */
+    public static BigDecimal number(BigDecimal value, int wholeDigits, int decimals, String label) {
+        if (value == null) throw new IllegalArgumentException(label + " is required.");
+        BigDecimal v = value.stripTrailingZeros();
+        if (v.scale() > decimals) {
+            throw new IllegalArgumentException(label + (decimals == 0 ? " must be a whole number."
+                    : " can have at most " + decimals + " decimals."));
+        }
+        if (v.precision() - v.scale() > wholeDigits) {
+            throw new IllegalArgumentException(label + " can have at most " + wholeDigits + " digits before the decimal point.");
+        }
+        return value;
     }
 
     public static String submit(RedirectAttributes ra, String back, Runnable action) {

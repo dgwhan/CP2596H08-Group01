@@ -13,7 +13,7 @@
       <div class="field"><label class="field__label" for="bizName">Registered business name</label>
         <input class="input" id="bizName" name="name" required maxlength="150"></div>
       <div class="field"><label class="field__label" for="bizTax">Tax code</label>
-        <input class="input" id="bizTax" name="taxCode" required maxlength="14" pattern="\d{10}(-\d{3})?"></div>
+        <input data-allow="0-9\-" title="10 digits, or 10 digits, a dash and 3 digits" class="input" id="bizTax" name="taxCode" required maxlength="14" pattern="\d{10}(-\d{3})?"></div>
       <div class="field"><label class="field__label" for="bizRep">Legal representative</label>
         <input class="input" id="bizRep" name="representativeName" required maxlength="150"></div>
       <div class="field"><label class="field__label" for="bizFile">Business registration certificate (PDF, PNG, JPG)</label>
