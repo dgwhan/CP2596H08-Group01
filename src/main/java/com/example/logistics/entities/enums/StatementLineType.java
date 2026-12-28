@@ -7,6 +7,9 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum StatementLineType {
     COD("COD collected"),
+    DELIVERY_FEE("Delivery fee"),
+    RETURN_FEE("Return fee"),
+    CARRY_OVER("Carry-over"),
     SHIPPING_FEE("Shipping fee"),
     SURCHARGE("Surcharge"),
     DISCOUNT("Discount"),

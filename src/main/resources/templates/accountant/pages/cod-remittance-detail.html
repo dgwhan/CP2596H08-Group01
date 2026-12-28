@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('COD remittance', 'acc-cod-remittances', ~{::section})}">
+<body><section class="pricing-page payroll-ui cod-workflow cod-remittance-detail">
+  <div class="page-header"><div>
+    <nav th:replace="~{shared/components/breadcrumb :: trail(${breadcrumbs})}"></nav>
+    <h1>COD remittance details</h1>
+  </div></div>
+
+  <section class="cod-workflow__section">
+    <div class="summary-strip cod-remittance-detail__facts">
+      <article class="summary-strip__item"><span>Staff</span><strong th:text="|${remittance.staff.employeeCode} · ${remittance.staff.fullName}|">Staff name</strong></article>
+      <article class="summary-strip__item"><span>Business date</span><strong th:text="${remittance.businessDate}">Date</strong></article>
+      <article class="summary-strip__item"><span>Received at</span><strong th:text="${#temporals.format(remittance.receivedAt, 'yyyy-MM-dd HH:mm')}">Timestamp</strong></article>
+    </div>
+    <div class="summary-strip cod-remittance-detail__totals">
+      <article class="summary-strip__item"><span>Expected total</span><strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(remittance.expectedTotal)}">0 đ</strong></article>
+      <article class="summary-strip__item"><span>Received total</span><strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(remittance.receivedTotal)}">0 đ</strong></article>
+      <article class="summary-strip__item summary-strip__item--accent"><span>Shortage</span><strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(remittance.diffAmount)}">0 đ</strong></article>
+    </div>
+  </section>
+
+  <section class="cod-workflow__section">
+    <h2 th:text="|Orders in this remittance · ${orders.totalElements}|">Orders in this remittance</h2>
+    <div th:replace="~{shared/components/data-table :: table(~{::#remittance-orders-head}, ~{::#remittance-orders-body}, 'remittance-orders-table')}">
+      <table><thead id="remittance-orders-head"><tr><th>Waybill</th><th>Collected at</th><th class="num">Collected amount</th><th>Status</th></tr></thead>
+        <tbody id="remittance-orders-body">
+        <tr th:if="${orders.isEmpty()}"><td colspan="4" class="table-empty-state">No orders are attached to this remittance.</td></tr>
+        <tr th:each="order : ${orders}"><td class="identifier-cell" th:text="${order.waybillNo}">KG-000123</td>
+          <td th:text="${order.collectedAt}">2026-12-28 16:20</td>
+          <td class="num amount-emphasis" th:text="${order.amountDisplay}">900.000 đ</td>
+          <td><span class="status-note status-note--overdue" th:if="${order.overdue}">OVERDUE</span><span th:unless="${order.overdue}">On time</span></td></tr>
+        </tbody></table>
+    </div>
+    <footer class="pagination-bar" th:if="${orders.totalPages > 0}">
+      <span th:text="|Showing ${pagination.first}–${pagination.last} of ${pagination.total} orders|">Showing 1–20 of orders</span>
+      <nav class="pagination-pages" aria-label="Pagination">
+        <a class="pagination-link" th:if="${pagination.number > 0}" th:href="@{${pagination.url(pagination.number - 1, 20)}}">← Prev</a>
+        <th:block th:each="n, stat : ${pagination.numbers}">
+          <span class="pagination-gap" th:if="${!stat.first and n - pagination.numbers[stat.index - 1] > 1}">…</span>
+          <span class="pagination-current" th:if="${n == pagination.number}" aria-current="page" th:text="${n + 1}">1</span>
+          <a class="pagination-link" th:unless="${n == pagination.number}" th:text="${n + 1}" th:href="@{${pagination.url(n, 20)}}">2</a>
+        </th:block>
+        <a class="pagination-link" th:if="${pagination.number + 1 < orders.totalPages}" th:href="@{${pagination.url(pagination.number + 1, 20)}}">Next →</a>
+      </nav>
+    </footer>
+  </section>
+</section></body></html>

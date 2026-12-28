@@ -18,9 +18,8 @@ public class AccountantController {
     }
 
     @GetMapping("/cod")
-    public String cod(Model model) {
-        return placeholder(model, "COD and settlement", "acc-cod",
-                "COD settlement tools will appear here once this module is built.");
+    public String cod() {
+        return "redirect:/accountant/cod/staff";
     }
 
     @GetMapping("/payroll")

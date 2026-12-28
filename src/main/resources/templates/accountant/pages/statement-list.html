@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{shared/layout/base :: page('Sender reconciliation', 'acc-settlements', ~{::section})}">
+<body><section class="pricing-page payroll-ui">
+  <link rel="stylesheet" th:href="@{/css/accountant/statement-draft.css}">
+  <div class="page-header"><div><h1>Sender reconciliation</h1><p class="page-header__meta">Drafts are created automatically when a reconciliation cycle ends.</p></div>
+    <div class="page-header__actions"><button class="btn btn--primary" type="button" data-dialog-open="statement-draft-dialog">Create missing draft</button></div></div>
+  <p class="form-error" th:if="${error}" th:text="${error}"></p>
+  <p class="form-success" th:if="${message}" th:text="${message}"></p>
+  <div class="surface workspace-section">
+    <form class="filter-bar" method="get" th:action="@{/accountant/settlements}">
+      <label>Sender or statement<input class="input" type="search" name="keyword" th:value="${keyword}" placeholder="Sender name, code or statement"></label>
+      <label>Status<select class="input" name="status"><option value="">All statuses</option><option th:each="s : ${statuses}" th:value="${s.name()}" th:text="${s}" th:selected="${status == s.name()}"></option></select></label>
+      <label>From date<input class="input" type="date" name="fromDate" th:value="${fromDate}"></label>
+      <button class="btn btn--secondary" type="submit">Search</button>
+      <a class="btn btn--ghost" th:if="${!#strings.isEmpty(keyword) or !#strings.isEmpty(status) or fromDate != null}" th:href="@{/accountant/settlements}">Clear</a>
+    </form>
+    <div th:replace="~{shared/components/data-table :: table(~{::#statement-head}, ~{::#statement-body}, 'statement-list-table')}">
+      <table><thead id="statement-head"><tr><th>Statement</th><th>Sender</th><th>Contract</th><th>Period</th><th class="num">Net payable</th><th>Status</th><th class="table-action-col">Action</th></tr></thead>
+        <tbody id="statement-body"><tr th:if="${statements.isEmpty()}"><td colspan="7" class="table-empty-state">No statements found.</td></tr>
+        <tr th:each="row : ${statements}"><td class="identifier-cell" th:text="${row.statementNo}">DS-0001</td><td class="entity-cell"><strong th:text="${row.customerCode}">SND-001</strong><span class="subtext" th:text="${row.customerName}">Sender</span></td>
+          <td th:text="${row.contractNo}">C-001</td><td class="date-cell" th:text="|${#temporals.format(row.periodFrom, 'dd/MM/yyyy')} – ${#temporals.format(row.periodTo, 'dd/MM/yyyy')}|">Period</td>
+          <td class="num amount-emphasis" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(row.netPayable)}">0 đ</td>
+          <td><span th:replace="~{fragments/status-badge :: status(${row.status}, ${#strings.capitalize(#strings.toLowerCase(row.status))})}"></span></td>
+          <td class="table-action-col"><a class="table-action__link" th:href="@{/accountant/settlements/{id}(id=${row.id})}">Detail</a></td></tr></tbody></table>
+    </div>
+    <footer class="pagination-bar" th:if="${statements.totalPages > 0}"><span th:text="|Showing ${pagination.first}–${pagination.last} of ${pagination.total} statements · 20 per page|"></span>
+      <nav class="pagination-pages" aria-label="Pagination"><a class="pagination-link" th:if="${pagination.number > 0}" th:href="@{${pagination.url(pagination.number - 1, 20)}}">← Prev</a>
+        <th:block th:each="n, stat : ${pagination.numbers}"><span class="pagination-gap" th:if="${!stat.first and n - pagination.numbers[stat.index - 1] > 1}">…</span>
+          <span class="pagination-current" th:if="${n == pagination.number}" aria-current="page" th:text="${n + 1}">1</span>
+          <a class="pagination-link" th:unless="${n == pagination.number}" th:text="${n + 1}" th:href="@{${pagination.url(n, 20)}}">2</a></th:block>
+        <a class="pagination-link" th:if="${pagination.number + 1 < statements.totalPages}" th:href="@{${pagination.url(pagination.number + 1, 20)}}">Next →</a></nav></footer>
+  </div>
+  <dialog th:replace="~{accountant/components/statement-draft-dialog :: dialog}"></dialog>
+  <script th:src="@{/js/accountant/contract-search.js}" defer></script>
+  <script th:if="${draftError}">
+    document.getElementById('statement-draft-dialog')?.showModal();
+  </script>
+</section></body></html>

@@ -39,10 +39,6 @@ public class PayrollLine {
     @Column(nullable = false, precision = 18, scale = 2)
     private BigDecimal penaltyAmount;
 
-    // TODO: stays zero until the COD API exists; then deduct from staff_cod_debt.
-    @Column(nullable = false, precision = 18, scale = 2)
-    private BigDecimal codDebtDeduct;
-
     @Column(nullable = false, precision = 18, scale = 2)
     private BigDecimal netPay;
 

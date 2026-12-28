@@ -4,5 +4,6 @@ public enum FeeLineType {
     BASE,
     SURCHARGE,
     DISCOUNT,
+    RETURN,
     OTHER
 }

@@ -135,12 +135,16 @@ public class ShipmentOrder extends BaseEntity {
     @Column(nullable = false)
     private Short failedAttempts = 0;
 
+    @Column(name = "held_from_recon", nullable = false)
     private boolean holdFromRecon = false;
 
     // người giao thành công, đầu vào tính lương ACC-2
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "delivered_by")
     private StaffProfile deliveredBy;
+
+    @Column(length = 255)
+    private String holdReason;
 
     private boolean isFragile = false;
 }

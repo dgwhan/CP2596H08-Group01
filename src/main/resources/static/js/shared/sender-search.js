@@ -68,9 +68,13 @@ document.querySelectorAll('[data-sender-search]').forEach((picker) => {
     request?.abort();
     value.value = '';
     const term = input.value.trim();
-    input.setCustomValidity(term ? 'Select a sender from the suggestions or clear the field.' : '');
+    input.setCustomValidity(term ? 'Select a sender from the suggestions.' : '');
     close();
-    if (term.length >= 2) timer = setTimeout(() => search(term), 250);
+    if (term.length >= 1) timer = setTimeout(() => search(term), 250);
+  });
+  input.addEventListener('focus', () => {
+    const term = value.value ? '' : input.value.trim();
+    search(term);
   });
   input.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Staff COD details', 'acc-cod-staff', ~{::section})}">
+<body><section class="pricing-page payroll-ui cod-workflow">
+  <div class="page-header"><div>
+    <nav th:replace="~{shared/components/breadcrumb :: trail(${breadcrumbs})}"></nav>
+    <h1><span th:text="${staff.employeeCode}">NV-0012</span> · <span th:text="${staff.fullName}">Staff name</span></h1>
+  </div>
+    <div class="page-header__actions">
+      <a class="btn btn--primary" th:if="${pendingCount > 0}"
+         th:href="@{/accountant/cod/staff/{staffId}/remittance(staffId=${staff.id},businessDate=${throughDate})}">Create remittance</a>
+    </div>
+  </div>
+
+  <section class="cod-workflow__section">
+    <h2>Information</h2>
+    <div th:replace="~{shared/components/data-table :: table(~{::#cod-info-head}, ~{::#cod-info-body}, 'cod-info-table')}">
+      <table><thead id="cod-info-head"><tr><th>Pending orders</th><th>Total amount due</th></tr></thead>
+        <tbody id="cod-info-body"><tr><td th:text="${pendingCount}">45</td>
+          <td class="num amount-emphasis" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(pendingTotal)}">8.500.000 đ</td></tr></tbody></table>
+    </div>
+  </section>
+
+  <section class="cod-workflow__section">
+    <h2 th:text="|Pending COD orders for ${staff.employeeCode}|">Pending COD orders</h2>
+    <form class="filter-bar" th:action="@{/accountant/cod/staff/{staffId}(staffId=${staff.id})}" method="get">
+      <label>Waybill number
+        <input class="input" type="search" name="waybill" th:value="${waybill}" placeholder="Search waybill">
+      </label>
+      <label>Through business date
+        <input class="input" type="date" name="throughDate" th:value="${throughDate}" th:attr="max=${today}" required>
+      </label>
+      <button class="btn btn--secondary" type="submit">Search</button>
+      <a class="btn btn--ghost" th:if="${!#strings.isEmpty(waybill)}"
+         th:href="@{/accountant/cod/staff/{staffId}(staffId=${staff.id},throughDate=${throughDate})}">Clear waybill filter</a>
+    </form>
+
+    <div th:replace="~{shared/components/data-table :: table(~{::#cod-orders-head}, ~{::#cod-orders-body}, 'cod-orders-table')}">
+      <table><thead id="cod-orders-head"><tr><th>Waybill</th><th>Collected at</th><th class="num">Collected amount</th></tr></thead>
+        <tbody id="cod-orders-body"><tr th:if="${orders.isEmpty()}"><td colspan="3" class="table-empty-state">No COD orders match this filter.</td></tr>
+        <tr th:each="order : ${orders}"><td class="identifier-cell" th:text="${order.waybillNo}">KG-000001</td>
+          <td><span th:text="${order.collectedAtLabel}">28/12/2026 08:20</span><span class="badge badge--overdue cod-inline-badge" th:if="${order.overdue}">Overdue</span></td>
+          <td class="num amount-emphasis" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(order.collectedAmount)}">500.000 đ</td></tr>
+        </tbody></table>
+    </div>
+    <footer class="pagination-bar" th:if="${orders.totalPages > 0}">
+      <span th:text="|Showing ${pagination.first}–${pagination.last} of ${pagination.total} orders|">Showing 1–20 of 45 orders</span>
+      <nav class="pagination-pages" aria-label="Pagination">
+        <a class="pagination-link" th:if="${pagination.number > 0}" th:href="@{${pagination.url(pagination.number - 1, 20)}}">← Prev</a>
+        <th:block th:each="n, stat : ${pagination.numbers}">
+          <span class="pagination-gap" th:if="${!stat.first and n - pagination.numbers[stat.index - 1] > 1}">…</span>
+          <span class="pagination-current" th:if="${n == pagination.number}" aria-current="page" th:text="${n + 1}">1</span>
+          <a class="pagination-link" th:unless="${n == pagination.number}" th:text="${n + 1}" th:href="@{${pagination.url(n, 20)}}">2</a>
+        </th:block>
+        <a class="pagination-link" th:if="${pagination.number + 1 < orders.totalPages}" th:href="@{${pagination.url(pagination.number + 1, 20)}}">Next →</a>
+      </nav>
+    </footer>
+  </section>
+</section></body></html>

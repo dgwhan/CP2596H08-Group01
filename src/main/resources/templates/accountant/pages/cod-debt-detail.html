@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('COD debt details', 'acc-cod-debts', ~{::section})}">
+<body><section class="pricing-page payroll-ui cod-workflow">
+  <div class="page-header"><div><nav th:replace="~{shared/components/breadcrumb :: trail(${breadcrumbs})}"></nav><h1>Debt for <span th:text="${debt.staff.employeeCode}">NV-012</span> · <span th:text="${debt.staff.fullName}">Staff name</span></h1></div>
+    <div class="page-header__actions"><a class="btn btn--secondary" th:if="${debt.remittance != null}" th:href="@{/accountant/cod/remittances/{id}(id=${debt.remittance.id})}">View remittance</a></div></div>
+  <p class="alert alert--success" th:if="${message != null}" th:text="${message}"></p><p class="alert alert--error" th:if="${error != null}" th:text="${error}"></p>
+  <div class="summary-strip"><article class="summary-strip__item"><span>Original debt</span><strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(debt.amount)}">0 đ</strong></article>
+    <article class="summary-strip__item summary-strip__item--accent"><span>Remaining</span><strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(debt.remaining)}">0 đ</strong></article>
+    <article class="summary-strip__item"><span>Age</span><strong th:text="|${ageDays} days|">0 days</strong></article>
+    <article class="summary-strip__item"><span>Status</span><strong th:text="${debt.status}">PENDING_CONFIRM</strong></article></div>
+  <section class="cod-workflow__section">
+    <p>Decision: <strong th:text="${debt.decisionNo == null ? 'Not confirmed' : debt.decisionNo}">Not confirmed</strong><span th:if="${debt.decisionDate != null}" th:text="| · ${debt.decisionDate}|"></span></p>
+    <form class="filter-bar" method="post" th:if="${debt.status.name() == 'PENDING_CONFIRM'}" th:action="@{/accountant/cod/debts/{id}/confirm(id=${debt.id})}">
+      <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+      <label>Decision number<input class="input" type="text" name="decisionNo" maxlength="50" required></label>
+      <label>Decision date<input class="input" type="date" name="decisionDate" th:attr="max=${today}" required></label>
+      <button class="btn btn--primary" type="submit">Confirm debt</button>
+    </form>
+    <form class="filter-bar" method="post" th:if="${debt.status.name() != 'SETTLED'}" th:action="@{/accountant/cod/debts/{id}/payments(id=${debt.id})}">
+      <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+      <label>Payment amount<input class="input" type="number" name="amount" min="0.01" step="0.01" th:max="${debt.remaining}" required></label>
+      <label>Note<input class="input" type="text" name="note" maxlength="255"></label>
+      <button class="btn btn--primary" type="submit">Record payment</button>
+    </form>
+    <h2>Payment history</h2>
+    <div th:replace="~{shared/components/data-table :: table(~{::#payments-head}, ~{::#payments-body}, 'cod-debt-payments-table')}">
+      <table><thead id="payments-head"><tr><th>Paid at</th><th class="num">Amount</th><th>Received by</th><th>Note</th></tr></thead>
+        <tbody id="payments-body"><tr th:if="${payments.isEmpty()}"><td colspan="4" class="table-empty-state">No payments recorded.</td></tr>
+          <tr th:each="payment : ${payments}"><td th:text="${#temporals.format(payment.paidAt, 'yyyy-MM-dd HH:mm')}">Date</td>
+            <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(payment.amount)}">0 đ</td>
+            <td th:text="${payment.receivedBy.email}">accountant</td><td th:text="${payment.note == null ? '—' : payment.note}">—</td></tr></tbody></table>
+    </div>
+  </section>
+</section></body></html>

@@ -23,7 +23,7 @@
     </div>
   </div>
   <form class="filter-bar" method="get" th:action="@{/receivables/aging}">
-    <div th:replace="~{shared/components/sender-search :: picker(${selectedSender})}"></div>
+    <div th:replace="~{shared/components/sender-search :: picker(${selectedSender}, '/receivables/senders/search')}"></div>
     <label>As of<input data-allow="0-9/" maxlength="10" inputmode="numeric" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" title="dd/MM/yyyy" class="input" name="asOf" required placeholder="dd/MM/yyyy"
                        th:value="${#temporals.format(asOf, 'dd/MM/yyyy')}"></label>
     <button class="btn btn--secondary" type="submit">Filter</button>
