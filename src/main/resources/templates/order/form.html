@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<!-- SND-2: tạo đơn và sửa đơn Nháp, Chờ xác nhận. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page(${existing == null ? 'New order' : 'Edit order'}, ${existing == null ? 'snd-order-new' : 'snd-orders'}, ~{::section})}">
+<body>
+<section>
+  <div class="page-header">
+    <div>
+      <h1 th:text="${existing == null} ? 'New order' : 'Edit order'"></h1>
+      <p class="page-header__meta code" th:if="${existing != null}" th:text="${existing.waybillNo}"></p>
+    </div>
+    <a class="btn btn--secondary" th:if="${existing == null}" th:href="@{/orders/import}">Import from Excel</a>
+  </div>
+  <div th:replace="~{fragments/flash :: flash}"></div>
+
+  <form id="order-form" method="post" th:object="${form}"
+        th:action="${existing == null} ? @{/orders} : @{/orders/{no}(no=${existing.waybillNo})}"
+        th:data-quote-url="@{/api/v1/sender/pricing/quotes}">
+    <div class="card">
+      <div class="card__header"><h2>Sender and pickup</h2></div>
+      <div class="card__body">
+        <div class="field" th:unless="${#lists.isEmpty(savedAddresses)}">
+          <label class="field__label" for="savedAddress">Fill in from a saved address</label>
+          <select class="select" id="savedAddress">
+            <option value="">Choose a saved address</option>
+            <option th:each="a : ${savedAddresses}" th:text="|${a.contactName}, ${a.addressLine}, ${a.ward.name}|"
+                    th:data-contact="${a.contactName}" th:data-phone="${a.contactPhone}" th:data-address="${a.addressLine}"
+                    th:data-province="${a.ward.province.id}" th:data-ward="${a.ward.code}"></option>
+          </select>
+        </div>
+        <div class="form-grid">
+          <div th:replace="~{:: textField('pickupContact', 'Sender name', true, 150)}"></div>
+          <div th:replace="~{:: textField('pickupPhone', 'Sender phone', true, 11)}"></div>
+          <div th:replace="~{:: wardField('pickup', 'pickupWardCode', ${pickupProvinceId}, ${pickupWards})}"></div>
+          <div th:replace="~{:: textField('pickupAddressLine', 'Street address', true, 255)}"></div>
+          <div class="field">
+            <label class="field__label" for="pickupDate">Pickup date<span class="field__required" aria-hidden="true">*</span></label>
+            <input class="input" type="date" th:field="*{pickupDate}" th:min="${#temporals.createToday()}" required
+                   th:errorclass="is-invalid" aria-describedby="pickupDate-error">
+            <p class="field__error" id="pickupDate-error" th:errors="*{pickupDate}"></p>
+          </div>
+          <div th:replace="~{:: choiceField('pickupSlot', 'Pickup time', ${slots})}"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card__header"><h2>Recipient</h2></div>
+      <div class="card__body">
+        <div class="form-grid">
+          <div th:replace="~{:: textField('recipientName', 'Recipient name', true, 150)}"></div>
+          <div th:replace="~{:: textField('recipientPhone', 'Recipient phone', true, 11)}"></div>
+          <div th:replace="~{:: wardField('delivery', 'deliveryWardCode', ${deliveryProvinceId}, ${deliveryWards})}"></div>
+          <div th:replace="~{:: textField('deliveryAddressLine', 'Street address', true, 255)}"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card__header"><h2>Goods and service</h2></div>
+      <div class="card__body">
+        <div class="form-grid">
+          <div th:replace="~{:: choiceField('goodsType', 'Goods type', ${goodsTypes})}"></div>
+          <div th:replace="~{:: textField('description', 'Description', false, 255)}"></div>
+          <div th:replace="~{:: numberField('quantity', 'Number of packages', true, '1', '999', '1')}"></div>
+          <div th:replace="~{:: numberField('weightKg', 'Weight per package (kg)', true, '0.001', '1000', '0.001')}"></div>
+          <div th:replace="~{:: numberField('lengthCm', 'Length per package (cm)', true, '0.01', '300', '0.01')}"></div>
+          <div th:replace="~{:: numberField('widthCm', 'Width per package (cm)', true, '0.01', '300', '0.01')}"></div>
+          <div th:replace="~{:: numberField('heightCm', 'Height per package (cm)', true, '0.01', '300', '0.01')}"></div>
+          <div th:replace="~{:: numberField('declaredValue', 'Declared value (VND)', false, '0', '999999999999', '1')}"></div>
+          <div class="field">
+            <label class="field__label" for="serviceType">Service<span class="field__required" aria-hidden="true">*</span></label>
+            <select class="select" th:field="*{serviceType}" required>
+              <option th:each="s : ${services}" th:value="${s}" th:text="${s.name() == 'EXPRESS'} ? 'Express' : 'Standard'"></option>
+            </select>
+            <p class="field__error" th:errors="*{serviceType}"></p>
+          </div>
+          <div th:replace="~{:: numberField('codAmount', 'COD amount to collect (VND)', false, '0', '999999999999', '1')}"></div>
+        </div>
+        <label><input type="checkbox" id="fragile" th:field="*{fragile}"> Fragile, handle with care</label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card__header"><h2>Estimated fee</h2></div>
+      <div class="card__body" id="estimate" aria-live="polite">Fill in the order to see the fee.</div>
+    </div>
+
+    <div class="form-actions">
+      <th:block th:if="${existing == null or existing.status.name() == 'DRAFT'}">
+        <button class="btn btn--primary" type="submit" name="send" value="true">Send to KARGO</button>
+        <button class="btn btn--secondary" type="submit">Save draft</button>
+      </th:block>
+      <th:block th:if="${existing != null}">
+        <button class="btn btn--primary" type="submit" th:if="${existing.status.name() == 'PENDING'}">Save changes</button>
+        <a class="btn btn--ghost" th:href="@{/orders/{no}(no=${existing.waybillNo})}">Back to order</a>
+      </th:block>
+    </div>
+  </form>
+  <script th:src="@{/js/ward-select.js}" defer></script>
+  <script th:src="@{/js/order-form.js}" defer></script>
+</section>
+
+<div class="field" th:fragment="textField(name, label, required, max)">
+  <label class="field__label" th:for="${name}"><th:block th:text="${label}"/><span class="field__required" aria-hidden="true" th:if="${required}">*</span></label>
+  <input class="input" th:field="*{__${name}__}" th:required="${required}" th:maxlength="${max}"
+         th:pattern="${#strings.endsWith(name, 'Phone')} ? '0\d{9,10}'" th:title="${#strings.endsWith(name, 'Phone')} ? '10-11 digits starting with 0'"
+         th:errorclass="is-invalid" th:aria-describedby="|${name}-error|">
+  <p class="field__error" th:id="|${name}-error|" th:errors="*{__${name}__}"></p>
+</div>
+
+<div class="field" th:fragment="numberField(name, label, required, min, max, step)">
+  <label class="field__label" th:for="${name}"><th:block th:text="${label}"/><span class="field__required" aria-hidden="true" th:if="${required}">*</span></label>
+  <input class="input" type="number" th:field="*{__${name}__}" th:required="${required}" th:min="${min}" th:max="${max}" th:step="${step}"
+         th:errorclass="is-invalid" th:aria-describedby="|${name}-error|">
+  <p class="field__error" th:id="|${name}-error|" th:errors="*{__${name}__}"></p>
+</div>
+
+<div class="field" th:fragment="choiceField(name, label, options)">
+  <label class="field__label" th:for="${name}"><th:block th:text="${label}"/><span class="field__required" aria-hidden="true">*</span></label>
+  <select class="select" th:field="*{__${name}__}" required th:errorclass="is-invalid" th:aria-describedby="|${name}-error|">
+    <option value="">Choose</option>
+    <option th:each="o : ${options}" th:value="${o}" th:text="${o.label}"></option>
+  </select>
+  <p class="field__error" th:id="|${name}-error|" th:errors="*{__${name}__}"></p>
+</div>
+
+<th:block th:fragment="wardField(side, name, provinceId, options)">
+  <div class="field">
+    <label class="field__label" th:for="|${side}Province|">Province or city<span class="field__required" aria-hidden="true">*</span></label>
+    <select class="select" th:id="|${side}Province|" required th:data-ward="${name}" th:data-url="@{/sender/wards}">
+      <option value="">Choose a province</option>
+      <option th:each="p : ${provinces}" th:value="${p.id}" th:text="${p.name}" th:selected="${p.id == provinceId}"></option>
+    </select>
+  </div>
+  <div class="field">
+    <label class="field__label" th:for="${name}">Ward or commune<span class="field__required" aria-hidden="true">*</span></label>
+    <select class="select" th:field="*{__${name}__}" data-key="code" required th:errorclass="is-invalid" th:aria-describedby="|${name}-error|">
+      <option value="">Choose a ward</option>
+      <option th:each="w : ${options}" th:value="${w.code}" th:text="${w.name}"></option>
+    </select>
+    <p class="field__error" th:id="|${name}-error|" th:errors="*{__${name}__}"></p>
+  </div>
+</th:block>
+</body>
+</html>

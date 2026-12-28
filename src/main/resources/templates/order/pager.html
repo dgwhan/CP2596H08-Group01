@@ -1,0 +1,7 @@
+<!-- Nút chuyển trang cho Page của Spring Data. base: URL đã gồm bộ lọc. -->
+<nav xmlns:th="http://www.thymeleaf.org" th:fragment="pager(page, base, status)" th:if="${page.totalPages > 1}"
+     class="card__body btn-group" aria-label="Pages">
+  <a class="btn btn--secondary btn--sm" th:if="${page.hasPrevious()}" th:href="@{${base}(page=${page.number - 1},status=${status})}">Previous</a>
+  <span class="text-small text-muted" th:text="|Page ${page.number + 1} of ${page.totalPages}|"></span>
+  <a class="btn btn--secondary btn--sm" th:if="${page.hasNext()}" th:href="@{${base}(page=${page.number + 1},status=${status})}">Next</a>
+</nav>
