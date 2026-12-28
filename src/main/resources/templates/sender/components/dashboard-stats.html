@@ -16,7 +16,7 @@
   <div class="dash-stat dash-stat--due">
     <dt>COD to be paid to you</dt>
     <dd class="dash-stat__value" th:classappend="${d.codToBePaid >= 100000000} ? 'dash-stat__value--long'" th:text="|${#numbers.formatDecimal(d.codToBePaid, 1, 'COMMA', 0, 'POINT')} ₫|"></dd>
-    <dd class="dash-stat__note">As of today, for all periods</dd>
+    <dd class="dash-stat__note">As of today, for all periods. <a th:href="@{/sender/cod}">See where it is</a></dd>
   </div>
   <div class="dash-stat">
     <dt>COD paid to you</dt>

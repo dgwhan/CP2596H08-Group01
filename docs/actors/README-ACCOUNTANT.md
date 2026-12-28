@@ -22,6 +22,7 @@
 - **Phạm vi:** Chỉ áp dụng cho **đơn không có COD** của Sender trả sau đã `DELIVERED` hoặc `RETURNED` và chưa vào hóa đơn nào. (Đơn có COD trừ phí trực tiếp ở ACC-4).
 - **Phát hành hóa đơn (`invoice`):** Gom đơn theo chu kỳ hợp đồng → xem trước → phát hành (`ISSUED`). Hạn thanh toán = `ngày hóa đơn + payment_term_days`.
 - **Ghi nhận thanh toán (`payment`):** Nhập số tiền, ngày, chứng từ; phân bổ vào hóa đơn cũ nhất hoặc hóa đơn chỉ định (`PARTIALLY_PAID` / `PAID`).
+- **Chứng từ Sender gửi (`payment_proof`):** Đối chiếu sao kê ở `/receivables/payment-proofs`. Xác nhận thì ghi nhận thanh toán đúng hóa đơn đó; từ chối phải có lý do. Đã tự nhập khoản này bằng tay thì từ chối chứng từ để không ghi hai lần.
 - **Điều chỉnh công nợ (`adjustment_note`):** Hóa đơn đã phát hành không sửa; sai sót hoặc bồi thường (từ ADM-4) tạo phiếu điều chỉnh tăng/giảm có lý do.
 - **Đóng scope:** "Sắp đến hạn" và "Quá hạn" lọc trực tiếp theo `due_date < current_date`, không dùng background job.
 
@@ -34,6 +35,11 @@
   - Chọn Sender & kỳ đối soát → lấy các đơn `DELIVERED`, COD `REMITTED`, chưa đối soát và không bị cờ tạm giữ (khiếu nại sai COD).
   - Công thức: `Tiền trả Sender = Tổng COD - (Cước + Phụ phí đã lưu trên đơn) ± Điều chỉnh`.
   - Chốt kỳ (`CLOSED`) → ghi nhận chuyển khoản (`PAID`) theo `bank_account` hiệu lực của Sender. Nếu tổng kỳ âm, chuyển sang kỳ sau thành "chênh lệch kỳ trước".
+- **Sender đang đọc dữ liệu ACC-4 ở `/sender/cod`, khi làm ACC-4 cần giữ:**
+  - `statement_line.amount` có dấu theo hướng tiền của Sender: COD, bồi thường dương; cước, phụ phí âm. `total_fee` lưu số dương.
+  - Mỗi đơn trong bảng kê có một dòng `line_type = COD`; trang Sender dựa vào dòng này để biết đơn đã vào kỳ.
+  - Bảng kê `DRAFT` là nội bộ. Từ `SENT` trở đi Sender mới thấy.
+  - `reconciliation_statement.contract_id` đang `NOT NULL`, nên chưa đối soát được cho khách không có hợp đồng.
 - **Nối với khiếu nại (SND-4), khi làm ACC-4:**
   - Bỏ qua đơn có `shipment_order.hold_from_recon = true`. Cờ do `ComplaintService` tự bật và gỡ.
   - Bồi thường chưa hạch toán là `compensation.status = APPROVED`. Trừ vào kỳ đối soát thì gán `statement_id` và chuyển `ISSUED`, làm giống `CompensationService.book` đang làm cho hóa đơn (ACC-3).

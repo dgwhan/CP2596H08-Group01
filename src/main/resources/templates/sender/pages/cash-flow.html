@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Cash flow report', 'snd-cash-flow', ~{::section})}">
+<body>
+<section class="dash">
+  <link rel="stylesheet" th:href="@{/sender/styles/dashboard.css}">
+  <div class="page-header">
+    <div>
+      <h1>Cash flow report</h1>
+      <p class="page-header__meta">COD and shipping fees of every order KARGO has accepted.</p>
+    </div>
+  </div>
+  <div th:replace="~{fragments/flash :: flash}"></div>
+
+  <form class="card card__body cash-filter" method="get" th:action="@{/sender/cash-flow}">
+    <label>Waybill <input class="input" type="search" name="waybill" maxlength="20" th:value="${f.waybill}"></label>
+    <label>Service <select class="select" name="service"><option value="">All</option>
+      <option th:each="s : ${services}" th:value="${s}" th:text="${s.name() == 'EXPRESS'} ? 'Express' : 'Standard'" th:selected="${s == f.service}"></option></select></label>
+    <label>Order status <select class="select" name="orderStatus"><option value="">All</option>
+      <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.label}" th:selected="${s == f.orderStatus}"></option></select></label>
+    <label>Where the COD is <select class="select" name="stage"><option value="">All</option>
+      <option th:each="s : ${stages}" th:value="${s}" th:text="${s.label}" th:selected="${s == f.stage}"></option></select></label>
+    <label>Pickup from <input class="input" type="date" name="pickupFrom" th:value="${f.pickupFrom}"></label>
+    <label>Pickup to <input class="input" type="date" name="pickupTo" th:value="${f.pickupTo}"></label>
+    <label>Finished from <input class="input" type="date" name="doneFrom" th:value="${f.doneFrom}"></label>
+    <label>Finished to <input class="input" type="date" name="doneTo" th:value="${f.doneTo}"></label>
+    <div class="btn-group">
+      <button class="btn btn--primary" type="submit">Search</button>
+      <a class="btn btn--secondary" th:href="@{/sender/cash-flow}">Reset</a>
+      <button class="btn btn--secondary" type="submit" th:formaction="@{/sender/cash-flow/export}">Export to Excel</button>
+    </div>
+  </form>
+
+  <dl class="card dash-stats">
+    <div class="dash-stat"><dt>Orders</dt><dd class="dash-stat__value" th:text="${#numbers.formatInteger(total.orders, 1, 'COMMA')}"></dd>
+      <dd class="dash-stat__note">Matching your filters</dd></div>
+    <div th:replace="~{sender/components/money-stat :: stat('COD collected', ${total.collected}, 'Delivered orders')}"></div>
+    <div th:replace="~{sender/components/money-stat :: stat('Your shipping fees', ${total.fee}, 'Delivered and returned orders')}"></div>
+    <div th:replace="~{sender/components/money-stat :: stat('COD minus your fees', ${total.net}, 'Delivered and returned orders')}"></div>
+  </dl>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table class="table cash-table">
+        <thead>
+          <tr><th rowspan="2" scope="col">Waybill</th><th rowspan="2" scope="col">Recipient</th><th rowspan="2" scope="col">Status</th><th rowspan="2" scope="col">Pickup date</th><th rowspan="2" scope="col">Finished on</th>
+            <th colspan="2" scope="colgroup" class="cash-table__group">COD</th><th colspan="4" scope="colgroup" class="cash-table__group">Shipping fee</th>
+            <th rowspan="2" scope="col" class="num">COD minus<br>your fee</th><th rowspan="2" scope="col">Where the COD is</th><th rowspan="2" scope="col">Fee billed on</th></tr>
+          <tr><th scope="col" class="num">On order</th><th scope="col" class="num">Collected</th><th scope="col" class="num">Base</th><th scope="col" class="num">Surcharge</th><th scope="col" class="num">Discount</th><th scope="col" class="num">Total</th></tr>
+        </thead>
+        <tbody>
+          <tr th:each="r : ${rows}">
+            <td><a class="code" th:href="@{/orders/{no}(no=${r.waybillNo})}" th:text="${r.waybillNo}"></a>
+              <div class="field__help" th:text="${r.service.name() == 'EXPRESS'} ? 'Express' : 'Standard'"></div></td>
+            <td th:text="${r.recipient}"></td>
+            <td><span th:replace="~{fragments/status-badge :: status(${r.status}, ${r.status.label})}"></span></td>
+            <td th:text="${#temporals.format(r.pickupDate, 'dd/MM/yyyy')}"></td>
+            <td th:text="${r.doneOn == null} ? '-' : ${#temporals.format(r.doneOn, 'dd/MM/yyyy')}"></td>
+            <td th:replace="~{sender/components/money-stat :: cell(${r.codAmount})}"></td>
+            <td th:replace="~{sender/components/money-stat :: cell(${r.collected})}"></td>
+            <td th:replace="~{sender/components/money-stat :: cell(${r.baseFee})}"></td>
+            <td th:replace="~{sender/components/money-stat :: cell(${r.surcharge})}"></td>
+            <td th:replace="~{sender/components/money-stat :: cell(${r.discount})}"></td>
+            <td th:replace="~{sender/components/money-stat :: cell(${r.fee})}"></td>
+            <td th:replace="~{sender/components/money-stat :: cell(${r.net})}"></td>
+            <td><th:block th:if="${r.stage != null}"><span th:replace="~{fragments/status-badge :: status(${r.stage}, ${r.stage.label})}"></span></th:block>
+              <th:block th:if="${r.stage == null}">-</th:block></td>
+            <td><th:block th:if="${r.receiverPays}">Paid by recipient</th:block>
+              <a th:if="${!r.receiverPays and r.invoiceId != null}" th:href="@{/sender/invoices/{id}(id=${r.invoiceId})}" th:text="${r.invoiceNo}"></a>
+              <a th:if="${!r.receiverPays and r.invoiceId == null and r.statementId != null}" th:href="@{/sender/cod/statements/{id}(id=${r.statementId})}" th:text="|Statement ${r.statementId}|"></a>
+              <th:block th:if="${!r.receiverPays and r.invoiceId == null and r.statementId == null}">Not billed yet</th:block></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="empty-state" th:if="${rows.empty}">
+      <svg class="icon" aria-hidden="true"><use href="#i-box"/></svg>
+      <p>No orders match your filters.</p>
+    </div>
+    <nav th:replace="~{shared/components/pager :: pager(${rows}, ${pageBase}, null)}"></nav>
+  </div>
+</section>
+</body>
+</html>

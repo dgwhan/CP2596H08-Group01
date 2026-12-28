@@ -2,7 +2,9 @@ package com.example.logistics.trip.controller;
 
 import com.example.logistics.common.util.Forms;
 import com.example.logistics.entities.Hub;
+import com.example.logistics.entities.ShipmentOrder;
 import com.example.logistics.entities.enums.TripType;
+import com.example.logistics.order.service.DeliveryRequestService;
 import com.example.logistics.trip.repository.TripRepository;
 import com.example.logistics.trip.repository.TripShipmentRepository;
 import com.example.logistics.trip.service.TripService;
@@ -29,6 +31,7 @@ public class TripController {
     private final TripService service;
     private final TripRepository trips;
     private final TripShipmentRepository stops;
+    private final DeliveryRequestService requests;
 
     @GetMapping
     public String list(Principal p, @RequestParam(defaultValue = "0") int page, Model model) {
@@ -45,7 +48,9 @@ public class TripController {
         Hub hub = service.staffOf(p.getName()).getHub();
         model.addAttribute("hub", hub);
         model.addAttribute("type", type);
-        model.addAttribute("orders", service.pool(type, hub.getId()));
+        List<ShipmentOrder> pool = service.pool(type, hub.getId());
+        model.addAttribute("orders", pool);
+        model.addAttribute("redeliveries", requests.redeliveryNotes(pool.stream().map(ShipmentOrder::getId).toList()));
         model.addAttribute("crew", service.crew(hub.getId()));
         model.addAttribute("vehicles", trips.availableVehicles(hub.getId()));
         model.addAttribute("shifts", TripService.SHIFTS);

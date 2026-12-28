@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Invoice', 'snd-invoices', ~{::section})}">
+<body>
+<section class="dash" th:with="overdue=${d.balance.signum() > 0 and d.dueDate.isBefore(today)}">
+  <link rel="stylesheet" th:href="@{/sender/styles/dashboard.css}">
+  <div class="page-header">
+    <div>
+      <h1 class="code" th:text="${d.invoiceNo}"></h1>
+      <span th:replace="~{sender/components/invoice-status :: badge(${d.status.name()}, ${overdue})}"></span>
+      <p class="page-header__meta" th:text="|Contract ${d.contract}, orders from ${#temporals.format(d.periodFrom, 'dd/MM/yyyy')} to ${#temporals.format(d.periodTo, 'dd/MM/yyyy')}|"></p>
+    </div>
+    <a class="btn btn--secondary" th:href="@{/sender/invoices}">All invoices</a>
+  </div>
+  <div th:replace="~{fragments/flash :: flash}"></div>
+
+  <div class="dash-charts dash-charts--side">
+    <div>
+      <div class="card">
+        <div class="card__header"><h2>Amount</h2></div>
+        <div class="card__body">
+          <dl class="order-doc__totals">
+            <div><dt>Invoice total</dt><dd th:text="|${#numbers.formatDecimal(d.originalTotal, 1, 'COMMA', 0, 'POINT')} ₫|"></dd></div>
+            <div><dt>Adjustments</dt><dd th:text="|${#numbers.formatDecimal(d.adjustmentNet, 1, 'COMMA', 0, 'POINT')} ₫|"></dd></div>
+            <div><dt>Paid</dt><dd th:text="|${#numbers.formatDecimal(d.paid, 1, 'COMMA', 0, 'POINT')} ₫|"></dd></div>
+            <div class="order-doc__grand-total"><dt>Left to pay</dt><dd th:text="|${#numbers.formatDecimal(d.balance, 1, 'COMMA', 0, 'POINT')} ₫|"></dd></div>
+          </dl>
+          <p class="field__help" th:text="|Issued ${#temporals.format(d.issueDate, 'dd/MM/yyyy')}, due ${#temporals.format(d.dueDate, 'dd/MM/yyyy')}|"></p>
+        </div>
+      </div>
+      <div th:replace="~{sender/components/payment-proof :: card(${id}, ${d.balance}, ${proofs}, ${checking}, ${today})}"></div>
+    </div>
+
+    <div>
+      <div class="card">
+        <div class="card__header"><h2>Orders on this invoice</h2><span class="text-small text-muted" th:text="|${d.lineCount} orders|"></span></div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Waybill</th><th>Finished</th><th class="num">Fee</th><th class="num">Surcharge</th><th class="num">Discount</th><th class="num">Total</th></tr></thead>
+            <tbody>
+              <tr th:each="l : ${lines}">
+                <td><a class="code" th:href="@{/orders/{no}(no=${l.waybill})}" th:text="${l.waybill}"></a></td>
+                <td th:text="${l.completedOn == null} ? '-' : ${#temporals.format(l.completedOn, 'dd/MM/yyyy')}"></td>
+                <td class="num" th:text="|${#numbers.formatDecimal(l.fee, 1, 'COMMA', 0, 'POINT')} ₫|"></td>
+                <td class="num" th:text="|${#numbers.formatDecimal(l.surcharge, 1, 'COMMA', 0, 'POINT')} ₫|"></td>
+                <td class="num" th:text="|${#numbers.formatDecimal(l.discount, 1, 'COMMA', 0, 'POINT')} ₫|"></td>
+                <td class="num" th:text="|${#numbers.formatDecimal(l.total, 1, 'COMMA', 0, 'POINT')} ₫|"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <nav th:replace="~{shared/components/pager :: pager(${lines}, |/sender/invoices/${id}|, null)}"></nav>
+      </div>
+
+      <div class="card" th:with="notes=${d.adjustments.?[status == 'APPROVED']}">
+        <div class="card__header"><h2>Adjustments</h2></div>
+        <p class="card__body text-muted" th:if="${#lists.isEmpty(notes)}">The amount of this invoice has not been adjusted.</p>
+        <div class="table-wrap" th:unless="${#lists.isEmpty(notes)}">
+          <table class="table">
+            <thead><tr><th>Date</th><th>Reason</th><th class="num">Change</th></tr></thead>
+            <tbody>
+              <tr th:each="n : ${notes}">
+                <td th:text="${#temporals.format(n.date, 'dd/MM/yyyy')}"></td>
+                <td th:text="${n.reason}"></td>
+                <td class="num" th:text="|${n.direction == 'DECREASE' ? '-' : '+'}${#numbers.formatDecimal(n.amount, 1, 'COMMA', 0, 'POINT')} ₫|"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card__header"><h2>Payments received</h2></div>
+        <p class="card__body text-muted" th:if="${#lists.isEmpty(d.payments)}">No payment has been recorded yet.</p>
+        <div class="table-wrap" th:unless="${#lists.isEmpty(d.payments)}">
+          <table class="table">
+            <thead><tr><th>Date</th><th>Method</th><th>Reference</th><th class="num">Amount</th></tr></thead>
+            <tbody>
+              <tr th:each="p : ${d.payments}">
+                <td th:text="${#temporals.format(p.date, 'dd/MM/yyyy')}"></td>
+                <td th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(p.method, '_', ' ')))}"></td>
+                <td th:text="${#strings.isEmpty(p.reference)} ? '-' : ${p.reference}"></td>
+                <td class="num" th:text="|${#numbers.formatDecimal(p.amount, 1, 'COMMA', 0, 'POINT')} ₫|"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</body>
+</html>

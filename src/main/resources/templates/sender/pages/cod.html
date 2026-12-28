@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Balance', 'snd-cod', ~{::section})}">
+<body>
+<section class="dash">
+  <link rel="stylesheet" th:href="@{/sender/styles/dashboard.css}">
+  <div class="page-header">
+    <div>
+      <h1>Balance</h1>
+      <p class="page-header__meta" th:if="${contract != null}"
+         th:text="|COD is settled and paid ${contract.reconCycle.name() == 'WEEKLY' ? 'once a week' : 'once a month'}|"></p>
+    </div>
+  </div>
+  <div th:replace="~{fragments/flash :: flash}"></div>
+  <div th:replace="~{sender/components/payout-hold :: notice}"></div>
+
+  <div class="balance-row">
+    <dl class="card balance-card">
+      <dt>Ready to be paid to you</dt>
+      <dd class="dash-stat__value" th:text="|${#numbers.formatDecimal(balance, 1, 'COMMA', 0, 'POINT')} ₫|"></dd>
+      <dd class="dash-stat__note">From statements not transferred yet, after fees</dd>
+    </dl>
+    <dl class="card balance-card">
+      <dt>COD not settled yet</dt>
+      <dd class="balance-line" th:each="s : ${notSettled}" th:with="x=${stages.get(s)}">
+        <a th:href="@{/sender/cash-flow(stage=${s})}" th:text="${s.label}"></a>
+        <span th:text="|${#numbers.formatDecimal(x.amount, 1, 'COMMA', 0, 'POINT')} ₫|"></span></dd>
+    </dl>
+    <div class="card balance-card">
+      <div class="balance-line"><span class="balance-card__label">Default bank account</span><a th:href="@{/sender/bank-accounts}">Manage</a></div>
+      <th:block th:if="${bank != null}">
+        <strong th:text="${bank.bankName}"></strong>
+        <span class="code" th:text="|•••• ${#strings.substring(bank.accountNumber, T(java.lang.Math).max(0, #strings.length(bank.accountNumber) - 4))}|"></span>
+        <span><span class="badge" th:classappend="${payoutOnHold} ? 'badge--on-hold' : 'badge--delivered'"
+              th:text="${payoutOnHold} ? 'Payouts on hold' : 'Verified'"></span></span>
+      </th:block>
+      <p class="text-small" th:if="${bank == null}">No account yet. Add one so KARGO can pay your COD.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card__header"><h2>Transactions</h2></div>
+    <form class="card__body filter-bar" method="get" th:action="@{/sender/cod}">
+      <input type="hidden" name="kind" th:value="${kind}">
+      <label>From <input class="input" type="date" name="from" required th:value="${period.from}"></label>
+      <label>To <input class="input" type="date" name="to" required th:value="${period.to}"></label>
+      <label>Waybill or transfer reference <input class="input" type="search" name="q" maxlength="50" th:value="${q}"></label>
+      <button class="btn btn--primary" type="submit">Search</button>
+      <button class="btn btn--secondary" type="submit" th:formaction="@{/sender/cod/export}">Export to Excel</button>
+    </form>
+    <dl class="dash-stats balance-kinds">
+      <div class="dash-stat" th:each="k : ${kinds}" th:with="v=${kindTotals.get(k)}">
+        <dt th:text="${k.label}"></dt>
+        <dd class="dash-stat__value dash-stat__value--long" th:text="${v == null} ? '-' : |${#numbers.formatDecimal(v, 1, 'COMMA', 0, 'POINT')} ₫|"></dd>
+      </div>
+    </dl>
+    <nav class="tab-strip" aria-label="Transaction type">
+      <a class="tab-strip__item" th:classappend="${kind == null} ? 'is-active'" th:aria-current="${kind == null} ? 'true'"
+         th:href="@{/sender/cod(from=${period.from},to=${period.to},q=${q})}">All</a>
+      <a class="tab-strip__item" th:each="k : ${kinds}" th:classappend="${k == kind} ? 'is-active'" th:aria-current="${k == kind} ? 'true'"
+         th:href="@{/sender/cod(from=${period.from},to=${period.to},q=${q},kind=${k})}" th:text="${k.label}"></a>
+    </nav>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Date</th><th>Transaction</th><th>Waybill</th><th>Reference</th><th>Status</th><th class="num">Amount</th></tr></thead>
+        <tbody>
+          <tr th:each="x : ${transactions}">
+            <td th:text="${#temporals.format(x.occurredOn, 'dd/MM/yyyy')}"></td>
+            <td th:text="${x.label}"></td>
+            <td><a class="code" th:if="${x.waybillNo != null}" th:href="@{/orders/{no}(no=${x.waybillNo})}" th:text="${x.waybillNo}"></a>
+              <th:block th:if="${x.waybillNo == null}">-</th:block></td>
+            <td><a th:href="@{/sender/cod/statements/{id}(id=${x.statementId})}" th:text="|Statement ${x.statementId}|"></a>
+              <div class="field__help" th:if="${x.transferRef != null}" th:text="|Transfer ${x.transferRef}|"></div></td>
+            <td><span th:replace="~{fragments/status-badge :: status(${x.status}, ${x.status.label})}"></span></td>
+            <td class="num" th:text="|${x.amount.signum() > 0 ? '+' : ''}${#numbers.formatDecimal(x.amount, 1, 'COMMA', 0, 'POINT')} ₫|"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="empty-state" th:if="${transactions.empty}">
+      <svg class="icon" aria-hidden="true"><use href="#i-wallet"/></svg>
+      <p>No transactions match. They appear when KARGO sends you a statement.</p>
+    </div>
+    <nav th:replace="~{shared/components/pager :: pager(${transactions}, ${pageBase}, null)}"></nav>
+  </div>
+
+  <div class="card">
+    <div class="card__header"><h2>Statements</h2></div>
+    <div class="table-wrap" th:unless="${#lists.isEmpty(statements)}">
+      <table class="table">
+        <thead><tr><th>Period</th><th class="num">COD collected</th><th class="num">Fees</th><th class="num">Net payout</th><th>Status</th><th>Transfer</th></tr></thead>
+        <tbody>
+          <tr th:each="s : ${statements}">
+            <td class="nowrap"><a th:href="@{/sender/cod/statements/{id}(id=${s.id})}" th:text="|${#temporals.format(s.periodFrom, 'dd/MM/yyyy')} - ${#temporals.format(s.periodTo, 'dd/MM/yyyy')}|"></a></td>
+            <td class="num" th:text="|${#numbers.formatDecimal(s.totalCod, 1, 'COMMA', 0, 'POINT')} ₫|"></td>
+            <td class="num" th:text="|${#numbers.formatDecimal(s.totalFee, 1, 'COMMA', 0, 'POINT')} ₫|"></td>
+            <td class="num" th:text="|${#numbers.formatDecimal(s.netPayable, 1, 'COMMA', 0, 'POINT')} ₫|"></td>
+            <td><span th:replace="~{fragments/status-badge :: status(${s.status}, ${s.status.label})}"></span></td>
+            <td><th:block th:if="${s.paidAt != null}" th:text="${#temporals.format(s.paidAt.atZone(T(java.time.ZoneId).of('Asia/Ho_Chi_Minh')), 'dd/MM/yyyy')}"/>
+              <div class="field__help" th:if="${s.transferRef != null}" th:text="|Ref. ${s.transferRef}|"></div></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="empty-state" th:if="${#lists.isEmpty(statements)}">
+      <svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>
+      <p>No statements yet. KARGO sends one at the end of each settlement period.</p>
+    </div>
+  </div>
+</section>
+</body>
+</html>

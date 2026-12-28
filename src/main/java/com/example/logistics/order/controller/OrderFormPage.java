@@ -32,15 +32,20 @@ class OrderFormPage {
         Customer sender = senders.current(p.getName());
         model.addAttribute("form", form);
         model.addAttribute("existing", existing);
-        model.addAttribute("provinces", provinces.findAllByOrderByName());
         model.addAttribute("savedAddresses", savedAddresses(sender));
         model.addAttribute("goodsTypes", GoodsType.values());
         model.addAttribute("maxOrders", OrderForm.MAX_ORDERS);
         model.addAttribute("slots", PickupSlot.values());
         model.addAttribute("services", ServiceType.values());
         wardOptions(model, "pickup", form.getPickupWardCode());
-        wardOptions(model, "delivery", form.getDeliveryWardCode());
+        deliveryWards(model, form.getDeliveryWardCode());
         return "sender/pages/order-form";
+    }
+
+    /** Danh mục cho ô chọn nơi giao, dùng cả ở trang đổi người nhận. */
+    void deliveryWards(Model model, String code) {
+        model.addAttribute("provinces", provinces.findAllByOrderByName());
+        wardOptions(model, "delivery", code);
     }
 
     /** Form trống, điền sẵn người gửi và địa chỉ lấy hàng mặc định. */

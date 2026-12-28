@@ -19,6 +19,7 @@
         <span th:if="${sender.bankAccount != null}"
               th:text="|${sender.bankAccount?.bankName} - ${sender.bankAccount?.accountNumber} - ${sender.bankAccount?.accountHolder}|"></span>
         <span th:if="${sender.bankAccount == null}">Not declared</span>
+        <a th:href="@{/sender/bank-accounts}">Manage bank accounts</a>
       </p>
       <a class="btn btn--secondary" th:href="@{/sender/account-changes}">Request a change</a>
     </div>

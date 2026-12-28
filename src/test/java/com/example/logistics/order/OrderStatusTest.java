@@ -14,6 +14,8 @@ class OrderStatusTest {
         assertThat(PICKED_UP.canMoveTo(CANCELLED)).isFalse();
         assertThat(PICKED_UP.canMoveTo(OUT_FOR_DELIVERY)).isFalse();
         assertThat(OUT_FOR_DELIVERY.canMoveTo(RETURNING)).isTrue();
+        assertThat(DELIVERY_FAILED.canMoveTo(RETURNING)).isTrue();
+        assertThat(CONFIRMED.canMoveTo(RETURNING)).isFalse();
         for (OrderStatus to : OrderStatus.values()) {
             assertThat(DELIVERED.canMoveTo(to)).isFalse();
             assertThat(RETURNED.canMoveTo(to)).isFalse();

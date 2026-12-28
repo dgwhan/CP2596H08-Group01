@@ -73,6 +73,7 @@ public class SenderController {
         }
         model.addAttribute("d", dashboards.dashboard(principal.getName(), period));
         model.addAttribute("orders", dashboards.orders(principal.getName(), period, page));
+        model.addAttribute("failedToAnswer", dashboards.failedToAnswer(principal.getName()));
         Customer sender = senders.current(principal.getName());
         model.addAttribute("sender", sender);
         model.addAttribute("payoutOnHold", changeRequests.isPayoutOnHold(sender.getId()));

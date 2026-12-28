@@ -1,5 +1,6 @@
 package com.example.logistics.tracking.repository;
 
+import com.example.logistics.entities.DeliveryAttempt;
 import com.example.logistics.entities.ShipmentOrder;
 import com.example.logistics.entities.enums.OrderStatus;
 import jakarta.persistence.LockModeType;
@@ -65,7 +66,7 @@ public interface ShipmentOrderRepository extends JpaRepository<ShipmentOrder, Lo
     List<ShipmentOrder> awaitingPickup(@Param("status") OrderStatus status, @Param("hubId") Long hubId,
                                        @Param("networkId") Long networkId);
 
-    /** DSP-3: kiện đang nằm tại bưu cục (lần quét cuối là nhập) và bưu cục phụ trách nơi giao, hoặc nơi lấy nếu hoàn hàng. */
+    /** DSP-3: kiện đang nằm tại bưu cục (lần quét cuối là nhập) và bưu cục phụ trách nơi giao, hoặc nơi lấy nếu hoàn hàng. Bỏ đơn đang chờ duyệt yêu cầu của Sender. */
     @EntityGraph(attributePaths = {"pickupWard.province", "deliveryWard.province"})
     @Query("""
             select o from ShipmentOrder o
@@ -76,12 +77,17 @@ public interface ShipmentOrderRepository extends JpaRepository<ShipmentOrder, Lo
               and exists (select 1 from ScanEvent e where e.order = o and e.hub.id = :hubId and cast(e.scanType as string) = 'HUB_IN'
                   and not exists (select 1 from ScanEvent later where later.order = o and later.id > e.id
                       and cast(later.scanType as string) in ('HUB_IN', 'HUB_OUT')))
+              and not exists (select 1 from OrderChangeRequest r where r.order = o and cast(r.status as string) = 'PENDING')
               and not exists (select 1 from TripShipment s where s.order = o
                   and cast(s.stopStatus as string) in ('PENDING', 'ARRIVED') and cast(s.trip.status as string) <> 'CANCELLED')
             order by o.id
             """)
     List<ShipmentOrder> awaitingDelivery(@Param("statuses") Collection<OrderStatus> statuses, @Param("hubId") Long hubId,
                                          @Param("networkId") Long networkId);
+
+    /** EXE-4: các lần giao của đơn, mới nhất trước. */
+    @Query("select a from DeliveryAttempt a where a.order.id = :orderId order by a.id desc")
+    List<DeliveryAttempt> deliveryAttempts(@Param("orderId") Long orderId);
 
     @Query(value = "select 'KG' || lpad(nextval('waybill_no_seq')::text, 10, '0')", nativeQuery = true)
     String nextWaybillNo();

@@ -31,3 +31,9 @@
 .badge--effective { background: var(--success-soft); color: var(--success); }
 .badge--expired { background: var(--neutral-soft); color: var(--neutral); }
 .pricing-page .badge--cancelled { background: var(--danger-soft); color: var(--danger); }
+
+/* COD và đối soát (Sender) */
+.badge--with-courier, .badge--in-statement { background: var(--brass-soft); color: var(--brass-text); }
+.badge--received, .badge--sent { background: var(--info-soft); color: var(--accent-active); }
+.badge--on-hold { background: var(--warning-soft); color: var(--warning); }
+.badge--paid-out { background: var(--success-soft); color: var(--success); border-color: currentColor; }

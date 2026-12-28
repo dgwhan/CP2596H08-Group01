@@ -28,7 +28,8 @@
 .dash-stat--due .dash-stat__value { color: var(--accent); }
 
 .dash-charts { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 3fr); gap: var(--space-5); margin: var(--space-5) 0; }
-.dash-charts > .card { margin-top: 0; min-width: 0; }
+.dash-charts--side { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.dash-charts > * { margin-top: 0; min-width: 0; }
 .dash-empty { display: grid; place-items: center; min-height: 240px; text-align: center; color: var(--text-muted); }
 .dash-empty p { max-width: 40ch; }
 .dash-table { margin-top: var(--space-4); }
@@ -68,12 +69,15 @@
 .stage--none .stage__count { font-weight: 400; }
 .stage-note { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--border); font-size: 0.875rem; }
 .stage-note .icon { color: var(--warning); }
+.dash-stats + .stage-note { margin: var(--space-4) 0 0; padding-top: 0; border-top: 0; }
+.stage-note + .card { margin-top: var(--space-5); }
+.dash .nowrap { white-space: nowrap; }
 
 @media (max-width: 1100px) {
   .dash-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dash-stat:nth-child(3) { border-left: 0; }
   .dash-stat:nth-child(n + 3) { border-top: 1px solid var(--border); }
-  .dash-charts { grid-template-columns: minmax(0, 1fr); }
+  .dash-charts, .dash-charts--side { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 480px) {
   .dash-stat { padding: var(--space-4); }
@@ -81,3 +85,26 @@
   .dash-stat__value--long { font-size: 0.9375rem; line-height: 1.667; }
   .col-chart__plot { height: 180px; }
 }
+
+/* chứng từ thanh toán đã gửi */
+.slip-list { display: grid; gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+.slip-list li > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+form + .slip-list { margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--border); }
+
+/* số dư */
+.balance-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-5); margin-bottom: var(--space-5); }
+.balance-row > .card { margin: 0; }
+.balance-card { display: grid; align-content: start; gap: var(--space-2); padding: var(--space-5); font-size: 0.875rem; }
+.balance-card dt, .balance-card__label { font-size: var(--fs-small); font-weight: 500; color: var(--text-muted); }
+.balance-card dd { margin: 0; }
+.balance-line { display: flex; justify-content: space-between; gap: var(--space-3); font-variant-numeric: tabular-nums; }
+.dash .card > .filter-bar { padding: var(--space-4) var(--space-5) var(--space-5); }
+.dash .tab-strip__item { text-decoration: none; }
+.balance-kinds { border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+
+/* báo cáo dòng tiền */
+.cash-filter { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-4); margin-bottom: var(--space-5); }
+.cash-filter label { display: grid; gap: var(--space-1); font-size: var(--fs-small); font-weight: 500; color: var(--text-muted); }
+.cash-filter .btn-group { grid-column: 1 / -1; }
+.cash-table__group { text-align: center; border-left: 1px solid var(--border-strong); border-right: 1px solid var(--border-strong); }
+.cash-table td { white-space: nowrap; }

@@ -85,6 +85,11 @@ public class SenderDashboardService {
         return repo.orders(senders.current(email).getId(), p.start(), p.end(), PageRequest.of(Math.max(page, 0), 20));
     }
 
+    @Transactional(readOnly = true)
+    public long failedToAnswer(String email) {
+        return repo.countFailedToAnswer(senders.current(email).getId(), OrderStatus.DELIVERY_FAILED);
+    }
+
     /** Mọi đơn trong kỳ, cho báo cáo Excel. */
     @Transactional(readOnly = true)
     public List<ShipmentOrder> allOrders(String email, Period p) {

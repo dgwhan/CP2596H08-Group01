@@ -140,6 +140,9 @@ stateDiagram-v2
     DangGiao --> ChoGiaoLai: thất bại lần 1-2 (EXE-4)
     ChoGiaoLai --> DangGiao: giao lại
     DangGiao --> DangHoan: thất bại lần 3 (EXE-4)
+    ChoGiaoLai --> DangHoan: Sender xin hoàn sớm, Dispatcher duyệt (SND-3)
+    DaLayHang --> DangHoan: SND-3, Dispatcher duyệt
+    TaiBuuCuc --> DangHoan: SND-3, Dispatcher duyệt
     DangHoan --> DaHoan: Sender nhận lại kiện
 
     Nhap --> DaHuy: Sender tự hủy
@@ -153,7 +156,7 @@ stateDiagram-v2
     BiTuChoi --> [*]
 ```
 
-Từ Đã lấy hàng đến Đang giao, Sender chỉ được đổi thông tin người nhận hoặc COD, hoặc hủy kèm hoàn hàng (tính phí chặng hoàn); Dispatcher quyết định (SND-3). Đơn hoàn không phát sinh COD.
+Từ Đã lấy hàng đến Đang giao, Sender chỉ được đổi thông tin người nhận hoặc COD, hoặc hủy kèm hoàn hàng (tính phí chặng hoàn); Dispatcher quyết định (SND-3). Hiện chưa tính phí chặng hoàn, và đơn đang nằm trong chuyến thì phải chờ chuyến kết thúc. Đơn hoàn không phát sinh COD.
 
 ## Quy trình theo vai trò
 
@@ -175,8 +178,9 @@ Quy tắc **mỗi đơn thanh toán phí đúng một lần**: đơn có COD đ�
 |---|---|---|
 | SND-1 | Hồ sơ và tài khoản | Tự đăng ký, xác thực email; mặc định khách cá nhân (`INDIVIDUAL`) dùng bảng giá công khai; tùy chọn nâng cấp `BUSINESS` kèm giấy tờ, Admin duyệt; hợp đồng giá riêng không bắt buộc (ADM-2); sổ địa chỉ lấy hàng; thay đổi pháp lý và tài khoản ngân hàng phải qua xác minh, trong lúc chờ thì khóa giải ngân COD; tài khoản ngân hàng mới áp dụng từ kỳ đối soát kế tiếp |
 | SND-2 | Tạo đơn và theo dõi | Nhập tay hoặc import Excel (trả dòng lỗi kèm số dòng); chọn ngày, khung giờ lấy hàng; tính phí dự kiến theo ACC-1; mã vận đơn sinh từ sequence trong cùng transaction; in nhãn PDF có QR sau khi được xác nhận |
-| SND-3 | Yêu cầu đổi hoặc hủy đơn | Dispatcher duyệt; tính lại phí và hiển thị chênh lệch; mỗi đơn chỉ một yêu cầu chờ duyệt |
+| SND-3 | Đổi, hủy đơn và xử lý giao thất bại | Đơn Đã xác nhận tự đổi, hủy ngay; hàng đã ở KARGO thì gửi yêu cầu đổi người nhận, COD hoặc hoàn sớm để Dispatcher duyệt; giao thất bại thì nhắn giao lại; tính lại phí và hiển thị chênh lệch; mỗi đơn chỉ một yêu cầu chờ duyệt |
 | SND-4 | Khiếu nại và bồi thường | Loại: giao chậm, thất lạc, hư hỏng, sai hàng, sai COD; kèm chứng từ; Admin xử lý ở ADM-4; khiếu nại sai COD tạm giữ đơn khỏi kỳ đối soát |
+| Phía Sender của ACC-3, ACC-4 | Hóa đơn và COD | Xem hóa đơn, phiếu điều chỉnh, hạn mức còn lại; gửi chứng từ chuyển khoản chờ Accountant xác nhận; quản lý tài khoản ngân hàng nhận COD; xem số dư, lịch sử giao dịch, bảng kê đối soát; báo cáo dòng tiền từng đơn, xuất Excel |
 | SND-D | Dashboard Sender | Chỉ dữ liệu của chính Sender: đơn theo trạng thái, COD chờ và đã thanh toán, xuất Excel |
 
 ### Dispatcher: điều phối

@@ -2,6 +2,8 @@ package com.example.logistics.order.controller;
 
 import com.example.logistics.entities.OrderItem;
 import com.example.logistics.entities.ShipmentOrder;
+import com.example.logistics.entities.enums.AttemptResult;
+import com.example.logistics.entities.enums.ChangeType;
 import com.example.logistics.entities.enums.GoodsType;
 import com.example.logistics.entities.enums.OrderStatus;
 import com.example.logistics.entities.enums.RequestStatus;
@@ -10,6 +12,7 @@ import com.example.logistics.order.repository.OrderChangeRequestRepository;
 import com.example.logistics.order.repository.OrderFeeLineRepository;
 import com.example.logistics.order.repository.OrderStatusHistoryRepository;
 import com.example.logistics.order.service.ComplaintWindow;
+import com.example.logistics.order.service.DeliveryRequestService;
 import com.example.logistics.order.service.OrderChangeService;
 import com.example.logistics.tracking.repository.ShipmentOrderRepository;
 import lombok.RequiredArgsConstructor;
@@ -25,8 +28,10 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
 import java.security.Principal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -43,9 +48,14 @@ public class OrderQueryController {
     private final OrderStatusHistoryRepository history;
     private final OrderChangeRequestRepository changes;
     private final OrderChangeService changeService;
+    private final DeliveryRequestService requests;
     private final ComplaintWindow complaintWindow;
 
-    public record ChangeLog(LocalDateTime at, String reason, Map<String, Object> detail, BigDecimal feeDiff) {}
+    /** {@code detail} không có "fields" với yêu cầu giao lại và hoàn sớm. */
+    public record ChangeLog(LocalDateTime at, ChangeType type, RequestStatus status, String reason,
+                            Map<String, Object> detail, BigDecimal feeDiff, String decisionNote) {}
+
+    public record FailedDelivery(int attemptNo, LocalDateTime at, String reason, String note) {}
 
     @GetMapping
     public String list(Principal p, @RequestParam(required = false) OrderStatus status,
@@ -78,10 +88,18 @@ public class OrderQueryController {
         model.addAttribute("fees", fees.findByOrderIdOrderById(o.getId()));
         model.addAttribute("steps", history.findByOrderIdOrderByIdDesc(o.getId()).stream()
                 .map(OrderStep::of).toList());
-        model.addAttribute("changes", changes.findByOrderIdAndStatusOrderByIdDesc(o.getId(), RequestStatus.APPROVED)
-                .stream().map(c -> new ChangeLog(LocalDateTime.ofInstant(c.getCreatedAt(), VN), c.getReason(),
-                        c.getChangeDetail(), c.getFeeDiff()))
+        model.addAttribute("changes", changes.findByOrderIdOrderByIdDesc(o.getId()).stream()
+                .map(c -> new ChangeLog(LocalDateTime.ofInstant(c.getCreatedAt(), VN), c.getRequestType(), c.getStatus(),
+                        c.getReason(), c.getChangeDetail() == null ? Map.of() : c.getChangeDetail(), c.getFeeDiff(), c.getDecisionNote()))
                 .toList());
+        model.addAttribute("failed", orders.deliveryAttempts(o.getId()).stream()
+                .filter(a -> a.getResult() == AttemptResult.FAILED)
+                .map(a -> new FailedDelivery(a.getAttemptNo(), LocalDateTime.ofInstant(a.getAttemptedAt(), VN),
+                        a.getFailReason().getLabel(), a.getNote())).toList());
+        model.addAttribute("requestable", requests.canRequest(o));
+        model.addAttribute("redelivery", requests.redeliveryNotes(List.of(o.getId())).get(o.getId()));
+        model.addAttribute("today", LocalDate.now(VN));
+        model.addAttribute("lastDay", LocalDate.now(VN).plusDays(DeliveryRequestService.MAX_WAIT_DAYS));
         model.addAttribute("editable", o.getStatus().isEditable());
         model.addAttribute("changeable", changeService.isChangeable(o));
         model.addAttribute("complainable", complaintWindow.problem(o) == null);

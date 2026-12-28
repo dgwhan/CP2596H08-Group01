@@ -2,8 +2,10 @@ package com.example.logistics.trip.controller;
 
 import com.example.logistics.common.util.Forms;
 import com.example.logistics.entities.StaffProfile;
+import com.example.logistics.entities.TripShipment;
 import com.example.logistics.entities.enums.FailReason;
 import com.example.logistics.entities.enums.TripStatus;
+import com.example.logistics.order.service.DeliveryRequestService;
 import com.example.logistics.trip.repository.TripRepository;
 import com.example.logistics.trip.repository.TripShipmentRepository;
 import com.example.logistics.trip.service.FieldService;
@@ -21,6 +23,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
 import java.security.Principal;
+import java.util.List;
 
 /** EXE-1, EXE-3, EXE-4, phía Driver và Delivery. */
 @Controller
@@ -31,6 +34,7 @@ public class MyTripController {
     private final TripService tripService;
     private final TripRepository trips;
     private final TripShipmentRepository stops;
+    private final DeliveryRequestService requests;
 
     @GetMapping
     public String list(Principal p, @RequestParam(defaultValue = "0") int page, Model model) {
@@ -45,7 +49,9 @@ public class MyTripController {
         model.addAttribute("trip", trips.findWithCrewById(id)
                 .filter(t -> t.getStatus() != TripStatus.CANCELLED && t.hasCrew(me))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
-        model.addAttribute("stops", stops.findByTripIdOrderByStopSeq(id));
+        List<TripShipment> list = stops.findByTripIdOrderByStopSeq(id);
+        model.addAttribute("stops", list);
+        model.addAttribute("redeliveries", requests.redeliveryNotes(list.stream().map(s -> s.getOrder().getId()).toList()));
         model.addAttribute("reasons", FailReason.values());
         return "trip/my-detail";
     }

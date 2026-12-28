@@ -17,6 +17,7 @@
 - **Danh sách đơn cần điều phối tại bưu cục:**
   - **Tab Cần lấy:** Đơn `CONFIRMED`, chưa vào chuyến, địa chỉ lấy thuộc `hub_id`.
   - **Tab Cần giao:** Đơn đã quét nhập tại bưu cục: `IN_TRANSIT` / `DELIVERY_FAILED` có địa chỉ giao thuộc `hub_id`, hoặc `RETURNING` có địa chỉ lấy thuộc `hub_id`; chưa vào chuyến.
+- **Yêu cầu của Sender (`/dispatch/order-requests`):** Duyệt hoặc từ chối (bắt buộc lý do) việc đổi người nhận, COD và hoàn sớm với đơn KARGO đang giữ. Đơn có yêu cầu chờ duyệt không hiện ở tab Cần giao. Lời nhắn giao lại hiện ngay dưới mã vận đơn khi xếp chuyến.
 - **Tạo chuyến (`trip`):** Chọn các đơn, loại chuyến (`PICKUP` / `DELIVERY`; `LINEHAUL` chưa làm, tạm dùng quét xuất và nhập), ngày & ca. Tự sắp xếp điểm dừng theo khung giờ lấy & xã/phường (không gọi Google Maps API).
 - **Phân công:** Chọn 1 nhân sự chính (`DRIVER` hoặc `SHIPPER`), 1 nhân sự phụ (tùy chọn), 1 phương tiện.
   - Kiểm tra điều kiện khai thác (DSP-1).
