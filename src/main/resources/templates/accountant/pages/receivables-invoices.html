@@ -37,7 +37,7 @@
   <div class="surface workspace-section">
     <form class="filter-bar" th:action="@{/receivables/invoices}" method="get">
       <label>Search
-        <input class="input" type="search" name="q" th:value="${query}"
+        <input maxlength="100" class="input" type="search" name="q" th:value="${query}"
                placeholder="Customer, code, or invoice no.">
       </label>
 

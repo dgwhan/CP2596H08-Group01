@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<!-- DSP-3: theo dõi chuyến. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Trip', 'dsp-trips', ~{::section})}">
+<body>
+<section>
+  <div class="page-header" th:with="t=${trip}">
+    <div>
+      <h1><span class="code" th:text="${t.tripCode}"></span> <span class="badge" th:classappend="${t.status.name() == 'COMPLETED'} ? 'badge--delivered' : (${t.status.name() == 'CANCELLED'} ? 'badge--cancelled' : 'badge--pending')" th:text="${t.status.label}"></span></h1>
+      <p class="page-header__meta" th:text="|${t.tripType.label}, ${#temporals.format(t.tripDate, 'dd/MM/yyyy')}, ${#strings.toLowerCase(t.shiftCode)} shift, ${t.vehicle.plateNo}, ${t.primaryStaff.fullName}${t.assistantStaff == null ? '' : ' and ' + t.assistantStaff.fullName}|"></p>
+    </div>
+    <button class="btn btn--danger" type="button" data-dialog-open="cancel-trip" th:if="${t.status.name() == 'ASSIGNED'}">Cancel trip</button>
+  </div>
+  <div th:replace="~{fragments/flash :: flash}"></div>
+  <div class="alert alert--warning" th:if="${trip.note != null}" th:text="|Cancelled: ${trip.note}|"></div>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Stop</th><th>Waybill</th><th>From</th><th>To</th><th>Result</th><th>Order now</th></tr></thead>
+        <tbody>
+          <tr th:each="s : ${stops}" th:with="o=${s.order}">
+            <td th:text="${s.stopSeq}"></td>
+            <td><span class="code" th:text="${o.waybillNo}"></span></td>
+            <td th:text="|${o.pickupWard.name}, ${o.pickupWard.province.name}|"></td>
+            <td th:text="|${o.deliveryWard.name}, ${o.deliveryWard.province.name}|"></td>
+            <td th:text="${s.stopStatus.name() == 'COMPLETED'} ? 'Done' : (${s.stopStatus.name() == 'SKIPPED'} ? 'Failed' : 'Waiting')"></td>
+            <td><span th:replace="~{fragments/status-badge :: status(${o.status}, ${o.status.label})}"></span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <a class="btn btn--ghost" th:href="@{/trips}">Back to trips</a>
+
+  <dialog class="modal" id="cancel-trip" aria-label="Cancel trip" th:if="${trip.status.name() == 'ASSIGNED'}">
+    <form method="post" th:action="@{/trips/{id}/cancel(id=${trip.id})}">
+      <h2>Cancel this trip?</h2>
+      <p>Its orders go back to the waiting list.</p>
+      <div class="field"><label class="field__label" for="reason">Reason</label>
+        <input class="input" id="reason" name="reason" required maxlength="255"></div>
+      <div class="btn-group">
+        <button class="btn btn--danger" type="submit">Cancel trip</button>
+        <button class="btn btn--secondary" type="button" data-dialog-close>Keep trip</button>
+      </div>
+    </form>
+  </dialog>
+</section>
+</body>
+</html>

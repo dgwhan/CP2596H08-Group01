@@ -27,16 +27,18 @@ Tài khoản Sender đã xác thực, hồ sơ đã cập nhật, danh sách đ�
 - Email đăng nhập là duy nhất trong toàn hệ thống. Chưa xác thực email thì không đăng nhập được; link xác thực hết hạn sau 24 giờ và gửi lại được.
 - Giới hạn số lần đăng ký và gửi lại link theo IP để chống tạo tài khoản rác.
 - Mỗi loại yêu cầu (nâng cấp/pháp lý, ngân hàng) chỉ có một yêu cầu Chờ xác minh tại một thời điểm.
+- Khi còn yêu cầu Chờ xác minh, giải ngân COD cho khách bị khóa đến khi có kết quả duyệt.
 - Đã là `BUSINESS` thì không tự chuyển ngược về `INDIVIDUAL`.
 - Địa chỉ lấy hàng ngoài vùng phục vụ thì cảnh báo và không cho đặt làm mặc định.
-- Chưa có tài khoản ngân hàng đã xác minh thì vẫn tạo được đơn COD, nhưng tiền COD được giữ lại đến khi có tài khoản.
-- Tài khoản ngân hàng mới chỉ áp dụng từ kỳ đối soát kế tiếp, không áp dụng cho kỳ đã chốt.
+- Chưa có tài khoản ngân hàng thì vẫn tạo được đơn COD, nhưng tiền COD được giữ lại đến khi có tài khoản.
+- Đổi tài khoản ngân hàng thì kỳ đối soát đang chạy và kỳ đã chốt vẫn trả vào tài khoản cũ.
 - Hợp đồng hết hạn hoặc tạm ngưng: Sender quay về bảng giá công khai, mất quyền trả sau, vẫn xem được dữ liệu cũ.
 - Khách hàng bị Admin khóa (tạm ngưng hoặc chấm dứt): vẫn đăng nhập xem dữ liệu cũ nhưng không tạo được đơn mới.
 
 ## Thay đổi so với bản trước
 
 - **[Sửa]** Bỏ quy tắc "không có đăng ký tự do" và việc ADM-2 tự tạo tài khoản. Sender tự đăng ký, mặc định `INDIVIDUAL`; ADM-2 chỉ gắn hợp đồng vào tài khoản có sẵn.
+- **[Bổ sung]** Khóa giải ngân COD khi thông tin pháp lý hoặc tài khoản ngân hàng đang chờ duyệt.
 - **[Bổ sung]** Bảng giá công khai (ACC-1) cho Sender không có hợp đồng.
 - **[Bổ sung]** Luồng nâng cấp `BUSINESS` không bắt buộc, dùng chung luồng duyệt thay đổi pháp lý.
 - **[Giữ]** Địa chỉ chỉ có hai cấp: tỉnh và xã/phường (từ 01/07/2025 bỏ cấp huyện); danh mục lấy từ API dữ liệu mới (34 tỉnh).

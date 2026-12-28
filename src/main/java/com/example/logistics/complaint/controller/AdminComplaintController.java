@@ -12,7 +12,7 @@ import com.example.logistics.order.dto.OrderStep;
 import com.example.logistics.order.repository.OrderFeeLineRepository;
 import com.example.logistics.order.repository.OrderItemRepository;
 import com.example.logistics.order.repository.OrderStatusHistoryRepository;
-import com.example.logistics.sender.service.DocumentStore;
+import com.example.logistics.common.storage.DocumentStore;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.PageRequest;

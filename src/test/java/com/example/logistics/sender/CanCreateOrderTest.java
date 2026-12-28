@@ -1,16 +1,22 @@
 package com.example.logistics.sender;
 
-import com.example.logistics.auth.repository.UserAccountRepository;
-import com.example.logistics.common.audit.AuditService;
 import com.example.logistics.entities.Contract;
 import com.example.logistics.entities.Customer;
 import com.example.logistics.entities.PriceTable;
 import com.example.logistics.entities.enums.ContractStatus;
 import com.example.logistics.entities.enums.CustomerStatus;
 import com.example.logistics.entities.enums.PriceStatus;
+import com.example.logistics.fleet.repository.FleetHubRepository;
+import com.example.logistics.location.WardCatalogRepository;
+import com.example.logistics.pricing.repository.ContractScopeRepository;
+import com.example.logistics.pricing.repository.NetworkVersionRepository;
+import com.example.logistics.pricing.repository.PriceRateRepository;
 import com.example.logistics.pricing.repository.PriceTableRepository;
-import com.example.logistics.sender.repository.CustomerRepository;
+import com.example.logistics.pricing.repository.ServiceAreaRepository;
+import com.example.logistics.pricing.repository.SurchargeRepository;
+import com.example.logistics.pricing.service.PricingService;
 import com.example.logistics.sender.service.SenderService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
@@ -23,10 +29,17 @@ import static org.mockito.Mockito.when;
 class CanCreateOrderTest {
     private final LocalDate today = LocalDate.of(2026, 6, 15);
     private final PriceTableRepository priceTables = mock(PriceTableRepository.class);
-    private final SenderService service = new SenderService(
-            mock(CustomerRepository.class), mock(UserAccountRepository.class), mock(AuditService.class), priceTables);
+    private final PricingService service = new PricingService(priceTables, mock(WardCatalogRepository.class),
+            mock(PriceRateRepository.class), mock(SurchargeRepository.class), mock(ContractScopeRepository.class),
+            mock(NetworkVersionRepository.class), mock(ServiceAreaRepository.class), mock(FleetHubRepository.class));
     private final PriceTable publicTable = new PriceTable();
     private final PriceTable contractTable = new PriceTable();
+
+    @BeforeEach
+    void setUp() {
+        contractTable.setStatus(PriceStatus.ACTIVE);
+        contractTable.setEffectiveFrom(today.minusDays(30));
+    }
 
     private Customer sender(CustomerStatus status, LocalDate end) {
         Customer customer = new Customer();
@@ -57,6 +70,16 @@ class CanCreateOrderTest {
         assertThat(service.priceTable(sender(CustomerStatus.ACTIVE, today), today)).contains(contractTable);
         assertThat(service.priceTable(sender(CustomerStatus.ACTIVE, today.minusDays(1)), today)).contains(publicTable);
         assertThat(service.priceTable(sender(CustomerStatus.ACTIVE, null), today)).contains(publicTable);
+    }
+
+    @Test
+    void contractTableThatIsNotInEffectGivesNoPrices() {
+        when(priceTables.findPublic(PriceStatus.ACTIVE, today)).thenReturn(Optional.of(publicTable));
+        contractTable.setStatus(PriceStatus.EXPIRED);
+        assertThat(service.priceTable(sender(CustomerStatus.ACTIVE, today), today)).isEmpty();
+        contractTable.setStatus(PriceStatus.ACTIVE);
+        contractTable.setEffectiveTo(today.minusDays(1));
+        assertThat(service.priceTable(sender(CustomerStatus.ACTIVE, today), today)).isEmpty();
     }
 
     @Test

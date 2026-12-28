@@ -15,6 +15,8 @@ import java.util.Optional;
 public interface ChangeRequestRepository extends JpaRepository<ChangeRequest, Long> {
     List<ChangeRequest> findByCustomerIdOrderByIdDesc(Long customerId);
 
+    boolean existsByCustomerIdAndStatus(Long customerId, ChangeRequestStatus status);
+
     boolean existsByCustomerIdAndEntityTypeAndStatus(Long customerId, String type, ChangeRequestStatus status);
 
     @EntityGraph(attributePaths = "customer")

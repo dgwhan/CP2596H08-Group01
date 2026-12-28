@@ -2,7 +2,7 @@ package com.example.logistics.order.controller;
 
 import com.example.logistics.common.util.Forms;
 import com.example.logistics.entities.enums.OrderStatus;
-import com.example.logistics.order.service.OrderService;
+import com.example.logistics.order.service.OrderStatusService;
 import com.example.logistics.tracking.repository.ShipmentOrderRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -24,7 +24,7 @@ import java.security.Principal;
 @RequiredArgsConstructor
 public class OrderReceptionController {
     private static final String LIST = "/dispatch/orders";
-    private final OrderService service;
+    private final OrderStatusService service;
     private final ShipmentOrderRepository orders;
 
     @GetMapping

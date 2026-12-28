@@ -19,7 +19,7 @@
                     <div class="alert" th:if="${param.logout}" role="status">You have been signed out.</div>
                     <div class="field">
                         <label class="field__label" for="username">Email</label>
-                        <input class="input" id="username" name="username" type="email" required autocomplete="username">
+                        <input maxlength="150" class="input" id="username" name="username" type="email" required autocomplete="username">
                     </div>
                     <div class="field">
                         <label class="field__label" for="password">Password</label>

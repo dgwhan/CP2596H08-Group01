@@ -1,25 +1,51 @@
 <!DOCTYPE html>
-<!-- Bảng cước theo vùng, dịch vụ và bậc cân. -->
+<!-- Bảng cước của Accountant, xem theo từng nơi lấy và dịch vụ. -->
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <body>
-<div class="card" th:fragment="card(rates)">
-  <div class="card__header"><h2>Rates</h2></div>
-  <div class="table-wrap">
-    <table class="table">
-      <thead><tr><th>From zone</th><th>To zone</th><th>Service</th><th>Weight (kg)</th><th>Price (VND)</th><th>Extra per kg</th></tr></thead>
+<div class="pricing__block" id="rates" th:fragment="rates(grid, zones, zoneId, services, service, divisor)">
+  <div class="pricing__head">
+    <h2>Shipping price per order (VND)</h2>
+    <form class="pricing__origin" method="get" th:action="@{/sender/contract} + '#rates'" th:unless="${#maps.isEmpty(zones)}">
+      <input type="hidden" name="service" th:value="${service}">
+      <label class="field__label" for="from">Pick up from</label>
+      <select class="select" id="from" name="from">
+        <option th:each="z : ${zones}" th:value="${z.key}" th:text="${z.value}" th:selected="${z.key == zoneId}"></option>
+      </select>
+      <button class="btn btn--secondary" type="submit">Show prices</button>
+    </form>
+  </div>
+  <nav class="tab-strip tab-strip--flush pricing__tabs" aria-label="Service">
+    <a class="tab-strip__item" th:each="s : ${services}" th:classappend="${s == service} ? 'is-active'"
+       th:attr="aria-current=${s == service} ? 'true'" th:href="@{/sender/contract(from=${zoneId},service=${s})} + '#rates'"
+       th:text="${#strings.capitalize(#strings.toLowerCase(s))}"></a>
+  </nav>
+
+  <div class="table-wrap" th:unless="${#lists.isEmpty(grid.rows)}" tabindex="0" role="region" aria-label="Shipping prices">
+    <table class="table pricing__grid">
+      <thead><tr>
+        <th scope="col">Deliver to</th>
+        <th scope="col" class="num" th:each="t : ${grid.tiers}" th:text="${t.label()}"></th>
+        <th scope="col" class="num" th:text="${grid.commonMaxKg() == null} ? 'Each extra kg' : |Each kg over ${grid.commonMaxKg().toPlainString()} kg|"></th>
+      </tr></thead>
       <tbody>
-        <tr th:each="r : ${rates}">
-          <td th:text="${r.fromZone.name}"></td>
-          <td th:text="${r.toZone.name}"></td>
-          <td th:text="${r.serviceType}"></td>
-          <td th:text="|${r.weightFromKg} - ${r.weightToKg}|"></td>
-          <td th:text="${#numbers.formatDecimal(r.basePrice, 1, 'COMMA', 0, 'POINT')}"></td>
-          <td th:text="${r.extraPricePerKg == null ? '-' : #numbers.formatDecimal(r.extraPricePerKg, 1, 'COMMA', 0, 'POINT')}"></td>
+        <tr th:each="r : ${grid.rows}" th:classappend="${r.sameZone} ? 'pricing__own'">
+          <th scope="row"><th:block th:text="${r.zone}"/>
+            <span class="field__help" th:if="${r.sameZone}">Same zone as pickup</span></th>
+          <td class="num" th:each="p : ${r.prices}" th:text="${p == null} ? 'No service' : ${#numbers.formatDecimal(p, 1, 'COMMA', 0, 'POINT')}"></td>
+          <td class="num"><th:block th:text="${r.extraPerKg == null} ? 'Not accepted' : '+' + ${#numbers.formatDecimal(r.extraPerKg, 1, 'COMMA', 0, 'POINT')}"/>
+            <span class="field__help" th:if="${grid.commonMaxKg() == null}" th:text="|over ${r.maxKg.toPlainString()} kg|"></span></td>
         </tr>
-        <tr th:if="${#lists.isEmpty(rates)}"><td colspan="6">No rates yet.</td></tr>
       </tbody>
     </table>
   </div>
+  <div class="empty-state" th:if="${#lists.isEmpty(grid.rows)}">
+    <p>There are no prices for this service from this zone.</p>
+  </div>
+
+  <p class="pricing__note">
+    Large, light parcels are charged by size. We use the higher of the actual weight and
+    length × width × height (cm) / <span th:text="${divisor}"></span>. For example, a 40 × 30 × 20 cm parcel counts as at least
+    <strong th:text="|${#numbers.formatDecimal(24000.0 / divisor, 1, 1)} kg|"></strong>. A weight on the edge of two columns uses the heavier one.</p>
 </div>
 </body>
 </html>

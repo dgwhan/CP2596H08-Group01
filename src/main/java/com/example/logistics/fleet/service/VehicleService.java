@@ -33,6 +33,8 @@ public class VehicleService {
         if (isPlateTaken(plate, id)) throw new IllegalArgumentException("This plate number already exists.");
         if (payloadKg.signum() <= 0) throw new IllegalArgumentException("Payload must be greater than 0.");
         if (volumeM3.signum() <= 0) throw new IllegalArgumentException("Volume must be greater than 0.");
+        Forms.number(payloadKg, 5, 2, "Payload");
+        Forms.number(volumeM3, 3, 2, "Volume");
         if (inspectionExpiry == null) throw new IllegalArgumentException("Inspection expiry is required.");
         if (insuranceExpiry == null) throw new IllegalArgumentException("Insurance expiry is required.");
 

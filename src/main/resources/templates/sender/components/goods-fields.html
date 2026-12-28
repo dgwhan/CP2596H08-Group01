@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<!-- Hàng hóa của một đơn. prefix: '' cho đơn đầu, 'more[0].' cho đơn thêm; order-form.js nhân bản khối đầu và đổi prefix. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div class="card" data-goods th:fragment="card(prefix, title)">
+  <div class="card__header">
+    <h2 data-goods-title th:text="${title}">Goods and service</h2>
+    <button class="btn btn--ghost btn--sm" type="button" data-goods-remove th:hidden="${prefix.isEmpty()}">Remove</button>
+  </div>
+  <div class="card__body">
+    <div class="form-grid">
+      <div th:replace="~{sender/components/form-fields :: choiceField(${prefix + 'goodsType'}, 'Goods type', ${goodsTypes})}"></div>
+      <div th:replace="~{sender/components/form-fields :: textField(${prefix + 'description'}, 'Description', false, 255)}"></div>
+      <div th:replace="~{sender/components/form-fields :: numberField(${prefix + 'quantity'}, 'Number of packages', true, '1', '999', '1')}"></div>
+      <div th:replace="~{sender/components/form-fields :: numberField(${prefix + 'weightKg'}, 'Weight per package (kg)', true, '0.001', '1000', '0.001')}"></div>
+      <div th:replace="~{sender/components/form-fields :: numberField(${prefix + 'lengthCm'}, 'Length per package (cm)', true, '0.01', '300', '0.01')}"></div>
+      <div th:replace="~{sender/components/form-fields :: numberField(${prefix + 'widthCm'}, 'Width per package (cm)', true, '0.01', '300', '0.01')}"></div>
+      <div th:replace="~{sender/components/form-fields :: numberField(${prefix + 'heightCm'}, 'Height per package (cm)', true, '0.01', '300', '0.01')}"></div>
+      <div th:replace="~{sender/components/form-fields :: numberField(${prefix + 'declaredValue'}, 'Declared value (VND)', false, '0', '999999999999', '1')}"></div>
+      <div class="field">
+        <label class="field__label" th:for="${prefix + 'serviceType'}">Service<span class="field__required" aria-hidden="true">*</span></label>
+        <select class="select" th:id="${prefix + 'serviceType'}" th:field="*{__${prefix}__serviceType}" required>
+          <option th:each="s : ${services}" th:value="${s}" th:text="${s.name() == 'EXPRESS'} ? 'Express' : 'Standard'"></option>
+        </select>
+        <p class="field__error" th:errors="*{__${prefix}__serviceType}"></p>
+      </div>
+      <div th:replace="~{sender/components/form-fields :: numberField(${prefix + 'codAmount'}, 'COD amount to collect (VND)', false, '0', '999999999999', '1')}"></div>
+    </div>
+    <label><input type="checkbox" th:id="${prefix + 'fragile'}" th:field="*{__${prefix}__fragile}"> Fragile, handle with care</label>
+  </div>
+</div>
+</body>
+</html>

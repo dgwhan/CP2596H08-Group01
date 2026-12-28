@@ -1,4 +1,4 @@
-package com.example.logistics.sender.service;
+package com.example.logistics.common.storage;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

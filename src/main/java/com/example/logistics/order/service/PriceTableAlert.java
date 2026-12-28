@@ -28,7 +28,7 @@ public class PriceTableAlert {
     // giao dịch gửi đơn đã rollback, nên ghi bằng giao dịch riêng
     @TransactionalEventListener(phase = TransactionPhase.AFTER_ROLLBACK)
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void on(OrderService.PriceTableMissing e) {
+    public void on(OrderCreationService.PriceTableMissing e) {
         // mỗi khách một dòng mỗi ngày, import nhiều dòng không báo lặp
         if (logs.existsByActionAndEntityIdAndCreatedAtAfter(ACTION, e.customerId(),
                 Instant.now().minus(Duration.ofDays(1)))) return;

@@ -89,4 +89,9 @@ public class Contract extends BaseEntity {
 
     @Column(nullable = false)
     private Short complaintDeadlineDays;
+
+    /** Hiệu lực và ngày này nằm trong thời hạn. Hết hạn thì khách quay về bảng giá công khai, mất trả sau. */
+    public boolean isRunningOn(LocalDate day) {
+        return status == ContractStatus.ACTIVE && !day.isBefore(startDate) && (endDate == null || !day.isAfter(endDate));
+    }
 }

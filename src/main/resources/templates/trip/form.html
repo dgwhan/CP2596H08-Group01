@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<!-- DSP-3: gom đơn thành chuyến và phân công. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('New trip', 'dsp-trips', ~{::section})}">
+<body>
+<section>
+  <div class="page-header">
+    <div>
+      <h1 th:text="|New ${#strings.toLowerCase(type.label)} trip|"></h1>
+      <p class="page-header__meta" th:text="${hub.name}"></p>
+    </div>
+  </div>
+  <div th:replace="~{fragments/flash :: flash}"></div>
+
+  <form method="post" th:action="@{/trips}">
+    <input type="hidden" name="type" th:value="${type}">
+    <div class="card">
+      <div class="card__header"><h2>Assignment</h2></div>
+      <div class="card__body form-grid">
+        <div class="field"><label class="field__label" for="date">Date</label>
+          <input class="input" id="date" name="date" type="date" required th:min="${today}" th:value="${today}"></div>
+        <div class="field"><label class="field__label" for="shift">Shift</label>
+          <select class="select" id="shift" name="shift" required>
+            <option th:each="s : ${shifts}" th:value="${s}" th:text="${#strings.capitalize(#strings.toLowerCase(s))}"></option>
+          </select></div>
+        <div class="field"><label class="field__label" for="staffId">Main staff</label>
+          <select class="select" id="staffId" name="staffId" required>
+            <option value="">Choose</option>
+            <option th:each="s : ${crew}" th:value="${s.id}" th:text="|${s.fullName} (${s.employeeCode}, ${#strings.toLowerCase(s.staffType)})|"></option>
+          </select></div>
+        <div class="field"><label class="field__label" for="assistantId">Assistant (optional)</label>
+          <select class="select" id="assistantId" name="assistantId">
+            <option value="">None</option>
+            <option th:each="s : ${crew}" th:value="${s.id}" th:text="|${s.fullName} (${s.employeeCode}, ${#strings.toLowerCase(s.staffType)})|"></option>
+          </select></div>
+        <div class="field"><label class="field__label" for="vehicleId">Vehicle</label>
+          <select class="select" id="vehicleId" name="vehicleId" required>
+            <option value="">Choose</option>
+            <option th:each="v : ${vehicles}" th:value="${v.id}" th:text="|${v.plateNo} (${v.vehicleType}, up to ${v.payloadKg.stripTrailingZeros().toPlainString()} kg)|"></option>
+          </select>
+          <p class="field__help" th:if="${#lists.isEmpty(vehicles)}">No vehicle is available at your hub.</p></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card__header"><h2>Orders</h2></div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Add</th><th>Waybill</th><th>Stop</th><th>Pickup date</th><th class="num">Weight</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr th:each="o : ${orders}" th:with="atSender=${type.name() == 'PICKUP' or o.status.name() == 'RETURNING'}">
+              <td><input type="checkbox" name="waybills" th:value="${o.waybillNo}" th:aria-label="|Add ${o.waybillNo}|"></td>
+              <td><span class="code" th:text="${o.waybillNo}"></span></td>
+              <td th:text="${atSender} ? |${o.pickupAddressLine}, ${o.pickupWard.name}, ${o.pickupWard.province.name}| : |${o.deliveryAddressLine}, ${o.deliveryWard.name}, ${o.deliveryWard.province.name}|"></td>
+              <td><th:block th:text="${#temporals.format(o.pickupDate, 'dd/MM/yyyy')}"/>
+                <div class="field__help" th:text="${o.pickupSlot?.label}"></div></td>
+              <td class="num" th:text="|${o.actualWeightKg.stripTrailingZeros().toPlainString()} kg|"></td>
+              <td><span th:replace="~{fragments/status-badge :: status(${o.status}, ${o.status.label})}"></span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="empty-state" th:if="${#lists.isEmpty(orders)}">
+        <svg class="icon" aria-hidden="true"><use href="#i-box"/></svg>
+        <p th:text="${type.name() == 'PICKUP'} ? 'No confirmed orders are waiting for pickup.' : 'No parcels are ready. Check them in at your hub first.'"></p>
+      </div>
+    </div>
+    <div class="btn-group">
+      <button class="btn btn--primary" type="submit">Create trip</button>
+      <a class="btn btn--ghost" th:href="@{/trips}">Back to trips</a>
+    </div>
+  </form>
+</section>
+</body>
+</html>

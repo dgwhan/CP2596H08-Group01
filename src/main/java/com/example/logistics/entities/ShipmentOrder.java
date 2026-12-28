@@ -137,5 +137,10 @@ public class ShipmentOrder extends BaseEntity {
 
     private boolean holdFromRecon = false;
 
+    // người giao thành công, đầu vào tính lương ACC-2
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "delivered_by")
+    private StaffProfile deliveredBy;
+
     private boolean isFragile = false;
 }

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<!-- EXE-2: quét nhập và xuất bưu cục. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Hub scan', 'exe-scan', ~{::section})}">
+<body>
+<section>
+  <div class="page-header">
+    <div>
+      <h1>Hub scan in and out</h1>
+      <p class="page-header__meta" th:text="${hub.name}"></p>
+    </div>
+  </div>
+  <div th:replace="~{fragments/flash :: flash}"></div>
+
+  <div class="card"><div class="card__body">
+    <form method="post" th:action="@{/scan}" class="form-grid">
+      <div class="field"><label class="field__label" for="type">Direction</label>
+        <select class="select" id="type" name="type">
+          <option value="HUB_IN" th:selected="${type.name() == 'HUB_IN'}">Check in</option>
+          <option value="HUB_OUT" th:selected="${type.name() == 'HUB_OUT'}">Check out to another hub</option>
+        </select></div>
+      <div class="field"><label class="field__label" for="code">Waybill number</label>
+        <input data-allow="A-Za-z0-9" class="input" id="code" name="code" required maxlength="20" autofocus autocomplete="off"></div>
+      <div><button class="btn btn--primary" type="submit">Record scan</button></div>
+    </form>
+  </div></div>
+
+  <div class="card">
+    <div class="card__header"><h2>Latest scans</h2></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Time</th><th>Waybill</th><th>Direction</th></tr></thead>
+        <tbody>
+          <tr th:each="e : ${scans}">
+            <td th:text="${#temporals.format(e.scannedAt.atZone(T(java.time.ZoneId).of('Asia/Ho_Chi_Minh')), 'dd/MM/yyyy HH:mm')}"></td>
+            <td><span class="code" th:text="${e.order.waybillNo}"></span></td>
+            <td th:text="${e.scanType.name() == 'HUB_IN'} ? 'In' : 'Out'"></td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(scans)}"><td colspan="3">No scans yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+</body>
+</html>

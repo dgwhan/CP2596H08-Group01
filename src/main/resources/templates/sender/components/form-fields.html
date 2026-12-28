@@ -4,22 +4,23 @@
 <body>
 <div class="field" th:fragment="textField(name, label, required, max)">
   <label class="field__label" th:for="${name}"><th:block th:text="${label}"/><span class="field__required" aria-hidden="true" th:if="${required}">*</span></label>
-  <input class="input" th:field="*{__${name}__}" th:required="${required}" th:maxlength="${max}"
+  <input class="input" th:id="${name}" th:field="*{__${name}__}" th:required="${required}" th:maxlength="${max}"
          th:pattern="${#strings.endsWith(name, 'Phone')} ? '0\d{9,10}'" th:title="${#strings.endsWith(name, 'Phone')} ? '10-11 digits starting with 0'"
+         th:data-allow="${#strings.endsWith(name, 'Phone')} ? '0-9'" th:inputmode="${#strings.endsWith(name, 'Phone')} ? 'numeric'"
          th:errorclass="is-invalid" th:aria-describedby="|${name}-error|">
   <p class="field__error" th:id="|${name}-error|" th:errors="*{__${name}__}"></p>
 </div>
 
 <div class="field" th:fragment="numberField(name, label, required, min, max, step)">
   <label class="field__label" th:for="${name}"><th:block th:text="${label}"/><span class="field__required" aria-hidden="true" th:if="${required}">*</span></label>
-  <input class="input" type="number" th:field="*{__${name}__}" th:required="${required}" th:min="${min}" th:max="${max}" th:step="${step}"
+  <input class="input" type="number" th:id="${name}" th:field="*{__${name}__}" th:required="${required}" th:min="${min}" th:max="${max}" th:step="${step}"
          th:errorclass="is-invalid" th:aria-describedby="|${name}-error|">
   <p class="field__error" th:id="|${name}-error|" th:errors="*{__${name}__}"></p>
 </div>
 
 <div class="field" th:fragment="choiceField(name, label, options)">
   <label class="field__label" th:for="${name}"><th:block th:text="${label}"/><span class="field__required" aria-hidden="true">*</span></label>
-  <select class="select" th:field="*{__${name}__}" required th:errorclass="is-invalid" th:aria-describedby="|${name}-error|">
+  <select class="select" th:id="${name}" th:field="*{__${name}__}" required th:errorclass="is-invalid" th:aria-describedby="|${name}-error|">
     <option value="">Choose</option>
     <option th:each="o : ${options}" th:value="${o}" th:text="${o.label}"></option>
   </select>

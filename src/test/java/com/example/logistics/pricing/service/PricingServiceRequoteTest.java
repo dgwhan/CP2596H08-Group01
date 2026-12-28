@@ -4,12 +4,12 @@ import com.example.logistics.common.exception.ApiException;
 import com.example.logistics.entities.*;
 import com.example.logistics.entities.enums.PriceStatus;
 import com.example.logistics.entities.enums.ServiceType;
+import com.example.logistics.fleet.repository.FleetHubRepository;
 import com.example.logistics.location.WardCatalogRepository;
 import com.example.logistics.pricing.dto.QuoteRequest;
 import com.example.logistics.pricing.dto.QuoteResponse;
 import com.example.logistics.pricing.repository.*;
-import com.example.logistics.sender.repository.PriceRateRepository;
-import com.example.logistics.sender.service.SenderService;
+import com.example.logistics.pricing.repository.PriceRateRepository;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -26,13 +26,14 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class PricingServiceRequoteTest {
-    private final SenderService senders = mock(SenderService.class);
+    private final PriceTableRepository priceTables = mock(PriceTableRepository.class);
     private final WardCatalogRepository wards = mock(WardCatalogRepository.class);
     private final PriceRateRepository rates = mock(PriceRateRepository.class);
     private final NetworkVersionRepository networks = mock(NetworkVersionRepository.class);
     private final ServiceAreaRepository areas = mock(ServiceAreaRepository.class);
-    private final PricingService pricing = new PricingService(senders, wards, rates, mock(SurchargeRepository.class),
-            mock(ContractScopeRepository.class), networks, areas);
+    private final FleetHubRepository hubs = mock(FleetHubRepository.class);
+    private final PricingService pricing = new PricingService(priceTables, wards, rates, mock(SurchargeRepository.class),
+            mock(ContractScopeRepository.class), networks, areas, hubs);
 
     @Test
     void usesTheExpiredTableOfTheOrderAndItsContractCodLimit() {
@@ -77,7 +78,39 @@ class PricingServiceRequoteTest {
         assertThat(q.totalVnd()).isEqualTo(18000);
         assertThatThrownBy(() -> pricing.requote(order, request("1001")))
                 .isInstanceOf(ApiException.class).hasMessageContaining("COD");
-        verifyNoInteractions(senders); // không tra bảng giá hiện hành
+        verifyNoInteractions(priceTables); // không tra bảng giá hiện hành
+    }
+
+    @Test
+    void pickupOutsideTheServiceAreaPointsToTheNearestSortingCenter() {
+        PricingZone zone = new PricingZone();
+        zone.setId(1L);
+        Province province = new Province();
+        province.setId(4L);
+        WardCatalog ward = new WardCatalog();
+        ward.setId(2L);
+        ward.setName("Xa Dao");
+        ward.setProvince(province);
+        ward.setZone(zone);
+        when(wards.findByCodeIgnoreCaseAndIsActiveTrue("W")).thenReturn(Optional.of(ward));
+        NetworkVersion network = new NetworkVersion();
+        network.setId(3L);
+        when(networks.findFirstByStatusAndEffectiveFromLessThanEqualOrderByEffectiveFromDescVersionNoDesc(any(), any()))
+                .thenReturn(Optional.of(network));
+        when(areas.findFirstByNetworkVersionIdAndWardId(3L, 2L)).thenReturn(Optional.empty());
+        ShipmentOrder order = new ShipmentOrder();
+        order.setPriceTable(new PriceTable());
+
+        assertThatThrownBy(() -> pricing.requote(order, request("0")))
+                .hasMessage("KARGO does not pick up in Xa Dao. Please contact KARGO to arrange a drop-off.");
+
+        Hub hub = new Hub();
+        hub.setName("Can Tho Hub");
+        hub.setAddressLine("1 A");
+        hub.setPhone("0292");
+        when(hubs.findNearestSortingCenter(3L, 4L, 1L)).thenReturn(Optional.of(hub));
+        assertThatThrownBy(() -> pricing.requote(order, request("0")))
+                .hasMessageEndingWith("nearest sorting center: Can Tho Hub, 1 A (0292).");
     }
 
     private static QuoteRequest request(String cod) {

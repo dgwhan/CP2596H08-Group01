@@ -19,7 +19,7 @@ public class EventAdjustmentForm {
 
     @NotNull
     @DecimalMin("0.00")
-    @Digits(integer = 16, fraction = 2)
+    @Digits(integer = 12, fraction = 2)
     private BigDecimal amount;
 
     public EventAdjustmentForm() {}

@@ -131,7 +131,7 @@
     <div class="toolbar-row" role="region" aria-label="Search shipping rates">
       <div class="toolbar-row__search">
         <svg class="icon icon--sm" aria-hidden="true"><use href="#i-search"/></svg>
-        <input class="input" id="rate-filter-query" type="search" placeholder="Search by zone code or name" autocomplete="off">
+        <input maxlength="100" class="input" id="rate-filter-query" type="search" placeholder="Search by zone code or name" autocomplete="off">
       </div>
       <div class="toolbar-row__meta text-muted" id="rate-visible-count"
            th:text="|${#lists.size(rates)} rates|">0 rates</div>
@@ -235,7 +235,7 @@
              th:value="${editingSurcharge.id}">
       <div class="field">
         <label class="field__label" for="surcharge-code">Code<span class="field__required">*</span></label>
-        <input class="input code" id="surcharge-code" name="code" placeholder="COD_FEE" maxlength="30" required
+        <input data-allow="A-Za-z0-9_" class="input code" id="surcharge-code" name="code" placeholder="COD_FEE" maxlength="30" required
                th:value="${editingSurcharge != null} ? ${editingSurcharge.code}"
                th:readonly="${editingSurcharge != null}">
       </div>
@@ -255,7 +255,7 @@
       </div>
       <div class="field">
         <label class="field__label" for="surcharge-value">Value<span class="field__required">*</span></label>
-        <input class="input num" id="surcharge-value" name="value" type="number" step="0.0001" min="0.0001" required
+        <input max="999999999999" class="input num" id="surcharge-value" name="value" type="number" step="0.0001" min="0.0001" required
                placeholder="Amount"
                th:value="${editingSurcharge != null} ? ${editingSurcharge.value.stripTrailingZeros().toPlainString()}">
       </div>

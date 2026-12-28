@@ -7,6 +7,7 @@ import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import java.time.LocalDate;
 
 @Getter
 @Setter
@@ -56,4 +57,8 @@ public class Customer extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     private BankAccount bankAccount;
+
+    public boolean hasRunningContract(LocalDate day) {
+        return contract != null && contract.isRunningOn(day);
+    }
 }

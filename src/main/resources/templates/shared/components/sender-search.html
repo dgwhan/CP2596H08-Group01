@@ -4,7 +4,7 @@
 <div th:fragment="picker(selected)" class="sender-search" data-sender-search
      th:attr="data-search-url=@{/receivables/senders/search}">
   <label for="sender-search-input">Sender
-    <input id="sender-search-input" class="input" type="search" placeholder="Search sender name or code..."
+    <input maxlength="100" id="sender-search-input" class="input" type="search" placeholder="Search sender name or code..."
            autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false"
            aria-controls="sender-search-results"
            th:value="${selected == null ? '' : selected.code + ' · ' + selected.name}">

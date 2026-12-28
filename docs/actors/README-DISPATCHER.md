@@ -16,8 +16,8 @@
 ## 2. DSP-3: Điều phối vận chuyển — Gom chuyến & Phân công 
 - **Danh sách đơn cần điều phối tại bưu cục:**
   - **Tab Cần lấy:** Đơn `CONFIRMED`, chưa vào chuyến, địa chỉ lấy thuộc `hub_id`.
-  - **Tab Cần giao:** Đơn `AT_HUB` / `AWAITING_REDELIVERY`, chưa vào chuyến, địa chỉ giao thuộc `hub_id`.
-- **Tạo chuyến (`trip`):** Chọn các đơn, loại chuyến (`PICKUP` / `DELIVERY` / `LINEHAUL`), ngày & ca. Tự sắp xếp điểm dừng theo khung giờ lấy & xã/phường (không gọi Google Maps API).
+  - **Tab Cần giao:** Đơn đã quét nhập tại bưu cục: `IN_TRANSIT` / `DELIVERY_FAILED` có địa chỉ giao thuộc `hub_id`, hoặc `RETURNING` có địa chỉ lấy thuộc `hub_id`; chưa vào chuyến.
+- **Tạo chuyến (`trip`):** Chọn các đơn, loại chuyến (`PICKUP` / `DELIVERY`; `LINEHAUL` chưa làm, tạm dùng quét xuất và nhập), ngày & ca. Tự sắp xếp điểm dừng theo khung giờ lấy & xã/phường (không gọi Google Maps API).
 - **Phân công:** Chọn 1 nhân sự chính (`DRIVER` hoặc `SHIPPER`), 1 nhân sự phụ (tùy chọn), 1 phương tiện.
   - Kiểm tra điều kiện khai thác (DSP-1).
   - Tổng trọng lượng đơn `<= payload_kg` của xe.

@@ -1,17 +1,19 @@
-# Quy trình nghiệp vụ Actor: SENDER (Khách hàng doanh nghiệp)
+# Quy trình nghiệp vụ Actor: SENDER (Khách hàng cá nhân và doanh nghiệp)
 
 **Vai trò hệ thống:** `SENDER`
-**Phạm vi đã chốt:** Chỉ phục vụ khách hàng doanh nghiệp (`BUSINESS`) do Admin tạo qua hợp đồng (ADM-2). Đóng luồng tự đăng ký cá nhân và xác thực email tự do.
+**Phạm vi đã chốt:** Khách tự đăng ký tại `/register`, mặc định là khách cá nhân (`INDIVIDUAL`) dùng bảng giá công khai; có thể nâng cấp lên doanh nghiệp (`BUSINESS`) khi Admin duyệt.
 
 ---
 
 ## 1. SND-1: Hồ sơ tài khoản & Địa chỉ lấy hàng
-- **Đăng nhập lần đầu:** Dùng tài khoản & mật khẩu tạm do Admin cấp → bắt buộc đổi mật khẩu.
+- **Tự đăng ký:** Nhập họ tên, email, số điện thoại, mật khẩu → xác thực email bằng link có hạn 24 giờ → đăng nhập và tạo đơn được ngay.
+- **Tài khoản được cấp mật khẩu tạm:** Bắt buộc đổi mật khẩu ở lần đăng nhập đầu.
 - **Tự cập nhật (có hiệu lực ngay + ghi `audit_log`):**
   - Người liên hệ, số điện thoại, email liên hệ.
-  - Tài khoản ngân hàng nhận COD (`bank_account`): tên ngân hàng, số tài khoản, chủ tài khoản (áp dụng từ kỳ đối soát tiếp theo).
 - **Địa chỉ lấy hàng (`pickup_address`):** Thêm, sửa, ngừng sử dụng, đặt mặc định. Chọn tỉnh & xã/phường 2 cấp. Cảnh báo & chặn đặt mặc định nếu xã/phường ngoài vùng phục vụ.
 - **Xem chỉ đọc:** Hợp đồng, phụ lục, bảng giá & chiết khấu đang áp dụng.
+- **Tài khoản ngân hàng nhận COD (`bank_account`):** Gửi yêu cầu kèm giấy tờ → Accountant xác minh ở `/bank-verifications` → có hiệu lực; kỳ đối soát đang chạy vẫn trả vào tài khoản cũ.
+- **Khóa giải ngân COD:** Khi còn yêu cầu pháp lý hoặc ngân hàng `PENDING`, COD của khách bị tạm giữ. ACC-4 phải gọi `ChangeRequestService.isPayoutOnHold` trước khi ghi nhận chuyển khoản.
 - **Yêu cầu thay đổi pháp lý (`change_request`):** Đổi tên doanh nghiệp, mã số thuế, hoặc người đại diện → gửi kèm tệp đính kèm → chờ Admin duyệt (mỗi loại chỉ có 1 yêu cầu `PENDING` tại 1 thời điểm).
 
 ## 2. SND-2: Tạo đơn hàng & Theo dõi đơn
@@ -19,12 +21,15 @@
   - Người gửi & địa chỉ lấy mặc định theo hồ sơ; người nhận & địa chỉ giao chọn 2 cấp (tỉnh, xã/phường).
   - Hàng hóa: loại, số lượng, trọng lượng, kích thước (dài × rộng × cao), dịch vụ (`STANDARD` / `EXPRESS`), dễ vỡ (`FRAGILE`), tiền thu hộ `COD`, ngày & khung giờ lấy hàng.
   - **Tính phí dự kiến:** Gọi logic ACC-1 hiển thị chi tiết (cước cơ bản, vượt cân, phụ phí, chiết khấu, tổng).
-- **Trạng thái:** Lưu `DRAFT` (tự sửa/xóa) hoặc Gửi đơn → chuyển thẳng **`CONFIRMED`** (tự động, bỏ bước Chờ xác nhận), sinh mã vận đơn từ sequence và chốt phí trên đơn.
-- **Kiểm tra chặn khi gửi:** Hợp đồng hết hạn/tạm ngưng, chưa có bảng giá hiệu lực cho dịch vụ, xã/phường ngoài vùng phục vụ, COD vượt hạn mức hợp đồng (`cod_limit_per_order`).
+- **Trạng thái:** Lưu `DRAFT` (tự sửa/xóa) hoặc Gửi đơn → **`PENDING`** và chốt phí trên đơn. Dispatcher xác nhận → **`CONFIRMED`**, hoặc từ chối kèm lý do → `REJECTED`. Sender còn sửa được khi đơn ở `DRAFT` hoặc `PENDING`.
+- **Kiểm tra chặn khi gửi:** Hợp đồng hết hạn/tạm ngưng, chưa có bảng giá hiệu lực cho dịch vụ, xã/phường lấy hoặc giao ngoài vùng phục vụ, COD vượt hạn mức hợp đồng (`cod_limit_per_order`).
+- **Nhiều đơn cho một người nhận:** Mỗi lần tạo được tối đa 10 đơn chung nơi lấy, người nhận và lịch lấy; mỗi đơn có hàng hóa, dịch vụ, COD, phí và mã vận đơn riêng. Một đơn lỗi thì không đơn nào được tạo.
+- **Nơi lấy ngoài vùng phục vụ:** Báo Sender mang hàng tới trung tâm phân loại (`TRANSIT`) gần nhất, kèm địa chỉ, giờ làm việc, số điện thoại; đơn vẫn lưu nháp được.
+- **Lấy hàng không thành công:** Lần 1 và 2 đơn giữ `CONFIRMED` để xếp chuyến khác; lần 3 tự chuyển `CANCELLED`. Mỗi lần đều ghi vào hành trình kèm lý do.
 - **In nhãn vận đơn:** Trang in có mã QR/mã vận đơn.
 
 ## 3. SND-3: Đổi hoặc Hủy đơn hàng
-- **Điều kiện:** Chỉ thực hiện được khi đơn đang ở trạng thái **`CONFIRMED`** và **chưa nằm trong Trip** nào.
+- **Điều kiện:** Chỉ thực hiện được khi đơn đang ở trạng thái **`CONFIRMED`** và **không chờ trong Trip** nào (lấy hụt thì đổi, hủy lại được).
 - **Thay đổi thông tin:** Cho phép sửa người nhận, địa chỉ giao, thông tin hàng hóa, COD, dịch vụ, khung giờ lấy (không đổi địa chỉ lấy & mã vận đơn). Hệ thống tính lại phí theo bảng giá lúc tạo đơn, hiển thị bảng so sánh chênh lệch và lưu lịch sử `order_change_request` / `audit_log`.
 - **Hủy đơn:** Nhập lý do → chuyển sang `CANCELLED` (không tính công nợ hay đối soát).
 

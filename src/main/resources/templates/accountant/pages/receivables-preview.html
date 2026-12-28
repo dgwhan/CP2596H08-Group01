@@ -41,13 +41,13 @@
         <input type="hidden" name="contractId" th:value="${preview.contractId}">
         <input type="hidden" name="size" th:value="${pageSize}">
         <label>Any date in period (dd/MM/yyyy)
-            <input class="input" type="text" name="periodDate" required inputmode="numeric"
+            <input data-allow="0-9/" maxlength="10" title="dd/MM/yyyy" class="input" type="text" name="periodDate" required inputmode="numeric"
                    pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" placeholder="dd/MM/yyyy"
                    th:value="${dateInput != null ? dateInput : #temporals.format(preview.ref, 'dd/MM/yyyy')}">
         </label>
         <button class="btn btn--secondary" type="submit">Change period</button>
         <label>Waybill
-            <input class="input" type="search" name="q" placeholder="Search waybill..." th:value="${query}">
+            <input maxlength="100" class="input" type="search" name="q" placeholder="Search waybill..." th:value="${query}">
         </label>
         <label class="ar-preview-checkbox">
             <input type="checkbox" name="priorOnly" value="true" th:checked="${priorOnly}"> Prior period only

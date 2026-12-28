@@ -1,4 +1,4 @@
-package com.example.logistics.sender.repository;
+package com.example.logistics.pricing.repository;
 
 import com.example.logistics.entities.PriceRate;
 import org.springframework.data.jpa.repository.EntityGraph;

@@ -1,20 +1,15 @@
-package com.example.logistics.order;
+package com.example.logistics.order.controller;
 
 import com.example.logistics.auth.SecurityConfig;
-import com.example.logistics.complaint.service.ComplaintService;
 import com.example.logistics.entities.*;
 import com.example.logistics.entities.enums.OrderStatus;
 import com.example.logistics.entities.enums.ServiceType;
 import com.example.logistics.location.ProvinceRepository;
 import com.example.logistics.location.WardCatalogRepository;
-import com.example.logistics.order.controller.SenderOrderController;
-import com.example.logistics.order.repository.OrderFeeLineRepository;
 import com.example.logistics.order.repository.OrderItemRepository;
-import com.example.logistics.order.repository.OrderStatusHistoryRepository;
+import com.example.logistics.order.service.OrderChangeService;
+import com.example.logistics.order.service.OrderCreationService;
 import com.example.logistics.order.service.OrderImportService;
-import com.example.logistics.order.service.OrderLabelWriter;
-import com.example.logistics.order.service.OrderService;
-import com.example.logistics.sender.repository.OrderChangeRequestRepository;
 import com.example.logistics.sender.repository.PickupAddressRepository;
 import com.example.logistics.sender.service.SenderService;
 import com.example.logistics.tracking.repository.ShipmentOrderRepository;
@@ -26,34 +21,41 @@ import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Form dùng chung cho tạo đơn (SND-2) và thay đổi đơn (SND-3). */
-@WebMvcTest(SenderOrderController.class)
-@Import(SecurityConfig.class)
+@WebMvcTest({OrderCreationController.class, OrderChangeController.class})
+@Import({SecurityConfig.class, SenderOrders.class, OrderFormPage.class})
 @WithMockUser(username = "me@test", roles = "SENDER")
 class OrderFormPageTest {
     @Autowired MockMvc mvc;
-    @MockitoBean OrderService service;
+    @MockitoBean OrderCreationService service;
+    @MockitoBean OrderChangeService changeService;
     @MockitoBean OrderImportService imports;
-    @MockitoBean OrderLabelWriter labels;
     @MockitoBean ShipmentOrderRepository orders;
     @MockitoBean OrderItemRepository items;
-    @MockitoBean OrderFeeLineRepository fees;
-    @MockitoBean OrderStatusHistoryRepository history;
-    @MockitoBean OrderChangeRequestRepository changes;
     @MockitoBean SenderService senders;
-    @MockitoBean ComplaintService complaints;
     @MockitoBean PickupAddressRepository addresses;
     @MockitoBean ProvinceRepository provinces;
     @MockitoBean WardCatalogRepository wards;
@@ -91,6 +93,34 @@ class OrderFormPageTest {
     }
 
     @Test
+    void severalOrdersAreCreatedTogetherAndErrorsKeepEveryOrderOnTheForm() throws Exception {
+        MockHttpServletRequestBuilder complete = twoOrders().param("more[0].weightKg", "4");
+        when(service.saveAll(eq("me@test"), any(), eq(true))).thenReturn(List.of(
+                new OrderCreationService.Saved("KG1", null), new OrderCreationService.Saved("KG2", null)));
+        mvc.perform(complete).andExpect(redirectedUrl("/orders"))
+                .andExpect(flash().attribute("ok", "2 orders sent to KARGO: KG1, KG2."));
+
+        mvc.perform(twoOrders().param("more[0].weightKg", "0")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("name=\"more[0].weightKg\"")))
+                .andExpect(content().string(containsString("Weight must be greater than 0.")))
+                .andExpect(content().string(containsString("Order 2")));
+        verify(service, times(1)).saveAll(any(), any(), anyBoolean());
+    }
+
+    private static MockHttpServletRequestBuilder twoOrders() {
+        MockHttpServletRequestBuilder r = post("/orders").with(csrf()).param("send", "true")
+                .param("pickupContact", "An").param("pickupPhone", "0901000001").param("pickupWardCode", "W1")
+                .param("pickupAddressLine", "1 A").param("pickupDate", LocalDate.now().toString()).param("pickupSlot", "MORNING")
+                .param("recipientName", "Binh").param("recipientPhone", "0912345678").param("deliveryWardCode", "W1")
+                .param("deliveryAddressLine", "2 B").param("weightKg", "1");
+        for (String prefix : List.of("", "more[0].")) {
+            r.param(prefix + "goodsType", "CLOTHING").param(prefix + "quantity", "1").param(prefix + "lengthCm", "10")
+                    .param(prefix + "widthCm", "10").param(prefix + "heightCm", "10").param(prefix + "serviceType", "STANDARD");
+        }
+        return r;
+    }
+
+    @Test
     void pendingOrderStillUsesTheEditForm() throws Exception {
         order.setStatus(OrderStatus.PENDING);
         mvc.perform(get("/orders/KG1/edit")).andExpect(content().string(containsString("Save changes")))
@@ -99,12 +129,12 @@ class OrderFormPageTest {
 
     @Test
     void changeFormLocksThePickupAddress() throws Exception {
-        when(service.isChangeable(order)).thenReturn(true);
+        when(changeService.isChangeable(order)).thenReturn(true);
         mvc.perform(get("/orders/KG1/change")).andExpect(content().string(containsString("1 Pickup St")))
                 .andExpect(content().string(containsString("Review changes")))
                 .andExpect(content().string(not(containsString("id=\"pickupProvince\""))));
 
-        when(service.isChangeable(order)).thenReturn(false);
+        when(changeService.isChangeable(order)).thenReturn(false);
         mvc.perform(get("/orders/KG1/change")).andExpect(redirectedUrl("/orders/KG1"));
     }
 }

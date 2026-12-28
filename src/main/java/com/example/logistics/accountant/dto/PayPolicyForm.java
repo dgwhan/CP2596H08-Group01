@@ -29,12 +29,12 @@ public class PayPolicyForm {
 
     @NotNull
     @DecimalMin("0.00")
-    @Digits(integer = 16, fraction = 2)
+    @Digits(integer = 12, fraction = 2)
     private BigDecimal perOrderAmount;
 
     @NotNull
     @DecimalMin("0.00")
-    @Digits(integer = 16, fraction = 2)
+    @Digits(integer = 12, fraction = 2)
     private BigDecimal perTripAmount;
 
     private List<BonusMetric> bonusMetrics = new ArrayList<>();
@@ -42,25 +42,25 @@ public class PayPolicyForm {
     private List<@Valid BonusTierForm> bonusTiers = new ArrayList<>();
 
     @DecimalMin("0.00")
-    @Digits(integer = 16, fraction = 2)
+    @Digits(integer = 12, fraction = 2)
     private BigDecimal latePenaltyAmount;
 
     @DecimalMin("0.00")
-    @Digits(integer = 16, fraction = 2)
+    @Digits(integer = 12, fraction = 2)
     private BigDecimal failPenaltyAmount;
 
     @DecimalMin("0.00")
-    @Digits(integer = 16, fraction = 2)
+    @Digits(integer = 12, fraction = 2)
     private BigDecimal remoteOrderAmount;
 
     @DecimalMin("0.00")
-    @Digits(integer = 16, fraction = 2)
+    @Digits(integer = 12, fraction = 2)
     private BigDecimal fuelPerTripAmount;
 
     private AllowanceMode allowanceMode;
 
     @DecimalMin("0.00")
-    @Digits(integer = 16, fraction = 2)
+    @Digits(integer = 12, fraction = 2)
     private BigDecimal allowanceAmount;
 
     private List<@Valid EventAdjustmentForm> eventAdjustments = new ArrayList<>();

@@ -2,16 +2,20 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{shared/layout/base :: page('Overview', 'snd-dashboard', ~{::section})}">
 <body>
-<section>
+<section class="dash">
   <link rel="stylesheet" th:href="@{/sender/styles/dashboard.css}">
   <div class="page-header">
     <div>
       <h1 th:text="${sender.name}"></h1>
-      <p class="page-header__meta" th:text="${sender.code}"></p>
+      <p class="page-header__meta" th:text="|Customer code ${sender.code}|"></p>
     </div>
-    <a class="btn btn--secondary" th:href="@{/sender/export(from=${d.from},to=${d.to})}">Export to Excel</a>
+    <div class="btn-group">
+      <a class="btn btn--secondary" th:href="@{/sender/export(from=${d.from},to=${d.to})}">Export to Excel</a>
+      <a class="btn btn--primary" th:if="${canOrder and hasPrices}" th:href="@{/orders/new}">New order</a>
+    </div>
   </div>
   <div th:replace="~{fragments/flash :: flash}"></div>
+  <div th:replace="~{sender/components/payout-hold :: notice}"></div>
   <div class="alert alert--warning" th:unless="${canOrder}" role="alert">
     Your account is suspended. You can view past data but cannot create new orders.
   </div>
@@ -25,11 +29,12 @@
 
   <div class="dash-charts">
     <div th:replace="~{sender/components/orders-chart :: card(${d})}"></div>
-    <div th:replace="~{sender/components/delivery-result-chart :: card(${d})}"></div>
+    <div th:replace="~{sender/components/order-stages :: card(${d})}"></div>
   </div>
 
   <div class="card">
-    <div class="card__header"><h2>Service history</h2></div>
+    <div class="card__header"><h2>Orders in this period</h2>
+      <a th:href="@{/orders}">View all orders</a></div>
     <div class="table-wrap">
       <table class="table">
         <thead><tr><th>Waybill</th><th>Created</th><th>Deliver to</th><th>Service</th><th class="num">COD</th><th class="num">Fee</th><th>Status</th></tr></thead>

@@ -1,5 +1,6 @@
 package com.example.logistics.complaint.controller;
 
+import com.example.logistics.common.storage.DocumentStore;
 import com.example.logistics.complaint.dto.ComplaintForm;
 import com.example.logistics.complaint.repository.ComplaintEvidenceRepository;
 import com.example.logistics.complaint.repository.ComplaintRepository;
@@ -7,7 +8,7 @@ import com.example.logistics.complaint.service.ComplaintService;
 import com.example.logistics.entities.Complaint;
 import com.example.logistics.entities.ShipmentOrder;
 import com.example.logistics.entities.enums.ComplaintType;
-import com.example.logistics.sender.service.DocumentStore;
+import com.example.logistics.order.service.ComplaintWindow;
 import com.example.logistics.sender.service.SenderService;
 import com.example.logistics.tracking.repository.ShipmentOrderRepository;
 import jakarta.validation.Valid;
@@ -33,6 +34,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class SenderComplaintController {
     private final ComplaintService service;
+    private final ComplaintWindow window;
     private final ComplaintRepository complaints;
     private final ComplaintEvidenceRepository evidence;
     private final ShipmentOrderRepository orders;
@@ -49,7 +51,7 @@ public class SenderComplaintController {
     @GetMapping("/new")
     public String form(Principal p, @RequestParam String order, Model model, RedirectAttributes ra) {
         ShipmentOrder o = ownOrder(p, order);
-        String problem = service.problem(o);
+        String problem = window.problem(o);
         if (problem != null) {
             ra.addFlashAttribute("error", problem);
             return "redirect:/orders/" + o.getWaybillNo();

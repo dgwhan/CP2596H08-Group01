@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<!-- SND-D: đơn trong kỳ đang ở bước nào, cộng lại bằng tổng số đơn. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div class="card" th:fragment="card(d)">
+  <div class="card__header"><h2>Where your orders are</h2></div>
+  <div class="card__body">
+    <ul class="stage-list">
+      <li class="stage" th:each="s : ${d.stages()}" th:classappend="${s.count == 0} ? 'stage--none'">
+        <span class="stage__label" th:text="${s.label}"></span>
+        <span class="stage__count" th:text="${#numbers.formatInteger(s.count, 1, 'COMMA')}"></span>
+        <span class="stage__track" aria-hidden="true"><span class="stage__bar" th:if="${s.count > 0}" th:style="|--value: ${s.count * 100.0 / d.total}%|"></span></span>
+      </li>
+    </ul>
+    <p class="stage-note" th:if="${d.inComplaint > 0}">
+      <svg class="icon icon--sm" aria-hidden="true"><use href="#i-flag"/></svg>
+      <a th:href="@{/complaints}" th:text="${d.inComplaint == 1} ? '1 order has an open complaint' : |${#numbers.formatInteger(d.inComplaint, 1, 'COMMA')} orders have an open complaint|"></a></p>
+  </div>
+</div>
+</body>
+</html>

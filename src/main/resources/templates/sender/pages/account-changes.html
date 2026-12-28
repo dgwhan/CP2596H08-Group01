@@ -5,8 +5,9 @@
 <section>
   <div class="page-header"><h1>Account changes</h1></div>
   <div th:replace="~{fragments/flash :: flash}"></div>
+  <div th:replace="~{sender/components/payout-hold :: notice}"></div>
 
-  <div th:replace="~{sender/components/bank-account-form :: card}"></div>
+  <div th:replace="~{sender/components/bank-account-form :: card(${sender.bankAccount})}"></div>
 
   <div th:replace="~{sender/components/business-upgrade-form :: card(${sender})}"></div>
 

@@ -145,7 +145,7 @@
           <input type="hidden" name="tab" value="lines">
           <input type="hidden" name="size" th:value="${linePageSize}">
           <label>Waybill
-            <input class="input" type="search" name="q" placeholder="Search waybill..." th:value="${lineQuery}">
+            <input maxlength="100" class="input" type="search" name="q" placeholder="Search waybill..." th:value="${lineQuery}">
           </label>
           <button class="btn btn--secondary" type="submit">Filter</button>
           <a class="btn btn--ghost" th:href="@{/receivables/invoices/{id}(id=${invoiceId},tab='lines',size=${linePageSize})}">Clear</a>
@@ -267,7 +267,7 @@
 
         <div class="ar-history-dialog__toolbar filter-bar">
           <label>Search
-            <input class="input" type="search" id="ar-modal-search" placeholder="Search...">
+            <input maxlength="100" class="input" type="search" id="ar-modal-search" placeholder="Search...">
           </label>
           <label id="ar-modal-filter-1-wrap">
             <span id="ar-modal-filter-1-label">Method</span>

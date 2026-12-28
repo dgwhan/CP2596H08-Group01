@@ -61,7 +61,7 @@
       <input type="hidden" name="asOf" th:value="${#temporals.format(detail.asOf, 'dd/MM/yyyy')}">
       <input type="hidden" name="bucket" th:value="${detail.bucket}">
       <input type="hidden" name="size" th:value="${detail.page.size}">
-      <label>Invoice search<input class="input" type="search" name="q" placeholder="Search invoice no..." th:value="${query}"></label>
+      <label>Invoice search<input maxlength="100" class="input" type="search" name="q" placeholder="Search invoice no..." th:value="${query}"></label>
       <button class="btn btn--secondary" type="submit">Search</button>
       <a class="btn btn--ghost" th:if="${!#strings.isEmpty(query)}"
          th:href="@{/receivables/aging/{id}(id=${detail.sender.id},asOf=${#temporals.format(detail.asOf, 'dd/MM/yyyy')},bucket=${detail.bucket},size=${detail.page.size})}">Clear</a>
