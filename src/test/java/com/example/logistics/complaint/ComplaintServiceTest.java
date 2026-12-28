@@ -2,6 +2,7 @@ package com.example.logistics.complaint;
 
 import com.example.logistics.auth.repository.UserAccountRepository;
 import com.example.logistics.common.audit.AuditService;
+import com.example.logistics.common.storage.DocumentStore;
 import com.example.logistics.complaint.dto.ComplaintForm;
 import com.example.logistics.complaint.repository.*;
 import com.example.logistics.complaint.service.ComplaintResolved;
@@ -9,7 +10,7 @@ import com.example.logistics.complaint.service.ComplaintService;
 import com.example.logistics.entities.*;
 import com.example.logistics.entities.enums.*;
 import com.example.logistics.order.repository.OrderStatusHistoryRepository;
-import com.example.logistics.sender.service.DocumentStore;
+import com.example.logistics.order.service.ComplaintWindow;
 import com.example.logistics.sender.service.SenderService;
 import com.example.logistics.tracking.repository.ShipmentOrderRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,8 +45,9 @@ class ComplaintServiceTest {
     private final UserAccountRepository users = mock(UserAccountRepository.class);
     private final DocumentStore documents = mock(DocumentStore.class);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
+    private final ComplaintWindow window = new ComplaintWindow(orders, orderHistory);
     private final ComplaintService service = new ComplaintService(complaints, evidence,
-            mock(ComplaintHistoryRepository.class), compensations, orders, orderHistory, senders, users, documents,
+            mock(ComplaintHistoryRepository.class), compensations, orders, window, senders, users, documents,
             mock(AuditService.class), events);
     private final Customer me = new Customer();
     private final ShipmentOrder order = new ShipmentOrder();
@@ -66,18 +68,18 @@ class ComplaintServiceTest {
 
     @Test
     void deliveredOrderFollowsTheContractDeadlineAndOthersHaveNone() {
-        assertThat(service.problem(order)).isNull();
+        assertThat(window.problem(order)).isNull();
         order.setStatus(OrderStatus.PENDING);
-        assertThat(service.problem(order)).contains("not accepted");
+        assertThat(window.problem(order)).contains("not accepted");
 
         deliveredDaysAgo(3);
         order.setContract(new Contract());
         when(orders.complaintDeadlineDays(5L)).thenReturn((short) 3);
-        assertThat(service.problem(order)).isNull(); // ngày cuối vẫn được
+        assertThat(window.problem(order)).isNull(); // ngày cuối vẫn được
         deliveredDaysAgo(4);
-        assertThat(service.problem(order)).contains("3-day");
+        assertThat(window.problem(order)).contains("3-day");
         order.setContract(null); // không hợp đồng: mặc định 7 ngày
-        assertThat(service.problem(order)).isNull();
+        assertThat(window.problem(order)).isNull();
         deliveredDaysAgo(8);
         assertThatThrownBy(() -> submit(ComplaintType.DAMAGED, 0)).hasMessageContaining("has ended");
     }

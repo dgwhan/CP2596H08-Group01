@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('COD statement', 'snd-cod', ~{::section})}">
+<body>
+<section class="dash" th:with="zone=${T(java.time.ZoneId).of('Asia/Ho_Chi_Minh')}">
+  <link rel="stylesheet" th:href="@{/sender/styles/dashboard.css}">
+  <div class="page-header">
+    <div>
+      <h1 th:text="|COD statement ${#temporals.format(s.periodFrom, 'dd/MM/yyyy')} - ${#temporals.format(s.periodTo, 'dd/MM/yyyy')}|"></h1>
+      <span th:replace="~{fragments/status-badge :: status(${s.status}, ${s.status.label})}"></span>
+      <p class="page-header__meta" th:text="|Contract ${s.contract.contractNo}|"></p>
+    </div>
+    <a class="btn btn--secondary" th:href="@{/sender/cod}">All statements</a>
+  </div>
+
+  <div class="dash-charts dash-charts--side">
+    <div>
+      <div class="card">
+        <div class="card__header"><h2>Payout</h2></div>
+        <div class="card__body">
+          <dl class="order-doc__totals">
+            <div><dt>COD collected</dt><dd th:text="|${#numbers.formatDecimal(s.totalCod, 1, 'COMMA', 0, 'POINT')} ₫|"></dd></div>
+            <div><dt>Fees</dt><dd th:text="|${#numbers.formatDecimal(s.totalFee, 1, 'COMMA', 0, 'POINT')} ₫|"></dd></div>
+            <div class="order-doc__grand-total"><dt>Net payout</dt><dd th:text="|${#numbers.formatDecimal(s.netPayable, 1, 'COMMA', 0, 'POINT')} ₫|"></dd></div>
+          </dl>
+          <p class="field__help" th:if="${s.bankAccount != null}"
+             th:text="|To ${s.bankAccount.bankName}, account ending ${#strings.substring(s.bankAccount.accountNumber, T(java.lang.Math).max(0, #strings.length(s.bankAccount.accountNumber) - 4))}, ${s.bankAccount.accountHolder}|"></p>
+          <p class="field__help" th:if="${s.status.name() == 'SENT'}">Check the orders on this statement. If a COD amount is wrong, open the order and choose File a complaint before KARGO closes the period.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card__header"><h2>History</h2></div>
+        <ol class="card__body timeline">
+          <li class="timeline__item" th:if="${s.paidAt != null}">
+            <div class="timeline__time" th:text="${#temporals.format(s.paidAt.atZone(zone), 'dd/MM/yyyy')}"></div>
+            <div class="timeline__body"><div class="timeline__title">Money transferred</div>
+              <div class="timeline__place" th:if="${s.transferRef != null}" th:text="|Transfer reference ${s.transferRef}|"></div></div></li>
+          <li class="timeline__item" th:if="${s.closedAt != null}">
+            <div class="timeline__time" th:text="${#temporals.format(s.closedAt.atZone(zone), 'dd/MM/yyyy')}"></div>
+            <div class="timeline__body"><div class="timeline__title">Statement closed</div></div></li>
+          <li class="timeline__item" th:if="${s.sentAt != null}">
+            <div class="timeline__time" th:text="${#temporals.format(s.sentAt.atZone(zone), 'dd/MM/yyyy')}"></div>
+            <div class="timeline__body"><div class="timeline__title">Statement sent to you</div></div></li>
+        </ol>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card__header"><h2>Details by order</h2></div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Waybill</th><th>Item</th><th class="num">Amount</th></tr></thead>
+          <tbody>
+            <tr th:each="l : ${lines}">
+              <td><a class="code" th:href="@{/orders/{no}(no=${l.order.waybillNo})}" th:text="${l.order.waybillNo}"></a></td>
+              <td th:text="${l.lineType.label}"></td>
+              <td class="num" th:text="|${#numbers.formatDecimal(l.amount, 1, 'COMMA', 0, 'POINT')} ₫|"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <nav th:replace="~{shared/components/pager :: pager(${lines}, |/sender/cod/statements/${s.id}|, null)}"></nav>
+    </div>
+  </div>
+</section>
+</body>
+</html>

@@ -358,8 +358,6 @@ public class PayrollPeriodService {
             line.setBonusAmount(BigDecimal.ZERO);
             line.setAllowanceAmount(BigDecimal.ZERO);
             line.setPenaltyAmount(BigDecimal.ZERO);
-            // TODO: stays zero until the COD API exists; payroll calculation will then deduct from staff_cod_debt.
-            line.setCodDebtDeduct(BigDecimal.ZERO);
             line.setNetPay(BigDecimal.ZERO);
             roster.add(line);
         }

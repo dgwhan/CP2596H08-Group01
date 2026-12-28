@@ -3,7 +3,7 @@ package com.example.logistics.accountant.exception;
 /**
  * Indicates that a billing request cannot be completed for the current data.
  */
-public class ArBillingException extends RuntimeException {
+public class ArBillingException extends IllegalStateException {
     /**
      * Creates a billing exception with a user-facing explanation.
      *

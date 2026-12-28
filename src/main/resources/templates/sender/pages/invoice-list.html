@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Invoices', 'snd-invoices', ~{::section})}">
+<body>
+<section class="dash">
+  <link rel="stylesheet" th:href="@{/sender/styles/dashboard.css}">
+  <div class="page-header">
+    <div>
+      <h1>Invoices</h1>
+      <p class="page-header__meta" th:if="${o.contract != null}"
+         th:text="|Contract ${o.contract.contractNo}, payment due ${o.contract.paymentTermDays} days after the invoice date|"></p>
+      <p class="page-header__meta" th:if="${o.contract == null}">Invoices are only used with a running contract. Without one, shipping fees are taken from your COD.</p>
+    </div>
+  </div>
+  <div th:replace="~{fragments/flash :: flash}"></div>
+
+  <dl class="card dash-stats" th:with="limit=${o.contract?.creditLimit}">
+    <div th:replace="~{sender/components/money-stat :: stat('Left to pay', ${o.outstanding}, 'On all issued invoices')}"></div>
+    <div th:replace="~{sender/components/money-stat :: stat('Overdue', ${o.overdue}, ${o.overdue.signum() > 0 ? 'Past the due date, please pay now' : 'Nothing is late'})}"></div>
+    <div th:replace="~{sender/components/money-stat :: stat('Not invoiced yet', ${o.unbilled}, 'Finished orders for the next invoice')}"></div>
+    <div th:replace="~{sender/components/money-stat :: stat('Credit left', ${o.creditLeft},
+        ${o.creditLeft == null ? 'No credit limit on your account' : (o.creditLeft.signum() < 0 ? 'Over your limit of ' : 'Of your limit of ') + #numbers.formatDecimal(limit, 1, 'COMMA', 0, 'POINT') + ' ₫'})}"></div>
+  </dl>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Invoice</th><th>Issued</th><th>Due</th><th class="num">Total</th><th class="num">Left to pay</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr th:each="i : ${o.invoices}" th:with="v=${i.invoice}">
+            <td><a class="code" th:href="@{/sender/invoices/{id}(id=${v.id})}" th:text="${v.invoiceNo}"></a></td>
+            <td th:text="${#temporals.format(v.issueDate, 'dd/MM/yyyy')}"></td>
+            <td th:text="${#temporals.format(v.dueDate, 'dd/MM/yyyy')}"></td>
+            <td class="num" th:text="|${#numbers.formatDecimal(i.effectiveTotal, 1, 'COMMA', 0, 'POINT')} ₫|"></td>
+            <td class="num" th:text="|${#numbers.formatDecimal(i.balance, 1, 'COMMA', 0, 'POINT')} ₫|"></td>
+            <td>
+              <span th:replace="~{sender/components/invoice-status :: badge(${v.status.name()}, ${i.overdue})}"></span>
+              <div class="field__help" th:if="${#sets.contains(checking, v.id)}">Payment slip being checked</div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="empty-state" th:if="${#lists.isEmpty(o.invoices)}">
+      <svg class="icon" aria-hidden="true"><use href="#i-receipt"/></svg>
+      <p>You have no invoices yet.</p>
+    </div>
+  </div>
+</section>
+</body>
+</html>

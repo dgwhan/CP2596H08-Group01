@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<!-- EXE-4, phía Sender: các lần giao thất bại và việc Sender có thể yêu cầu khi KARGO đang giữ hàng. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div class="card" th:fragment="card(order, failed, requestable, redelivery, changes, today, lastDay)"
+     th:with="open=${!#lists.isEmpty(changes) and changes[0].status.name() == 'PENDING'}, isFailed=${order.status.name() == 'DELIVERY_FAILED'}"
+     th:if="${requestable or !#lists.isEmpty(failed) or (!#lists.isEmpty(changes) and changes[0].status.name() == 'PENDING')}">
+  <div class="card__header"><h2 th:text="${isFailed} ? 'Delivery failed: what should KARGO do?' : 'Delivery'"></h2></div>
+  <div class="card__body">
+    <ul class="attempt-list" th:unless="${#lists.isEmpty(failed)}">
+      <li th:each="a : ${failed}"><strong th:text="|Attempt ${a.attemptNo} of 3: ${a.reason}|"></strong>
+        <span class="text-muted" th:text="|${#temporals.format(a.at, 'dd/MM/yyyy HH:mm')}${a.note == null ? '' : ', ' + a.note}|"></span></li>
+    </ul>
+
+    <th:block th:if="${open}">
+      <p th:text="|${changes[0].type.label}: waiting for KARGO to answer. The parcel is not sent out for delivery until then.|"></p>
+      <form method="post" th:action="@{/orders/{no}/withdraw-request(no=${order.waybillNo})}">
+        <button class="btn btn--secondary" type="submit">Withdraw request</button>
+      </form>
+    </th:block>
+
+    <th:block th:if="${requestable}">
+      <p th:if="${isFailed and redelivery == null}">If you do nothing, KARGO tries again. After 3 failed deliveries the parcel comes back to you.</p>
+      <p th:if="${redelivery != null}" th:text="|You asked KARGO to deliver again ${redelivery}|"></p>
+      <p th:unless="${isFailed}">KARGO has the parcel. You can still correct the recipient or ask for it back.</p>
+      <div class="btn-group">
+        <button class="btn btn--primary" type="button" data-dialog-open="redeliver" th:if="${isFailed}">Deliver again</button>
+        <a class="btn btn--secondary" th:href="@{/orders/{no}/recipient(no=${order.waybillNo})}">Change recipient or COD</a>
+        <button class="btn btn--secondary" type="button" data-dialog-open="return-early">Return to me</button>
+      </div>
+
+      <dialog class="modal" id="redeliver" aria-labelledby="redeliver-title" th:if="${isFailed}">
+        <form method="post" th:action="@{/orders/{no}/redeliver(no=${order.waybillNo})}">
+          <h2 id="redeliver-title">Deliver again</h2>
+          <p>Agree on a day with the recipient first. The courier sees your note.</p>
+          <div class="field"><label class="field__label" for="from">Deliver from</label>
+            <input class="input" id="from" name="from" type="date" required th:min="${today}" th:max="${lastDay}" th:value="${today}"></div>
+          <div class="field"><label class="field__label" for="note">Note for the courier (optional)</label>
+            <input class="input" id="note" name="note" maxlength="150"></div>
+          <div class="btn-group">
+            <button class="btn btn--primary" type="submit">Deliver again</button>
+            <button class="btn btn--secondary" type="button" data-dialog-close>Back</button>
+          </div>
+        </form>
+      </dialog>
+      <dialog class="modal" id="return-early" aria-labelledby="return-title">
+        <form method="post" th:action="@{/orders/{no}/return(no=${order.waybillNo})}">
+          <h2 id="return-title">Return this parcel to me?</h2>
+          <p>KARGO stops delivering and brings the parcel back to the pickup address. The shipping fee is still charged and no COD is collected.</p>
+          <div class="field"><label class="field__label" for="return-reason">Reason</label>
+            <input class="input" id="return-reason" name="reason" required maxlength="200"></div>
+          <div class="btn-group">
+            <button class="btn btn--danger" type="submit">Ask for return</button>
+            <button class="btn btn--secondary" type="button" data-dialog-close>Back</button>
+          </div>
+        </form>
+      </dialog>
+    </th:block>
+  </div>
+</div>
+</body>
+</html>

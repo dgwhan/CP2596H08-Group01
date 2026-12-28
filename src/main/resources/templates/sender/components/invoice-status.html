@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<!-- Quá hạn không phải trạng thái lưu trong DB mà tính theo hạn thanh toán, nên truyền riêng. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<span th:fragment="badge(status, overdue)" class="badge"
+      th:classappend="${overdue} ? 'badge--overdue' : |badge--${#strings.replace(#strings.toLowerCase(status), '_', '-')}|"
+      th:text="${overdue} ? 'Overdue' : (${status == 'PAID'} ? 'Paid' : (${status == 'PARTIALLY_PAID'} ? 'Partly paid' : 'To pay'))"></span>
+</body>
+</html>

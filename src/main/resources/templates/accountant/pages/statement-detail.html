@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{shared/layout/base :: page('Sender reconciliation', 'acc-settlements', ~{::section})}">
+<body><section class="pricing-page payroll-ui">
+  <link rel="stylesheet" th:href="@{/css/accountant/statement-detail.css}">
+  <nav th:replace="~{shared/components/breadcrumb :: trail(${breadcrumbs})}"></nav>
+  <p class="form-error" th:if="${error}" th:text="${error}"></p>
+  <p class="form-success" th:if="${message}" th:text="${message}"></p>
+  <div class="page-header"><div><h1 th:text="|${statement.statementNo} · ${statement.customerName} · ${statement.status}|">DS-0001</h1><p class="page-header__meta" th:text="|${#temporals.format(statement.periodFrom, 'dd/MM/yyyy')} – ${#temporals.format(statement.periodTo, 'dd/MM/yyyy')} · ${statement.contractNo}|">Period</p></div>
+    <div class="page-header__actions statement-detail-actions">
+    <th:block th:if="${entity.status.name() == 'DRAFT'}">
+      <button class="btn btn--primary" type="button" data-dialog-open="statement-adjustment-dialog">Add adjustment</button>
+      <form method="post" th:action="@{/accountant/settlements/{id}/close(id=${entity.id})}"
+            onsubmit="return confirm('Recheck and close this draft?')">
+        <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <button class="btn btn--primary" type="submit">Close statement</button>
+      </form>
+      <form method="post" th:action="@{/accountant/settlements/{id}/recalculate(id=${entity.id})}">
+        <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <button class="btn btn--secondary" type="submit">Recalculate</button>
+      </form>
+      <form method="post" th:action="@{/accountant/settlements/{id}/cancel(id=${entity.id})}"
+            onsubmit="return confirm('Cancel this draft reconciliation?')">
+        <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <button class="btn btn--ghost" type="submit">Cancel draft</button>
+      </form>
+    </th:block>
+      <button class="btn btn--secondary" type="button" data-dialog-open="statement-transfer-dialog"
+              th:if="${entity.status.name() == 'CLOSED'}">Record transfer</button>
+      <a class="btn btn--secondary" th:href="@{/accountant/settlements/{id}/print(id=${entity.id})}">Print</a>
+    </div>
+  </div>
+  <div class="surface workspace-section"><h2>Statement totals · all lines</h2>
+    <div class="summary-strip">
+      <article class="summary-strip__item"><span>Total COD</span><strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(entity.totalCod)}">0 đ</strong></article>
+      <article class="summary-strip__item"><span>Total fees</span><strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(entity.totalFee)}">0 đ</strong></article>
+      <article class="summary-strip__item"><span>Adjustments and carry-over</span><strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(entity.netPayable.subtract(entity.totalCod).add(entity.totalFee))}">0 đ</strong></article>
+      <article class="summary-strip__item summary-strip__item--accent"><span>Net payable</span><strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(entity.netPayable)}">0 đ</strong></article>
+    </div>
+  </div>
+  <nav class="tab-strip tab-strip--flush" aria-label="Statement sections">
+    <a class="tab-strip__item" th:classappend="${activeTab == 'lines'} ? 'is-active'" th:href="@{/accountant/settlements/{id}(id=${entity.id}, tab='lines')}">Statement lines</a>
+    <a class="tab-strip__item" th:if="${entity.status.name() == 'DRAFT'}" th:classappend="${activeTab == 'held'} ? 'is-active'" th:href="@{/accountant/settlements/{id}(id=${entity.id}, tab='held')}">Held orders</a>
+    <a class="tab-strip__item" th:if="${entity.status.name() == 'DRAFT'}" th:classappend="${activeTab == 'adjustments'} ? 'is-active'" th:href="@{/accountant/settlements/{id}(id=${entity.id}, tab='adjustments')}">Adjustments</a>
+  </nav>
+  <div class="surface workspace-section" th:if="${activeTab == 'lines'}"><h2>Statement lines</h2>
+    <form class="filter-bar" method="get" th:action="@{/accountant/settlements/{id}(id=${entity.id})}"><label>Waybill<input class="input" name="waybill" th:value="${waybill}" placeholder="Search waybill"></label>
+      <label>Type<select class="input select" name="type"><option value="">All types</option><option th:each="t : ${lineTypes}" th:value="${t.name()}" th:text="${t}" th:selected="${type == t.name()}"></option></select></label><button class="btn btn--secondary" type="submit">Search</button></form>
+    <div th:replace="~{shared/components/data-table :: table(~{::#line-head}, ~{::#line-body}, 'statement-lines-table')}"><table><thead id="line-head"><tr><th>Waybill / reference</th><th>Type</th><th>Note</th><th class="num">Amount</th><th th:if="${entity.status.name() == 'DRAFT'}">Hold</th></tr></thead><tbody id="line-body">
+      <tr th:if="${lines.isEmpty()}"><td th:colspan="${entity.status.name() == 'DRAFT' ? 5 : 4}" class="table-empty-state">No statement lines found.</td></tr><tr th:each="line : ${lines}"><td th:text="${line.waybillNo}">KG-001</td><td th:text="${line.lineType}">COD</td><td th:text="${line.note}">Note</td><td class="num" th:text="${line.amountDisplay}">0 đ</td>
+        <td th:if="${entity.status.name() == 'DRAFT'}"><form th:if="${line.orderId != null}" class="filter-bar" method="post" th:action="@{/accountant/settlements/{id}/holds(id=${entity.id})}">
+          <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"><input type="hidden" name="orderId" th:value="${line.orderId}">
+          <input class="input" name="reason" maxlength="255" placeholder="Reason" required><button class="btn btn--ghost" type="submit">Hold</button>
+        </form></td></tr></tbody></table></div>
+    <footer class="pagination-bar" th:if="${lines.totalPages > 0}"><span th:text="|${pagination.first}–${pagination.last} of ${pagination.total} lines|"></span><nav class="pagination-pages" aria-label="Pagination"><a class="pagination-link" th:if="${pagination.number > 0}" th:href="@{${pagination.url(pagination.number - 1, 20)}}">‹</a><th:block th:each="n : ${pagination.numbers}"><span class="pagination-current" th:if="${n == pagination.number}" th:text="${n + 1}">1</span><a class="pagination-link" th:unless="${n == pagination.number}" th:text="${n + 1}" th:href="@{${pagination.url(n, 20)}}">2</a></th:block><a class="pagination-link" th:if="${pagination.number + 1 < lines.totalPages}" th:href="@{${pagination.url(pagination.number + 1, 20)}}">›</a></nav></footer>
+  </div>
+  <div class="surface workspace-section" th:if="${entity.status.name() == 'DRAFT' and activeTab == 'held'}">
+    <h2>Held orders</h2>
+    <div th:if="${heldOrders.isEmpty()}" class="subtext">No orders are currently on hold for this period.</div>
+    <th:block th:unless="${heldOrders.isEmpty()}">
+      <div th:replace="~{shared/components/data-table :: table(~{::#held-head}, ~{::#held-body}, 'held-orders-table')}">
+        <table><thead id="held-head"><tr><th>Waybill</th><th>Reason</th><th></th></tr></thead><tbody id="held-body">
+          <tr th:each="order : ${heldOrders}"><td th:text="${order.waybillNo}">KG-001</td><td th:text="${order.holdReason}">Review</td><td><form method="post" th:action="@{/accountant/settlements/{id}/holds/{orderId}/release(id=${entity.id}, orderId=${order.id})}">
+            <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"><button class="btn btn--ghost" type="submit">Release</button>
+          </form></td></tr></tbody></table>
+      </div>
+    </th:block>
+  </div>
+  <div class="surface workspace-section" th:if="${entity.status.name() == 'DRAFT' and activeTab == 'adjustments'}">
+    <h2>Adjustments</h2>
+    <div th:replace="~{shared/components/data-table :: table(~{::#adjustment-head}, ~{::#adjustment-body}, 'statement-adjustments-table')}">
+      <table><thead id="adjustment-head"><tr><th>Note</th><th class="num">Amount</th></tr></thead><tbody id="adjustment-body">
+        <tr th:if="${lines.isEmpty()}"><td colspan="2" class="table-empty-state">No adjustments added.</td></tr>
+        <tr th:each="line : ${lines}"><td th:text="${line.note}">Manual adjustment</td><td class="num" th:text="${line.amountDisplay}">0 đ</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+  <dialog class="modal statement-adjustment-dialog" id="statement-adjustment-dialog"
+          aria-labelledby="statement-adjustment-title" th:if="${entity.status.name() == 'DRAFT'}"
+          th:attr="data-dialog-open-on-load=${adjustmentError != null}">
+    <form method="post" th:action="@{/accountant/settlements/{id}/adjustments(id=${entity.id})}">
+      <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+      <div><h2 id="statement-adjustment-title">Add adjustment</h2><p>Amount must be non-zero. Enter a note for the statement.</p></div>
+      <p class="form-error" th:if="${adjustmentError}" th:text="${adjustmentError}" role="alert"></p>
+      <label>Amount<input class="input" type="number" name="amount" step="0.01" required></label>
+      <label>Note<input class="input" name="note" maxlength="255" required></label>
+      <label>Approved compensation<select class="input" name="compensationId"><option value="">Manual adjustment</option>
+        <option th:each="compensation : ${availableCompensations}" th:value="${compensation.id}"
+                th:text="|${compensation.complaint.complaintNo} · ${T(com.example.logistics.common.ui.MoneyDisplay).vndText(compensation.amount)}|"></option>
+      </select></label>
+      <div class="btn-group"><button class="btn btn--primary" type="submit">Save adjustment</button>
+        <button class="btn btn--secondary" type="button" data-dialog-close>Cancel</button></div>
+    </form>
+  </dialog>
+  <script th:if="${adjustmentError}">document.getElementById('statement-adjustment-dialog')?.showModal();</script>
+  <dialog class="modal statement-transfer-dialog" id="statement-transfer-dialog" aria-labelledby="statement-transfer-title"
+          th:if="${entity.status.name() == 'CLOSED'}" th:attr="data-dialog-open-on-load=${transferError != null}">
+    <form method="post" th:action="@{/accountant/settlements/{id}/transfer(id=${entity.id})}">
+      <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+      <div><h2 id="statement-transfer-title">Record bank transfer</h2><p>Records the transfer to the sender’s active default bank account.</p></div>
+      <p class="form-error" th:if="${transferError}" th:text="${transferError}" role="alert"></p>
+      <label>Transfer reference<input class="input" name="transferRef" maxlength="50" required></label>
+      <label>Paid date<input class="input" type="date" name="paidDate" required></label>
+      <div class="btn-group"><button class="btn btn--primary" type="submit">Record transfer</button>
+        <button class="btn btn--secondary" type="button" data-dialog-close>Cancel</button></div>
+    </form>
+  </dialog>
+  <script th:if="${transferError}">document.getElementById('statement-transfer-dialog')?.showModal();</script>
+</section></body></html>

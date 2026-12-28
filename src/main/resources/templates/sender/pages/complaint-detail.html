@@ -13,6 +13,7 @@
   <div th:replace="~{fragments/flash :: flash}"></div>
 
   <div th:replace="~{shared/components/complaint-summary :: card(${view}, |/complaints/${c.complaintNo}|)}"></div>
+  <div th:replace="~{sender/components/compensation-progress :: card(${view.compensation})}"></div>
   <p class="field__help" th:if="${c.status.name() == 'OPEN'}">KARGO is reviewing this complaint. The result will appear here and is sent to your contact email.</p>
   <p class="field__help" th:unless="${c.status.name() == 'OPEN'}">This result is final. If you disagree, file a new complaint from the order.</p>
 </section>

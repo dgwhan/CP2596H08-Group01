@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<!-- Dispatcher duyệt yêu cầu của Sender với đơn KARGO đang giữ. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Sender requests', 'dsp-order-requests', ~{::section})}">
+<body>
+<section>
+  <div class="page-header">
+    <div>
+      <h1>Sender requests</h1>
+      <p class="page-header__meta">These parcels cannot be put on a delivery trip until you answer. An approved change applies to the order right away.</p>
+    </div>
+  </div>
+  <div th:replace="~{fragments/flash :: flash}"></div>
+
+  <div class="card">
+    <div class="card__header"><h2>Waiting for an answer</h2></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Order</th><th>Request</th><th>Details</th><th>Decision</th></tr></thead>
+        <tbody>
+          <tr th:each="r : ${pending}" th:with="o=${r.order}, d=${r.changeDetail}">
+            <td><span class="code" th:text="${o.waybillNo}"></span>
+              <div class="field__help" th:text="${o.customer.name}"></div>
+              <span th:replace="~{fragments/status-badge :: status(${o.status}, ${o.status.label})}"></span></td>
+            <td><strong th:text="${r.requestType.label}"></strong>
+              <div class="field__help" th:text="|Reason: ${r.reason}|"></div></td>
+            <td>
+              <th:block th:if="${d != null}">
+                <div th:each="f : ${d['fields']}" th:text="|${f['field']}: ${f['before'] ?: '-'} → ${f['after'] ?: '-'}|"></div>
+                <div class="field__help" th:text="|Fee difference: ${r.feeDiff.signum() > 0 ? '+' : ''}${#numbers.formatDecimal(r.feeDiff, 1, 'COMMA', 0, 'POINT')} ₫. The label on the parcel still shows the old details.|"></div>
+              </th:block>
+              <div th:if="${d == null}">Stop delivering and return the parcel to the pickup address.</div></td>
+            <td>
+              <form method="post" th:action="@{/dispatch/order-requests/{id}/approve(id=${r.id})}">
+                <button class="btn btn--primary btn--sm" type="submit" th:aria-label="|Approve request for ${o.waybillNo}|">Approve</button>
+              </form>
+              <form method="post" th:action="@{/dispatch/order-requests/{id}/reject(id=${r.id})}">
+                <label class="field__label" th:for="|reason-${r.id}|">Reason for rejecting</label>
+                <input class="input" th:id="|reason-${r.id}|" name="reason" required maxlength="255">
+                <button class="btn btn--danger btn--sm" type="submit" th:aria-label="|Reject request for ${o.waybillNo}|">Reject</button>
+              </form>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="empty-state" th:if="${pending.empty}">
+      <svg class="icon" aria-hidden="true"><use href="#i-inbox"/></svg>
+      <p>No sender is waiting for an answer.</p>
+    </div>
+    <nav th:replace="~{shared/components/pager :: pager(${pending}, '/dispatch/order-requests', null)}"></nav>
+  </div>
+
+  <div class="card" th:unless="${#lists.isEmpty(done)}">
+    <div class="card__header"><h2>Recently answered</h2></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Order</th><th>Request</th><th>Result</th><th>By</th><th>Note</th></tr></thead>
+        <tbody>
+          <tr th:each="r : ${done}">
+            <td><span class="code" th:text="${r.order.waybillNo}"></span><div class="field__help" th:text="${r.order.customer.name}"></div></td>
+            <td th:text="${r.requestType.label}"></td>
+            <td><span class="badge" th:classappend="${r.status.name() == 'APPROVED'} ? 'badge--delivered' : 'badge--rejected'"
+                      th:text="${r.status.name() == 'APPROVED'} ? 'Approved' : 'Rejected'"></span></td>
+            <td th:text="${r.decidedBy.email}"></td>
+            <td th:text="${r.decisionNote}"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+</body>
+</html>

@@ -37,7 +37,7 @@ public class OrderImportService {
             .collect(Collectors.toMap(OrderExcel.Column::field, OrderExcel.Column::header));
 
     private final OrderExcel excel;
-    private final OrderService orders;
+    private final OrderCreationService orders;
     private final SenderService senders;
     private final PickupAddressRepository addresses;
     private final WardCatalogRepository wards;

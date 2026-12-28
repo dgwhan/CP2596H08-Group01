@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Bank accounts', 'snd-bank', ~{::section})}">
+<body>
+<section class="dash">
+  <link rel="stylesheet" th:href="@{/sender/styles/dashboard.css}">
+  <div class="page-header">
+    <div>
+      <h1>Bank accounts</h1>
+      <p class="page-header__meta">KARGO pays your COD to the default account<th:block th:if="${contract != null}"
+          th:text="|, ${contract.reconCycle.name() == 'WEEKLY' ? 'once a week' : 'once a month'}|"/>.</p>
+    </div>
+    <button class="btn btn--primary" type="button" data-dialog-open="bank-new" th:disabled="${waiting != null}">Add bank account</button>
+  </div>
+  <div th:replace="~{fragments/flash :: flash}"></div>
+  <div th:replace="~{sender/components/payout-hold :: notice}"></div>
+  <div class="alert alert--danger" role="status" th:if="${rejected != null}">
+    <div><div class="alert__title">Your last bank account request was rejected.</div><th:block th:text="${rejected.reviewNote}"/></div>
+  </div>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Bank</th><th>Account holder</th><th>Account number</th><th>Used from</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+          <tr th:if="${waiting != null}">
+            <td th:text="${waiting['bankName']}"></td>
+            <td th:text="${waiting['accountHolder']}"></td>
+            <td class="code" th:text="|•••• ${#strings.substring(waiting['accountNumber'], #strings.length(waiting['accountNumber']) - 4)}|"></td>
+            <td>-</td>
+            <td><span class="badge badge--on-hold">Being checked</span></td>
+            <td></td>
+          </tr>
+          <tr th:each="b : ${accounts}">
+            <td th:text="${b.bankName}"></td>
+            <td th:text="${b.accountHolder}"></td>
+            <td class="code" th:text="|•••• ${#strings.substring(b.accountNumber, T(java.lang.Math).max(0, #strings.length(b.accountNumber) - 4))}|"></td>
+            <td th:text="${#temporals.format(b.effectiveFrom, 'dd/MM/yyyy')}"></td>
+            <td><span class="badge" th:classappend="${b.default} ? 'badge--delivered'" th:text="${b.default} ? 'Default' : 'Not in use'"></span></td>
+            <td><button class="btn btn--secondary btn--sm" type="button" th:disabled="${waiting != null}" th:data-dialog-open="|bank-${b.id}|"
+                        th:text="${b.default} ? 'Edit' : 'Use this account'"></button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="empty-state" th:if="${#lists.isEmpty(accounts) and waiting == null}">
+      <svg class="icon" aria-hidden="true"><use href="#i-bank"/></svg>
+      <p>You have no bank account yet. Add one so KARGO can pay your COD.</p>
+    </div>
+  </div>
+
+  <th:block th:if="${waiting == null}">
+    <dialog th:replace="~{sender/components/bank-account-form :: dialog('new', 'Add bank account', ${blank})}"></dialog>
+    <th:block th:each="b : ${accounts}">
+      <dialog th:replace="~{sender/components/bank-account-form :: dialog(${b.id}, ${b.default ? 'Edit bank account' : 'Use this account for COD'}, ${b})}"></dialog>
+    </th:block>
+  </th:block>
+</section>
+</body>
+</html>

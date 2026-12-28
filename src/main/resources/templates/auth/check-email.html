@@ -22,7 +22,7 @@
                     </p>
                     <div class="field">
                         <label class="field__label" for="email">Didn't get it? Resend to</label>
-                        <input class="input" id="email" name="email" type="email" th:value="${email}" required autocomplete="email">
+                        <input maxlength="150" class="input" id="email" name="email" type="email" th:value="${email}" required autocomplete="email">
                     </div>
                     <button class="btn btn--secondary btn--block" type="submit">Resend link</button>
                     <p class="auth__hint"><a th:href="@{/login}">Back to sign in</a></p>

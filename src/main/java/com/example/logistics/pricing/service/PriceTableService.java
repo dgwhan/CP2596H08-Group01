@@ -5,7 +5,7 @@ import com.example.logistics.entities.enums.PriceStatus;
 import com.example.logistics.entities.PriceTable;
 import com.example.logistics.pricing.repository.PriceTableRepository;
 import com.example.logistics.pricing.repository.SurchargeRepository;
-import com.example.logistics.sender.repository.PriceRateRepository;
+import com.example.logistics.pricing.repository.PriceRateRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -168,11 +168,13 @@ public class PriceTableService {
             throw new IllegalArgumentException("Code is required (max 30 chars)");
         if (name == null || name.isBlank())
             throw new IllegalArgumentException("Name is required");
+        if (name.trim().length() > 150)
+            throw new IllegalArgumentException("Name is too long (max 150 chars)");
         if (from == null)
             throw new IllegalArgumentException("Effective from is required");
         if (to != null && to.isBefore(from))
             throw new IllegalArgumentException("Effective to must not be before effective from");
-        if (divisor == null || divisor <= 0)
-            throw new IllegalArgumentException("Volumetric divisor must be > 0");
+        if (divisor == null || divisor <= 0 || divisor > 99_999)
+            throw new IllegalArgumentException("Volumetric divisor must be from 1 to 99999");
     }
 }

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<!-- Hợp đồng và phụ lục, chỉ đọc. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div class="pricing__block" th:fragment="terms(contract, running, inEffect, otherAppendices)">
+  <div class="pricing__head"><h2>Contract</h2></div>
+  <p th:if="${contract == null}">You have no contract. Business customers can ask KARGO for a contract with their own prices.</p>
+  <th:block th:if="${contract != null}">
+    <p><strong th:text="${contract.contractNo}"></strong>,
+      <span th:text="${contract.endDate == null} ? |From ${#temporals.format(contract.startDate, 'dd/MM/yyyy')}| : |${#temporals.format(contract.startDate, 'dd/MM/yyyy')} - ${#temporals.format(contract.endDate, 'dd/MM/yyyy')}|"></span>
+      <span class="badge" th:classappend="${running} ? 'badge--delivered' : 'badge--expired'" th:text="${running} ? 'In effect' : 'Not in effect'"></span></p>
+    <p th:unless="${running}">This contract is not in effect, so standard public prices apply.</p>
+    <p th:if="${not running and contract.note != null}">Past terms: <span th:text="${contract.note}"></span></p>
+
+    <th:block th:if="${running}">
+      <h3>Terms in effect</h3>
+      <p th:if="${contract.note}" th:text="${contract.note}"></p>
+      <p th:each="a : ${inEffect}"><strong th:text="${a.appendixNo}"></strong>
+        (<span th:text="${a.effectiveTo == null} ? |From ${#temporals.format(a.effectiveFrom, 'dd/MM/yyyy')}| : |${#temporals.format(a.effectiveFrom, 'dd/MM/yyyy')} - ${#temporals.format(a.effectiveTo, 'dd/MM/yyyy')}|"></span>): <span th:text="${a.content}"></span></p>
+      <p th:if="${contract.note == null and #lists.isEmpty(inEffect)}">No special terms.</p>
+    </th:block>
+  </th:block>
+
+  <details class="pricing__past" th:unless="${#lists.isEmpty(otherAppendices)}">
+    <summary th:text="|Appendices not in effect (${#lists.size(otherAppendices)})|"></summary>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th scope="col">No.</th><th scope="col">Period</th><th scope="col">Status</th><th scope="col">Content</th></tr></thead>
+        <tbody>
+          <tr th:each="a : ${otherAppendices}">
+            <td th:text="${a.appendixNo}"></td>
+            <td th:text="${a.effectiveTo == null} ? |From ${#temporals.format(a.effectiveFrom, 'dd/MM/yyyy')}| : |${#temporals.format(a.effectiveFrom, 'dd/MM/yyyy')} - ${#temporals.format(a.effectiveTo, 'dd/MM/yyyy')}|"></td>
+            <td th:text="${#strings.capitalize(#strings.toLowerCase(a.status))}"></td>
+            <td th:text="${a.content}"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+</div>
+</body>
+</html>

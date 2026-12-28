@@ -33,6 +33,7 @@ public class AccountChangeController {
     public String page(Principal principal, Model model) {
         Customer sender = senders.current(principal.getName());
         model.addAttribute("sender", sender);
+        model.addAttribute("payoutOnHold", service.isPayoutOnHold(sender.getId()));
         model.addAttribute("rows", requests.findByCustomerIdOrderByIdDesc(sender.getId()).stream()
                 .map(r -> new Row(r, service.read(r).fields())).toList());
         return "sender/pages/account-changes";

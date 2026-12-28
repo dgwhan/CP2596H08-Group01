@@ -2,6 +2,7 @@ package com.example.logistics.complaint.service;
 
 import com.example.logistics.auth.repository.UserAccountRepository;
 import com.example.logistics.common.audit.AuditService;
+import com.example.logistics.common.storage.DocumentStore;
 import com.example.logistics.common.util.Forms;
 import com.example.logistics.complaint.dto.ComplaintForm;
 import com.example.logistics.complaint.dto.ComplaintView;
@@ -14,7 +15,6 @@ import com.example.logistics.entities.Complaint;
 import com.example.logistics.entities.ComplaintEvidence;
 import com.example.logistics.entities.ComplaintHistory;
 import com.example.logistics.entities.Customer;
-import com.example.logistics.entities.OrderStatusHistory;
 import com.example.logistics.entities.ShipmentOrder;
 import com.example.logistics.entities.UserAccount;
 import com.example.logistics.entities.enums.CompensationMethod;
@@ -22,9 +22,7 @@ import com.example.logistics.entities.enums.CompensationStatus;
 import com.example.logistics.entities.enums.ComplaintAction;
 import com.example.logistics.entities.enums.ComplaintStatus;
 import com.example.logistics.entities.enums.ComplaintType;
-import com.example.logistics.entities.enums.OrderStatus;
-import com.example.logistics.order.repository.OrderStatusHistoryRepository;
-import com.example.logistics.sender.service.DocumentStore;
+import com.example.logistics.order.service.ComplaintWindow;
 import com.example.logistics.sender.service.SenderService;
 import com.example.logistics.tracking.repository.ShipmentOrderRepository;
 import lombok.RequiredArgsConstructor;
@@ -35,53 +33,29 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 
 /** SND-4: Sender tạo khiếu nại, Admin giải quyết một lần. */
 @Service
 @RequiredArgsConstructor
 public class ComplaintService {
     public static final int MAX_FILES = 3;
-    // đơn không có hợp đồng: dùng mức mặc định của contract.complaint_deadline_days
-    private static final int DEFAULT_DEADLINE_DAYS = 7;
     private static final ZoneId VN = ZoneId.of("Asia/Ho_Chi_Minh");
-    // KARGO chưa nhận đơn nên chưa có gì để khiếu nại
-    private static final Set<OrderStatus> NOT_ACCEPTED = EnumSet.of(
-            OrderStatus.DRAFT, OrderStatus.PENDING, OrderStatus.REJECTED, OrderStatus.CANCELLED);
-
     private final ComplaintRepository complaints;
     private final ComplaintEvidenceRepository evidence;
     private final ComplaintHistoryRepository history;
     private final CompensationRepository compensations;
     private final ShipmentOrderRepository orders;
-    private final OrderStatusHistoryRepository orderHistory;
+    private final ComplaintWindow window;
     private final SenderService senders;
     private final UserAccountRepository users;
     private final DocumentStore documents;
     private final AuditService audit;
     private final ApplicationEventPublisher events;
-
-    /** Lý do đơn không khiếu nại được, null là được. */
-    @Transactional(readOnly = true)
-    public String problem(ShipmentOrder o) {
-        if (NOT_ACCEPTED.contains(o.getStatus())) return "KARGO has not accepted this order, so there is nothing to complain about.";
-        if (o.getStatus() != OrderStatus.DELIVERED) return null; // chưa giao thì không giới hạn thời gian
-        Instant deliveredAt = orderHistory
-                .findFirstByOrderIdAndToStatusOrderByIdDesc(o.getId(), OrderStatus.DELIVERED)
-                .map(OrderStatusHistory::getChangedAt).orElse(o.getUpdatedAt());
-        // đơn truyền vào có thể đã rời session, nên không đọc hợp đồng lazy từ nó
-        int days = o.getContract() == null ? DEFAULT_DEADLINE_DAYS : orders.complaintDeadlineDays(o.getId());
-        LocalDate deadline = LocalDate.ofInstant(deliveredAt, VN).plusDays(days);
-        return LocalDate.now(VN).isAfter(deadline)
-                ? "The " + days + "-day complaint period of this order has ended." : null;
-    }
 
     @Transactional
     public String submit(String email, String waybillNo, ComplaintForm form, List<MultipartFile> uploads) {
@@ -90,7 +64,7 @@ public class ComplaintService {
         ShipmentOrder o = orders.lockByWaybillNo(waybillNo)
                 .filter(x -> x.getCustomer().getId().equals(sender.getId()))
                 .orElseThrow(() -> new IllegalArgumentException("Order not found."));
-        String problem = problem(o);
+        String problem = window.problem(o);
         if (problem != null) throw new IllegalStateException(problem);
         if (complaints.existsByOrderIdAndComplaintTypeAndStatus(o.getId(), form.getType(), ComplaintStatus.OPEN)) {
             throw new IllegalStateException("This order already has an open complaint of this type.");
@@ -155,11 +129,12 @@ public class ComplaintService {
     public ComplaintView view(Complaint c) {
         ComplaintHistory done = history
                 .findFirstByComplaintIdAndComplaintAction(c.getId(), ComplaintAction.RESOLVED).orElse(null);
+        Compensation comp = compensations.findByComplaintId(c.getId()).orElse(null);
         return new ComplaintView(c, evidence.findByComplaintIdOrderById(c.getId()),
                 LocalDateTime.ofInstant(c.getCreatedAt(), VN),
                 done == null ? null : LocalDateTime.ofInstant(done.getCreatedAt(), VN),
-                compensations.findByComplaintId(c.getId()).map(Compensation::getAmount).orElse(BigDecimal.ZERO),
-                c.getStatus() == ComplaintStatus.REJECTED && done != null ? done.getNote() : null);
+                comp == null ? BigDecimal.ZERO : comp.getAmount(),
+                c.getStatus() == ComplaintStatus.REJECTED && done != null ? done.getNote() : null, comp);
     }
 
     private void resolve(Complaint c, UserAccount admin, ComplaintStatus result, String note) {

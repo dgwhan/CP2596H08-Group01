@@ -1,14 +1,14 @@
 package com.example.logistics.pricing.service;
 
+import com.example.logistics.common.exception.ApiException;
 import com.example.logistics.entities.*;
 import com.example.logistics.entities.enums.*;
-import com.example.logistics.common.exception.ApiException;
+import com.example.logistics.fleet.repository.FleetHubRepository;
 import com.example.logistics.location.WardCatalogRepository;
 import com.example.logistics.pricing.dto.QuoteRequest;
 import com.example.logistics.pricing.dto.QuoteResponse;
 import com.example.logistics.pricing.repository.*;
-import com.example.logistics.sender.repository.PriceRateRepository;
-import com.example.logistics.sender.service.SenderService;
+import com.example.logistics.pricing.repository.PriceRateRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -18,31 +18,46 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.*;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
 public class PricingService {
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
-    private final SenderService senders;
+    private final PriceTableRepository priceTables;
     private final WardCatalogRepository wards;
     private final PriceRateRepository rates;
     private final SurchargeRepository surcharges;
     private final ContractScopeRepository scopes;
     private final NetworkVersionRepository networks;
     private final ServiceAreaRepository serviceAreas;
+    private final FleetHubRepository hubs;
+
+    /**
+     * Bảng giá của Accountant sẽ dùng để tính phí: hợp đồng đang chạy thì chỉ lấy bảng của hợp đồng, không thì bảng công khai.
+     * Rỗng: bảng chưa có hoặc hết hiệu lực, {@link #quote} cũng từ chối nên chưa gửi đơn được.
+     */
+    public Optional<PriceTable> priceTable(Customer customer, LocalDate today) {
+        if (customer.hasRunningContract(today)) {
+            return Optional.ofNullable(customer.getContract().getPriceTable())
+                    .filter(t -> t.getStatus() == PriceStatus.ACTIVE && !today.isBefore(t.getEffectiveFrom())
+                            && (t.getEffectiveTo() == null || !today.isAfter(t.getEffectiveTo())));
+        }
+        return priceTables.findPublic(PriceStatus.ACTIVE, today);
+    }
 
     // noRollbackFor: lưu đơn Nháp vẫn chạy tiếp khi chưa tính được phí
     @Transactional(readOnly = true, noRollbackFor = ApiException.class)
-    public QuoteResponse quote(String loginEmail, QuoteRequest request) {
-        Customer sender = senders.current(loginEmail);
-        if (!SenderService.canCreateOrder(sender)) {
+    public QuoteResponse quote(Customer sender, QuoteRequest request) {
+        if (sender.getStatus() != CustomerStatus.ACTIVE) {
             throw error("SENDER_NOT_ACTIVE", "Your account is not active, so you cannot create orders.", HttpStatus.FORBIDDEN);
         }
 
         LocalDate pricingDate = request.pickupDate();
         Contract contract = sender.getContract();
-        boolean activeContract = SenderService.hasRunningContract(sender, pricingDate);
+        boolean activeContract = sender.hasRunningContract(pricingDate);
         PriceTable table;
         if (activeContract && contract.getPriceTable() != null) {
             table = contract.getPriceTable();
@@ -50,7 +65,7 @@ public class PricingService {
             throw error("NO_EFFECTIVE_PRICE_TABLE", "Your contract has no price table yet.",
                     HttpStatus.UNPROCESSABLE_CONTENT);
         } else {
-            table = senders.priceTable(sender, pricingDate).orElseThrow(() -> error(
+            table = priceTable(sender, pricingDate).orElseThrow(() -> error(
                     "NO_EFFECTIVE_PRICE_TABLE", "No price table is in effect on the pickup date.", HttpStatus.UNPROCESSABLE_CONTENT));
         }
         if (table.getStatus() != PriceStatus.ACTIVE || pricingDate.isBefore(table.getEffectiveFrom())
@@ -186,9 +201,22 @@ public class PricingService {
         NetworkVersion network = networks.findFirstByStatusAndEffectiveFromLessThanEqualOrderByEffectiveFromDescVersionNoDesc(
                 NetworkStatus.PUBLISHED, date).orElseThrow(() -> error("SERVICE_NETWORK_NOT_CONFIGURED",
                 "No service network is in effect on the pickup date.", HttpStatus.UNPROCESSABLE_CONTENT));
+        if (serviceAreas.findFirstByNetworkVersionIdAndWardId(network.getId(), pickup.getId()).isEmpty()) {
+            throw error("PICKUP_WARD_NOT_SERVICEABLE", "KARGO does not pick up in " + pickup.getName() + ". "
+                    + hubs.findNearestSortingCenter(network.getId(), pickup.getProvince().getId(), pickup.getZone().getId())
+                    .map(PricingService::dropOff).orElse("Please contact KARGO to arrange a drop-off."),
+                    HttpStatus.UNPROCESSABLE_CONTENT);
+        }
         if (serviceAreas.findFirstByNetworkVersionIdAndWardId(network.getId(), delivery.getId()).isEmpty()) {
             throw error("WARD_NOT_SERVICEABLE", "The delivery ward is outside the service area.", HttpStatus.UNPROCESSABLE_CONTENT);
         }
+    }
+
+    private static String dropOff(Hub hub) {
+        String contact = Stream.of(hub.getWorkingHours(), hub.getPhone()).filter(Objects::nonNull)
+                .collect(Collectors.joining(", "));
+        return "Please bring your parcel to the nearest sorting center: " + hub.getName() + ", " + hub.getAddressLine()
+                + (contact.isEmpty() ? "." : " (" + contact + ").");
     }
 
     private void validateCod(Contract contract, boolean activeContract, BigDecimal cod) {
@@ -199,7 +227,7 @@ public class PricingService {
         }
     }
 
-    private String normalizeCondition(String raw) {
+    public static String normalizeCondition(String raw) {
         if (raw == null || raw.isBlank() || "ALL".equalsIgnoreCase(raw)) return SurchargeCondition.ALWAYS.name();
         if ("REMOTE".equalsIgnoreCase(raw)) return SurchargeCondition.REMOTE_AREA.name();
         return raw.trim().toUpperCase(Locale.ROOT);

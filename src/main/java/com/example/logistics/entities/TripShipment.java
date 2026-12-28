@@ -12,6 +12,8 @@ import org.hibernate.type.SqlTypes;
 @Entity
 public class TripShipment {
     @Id
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "app_id")
+    @SequenceGenerator(name = "app_id", sequenceName = "app_id_seq", allocationSize = 1)
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

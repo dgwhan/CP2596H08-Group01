@@ -13,12 +13,14 @@ import java.math.BigDecimal;
 @Entity
 public class StatementLine {
     @Id
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "app_id")
+    @SequenceGenerator(name = "app_id", sequenceName = "app_id_seq", allocationSize = 1)
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     private ReconciliationStatement statement;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.LAZY)
     private ShipmentOrder order;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -31,4 +33,7 @@ public class StatementLine {
 
     @Column(nullable = false, precision = 18, scale = 2)
     private BigDecimal amount;
+
+    @Column(length = 255)
+    private String note;
 }

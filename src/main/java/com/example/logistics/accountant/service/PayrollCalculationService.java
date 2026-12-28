@@ -53,8 +53,6 @@ public class PayrollCalculationService {
             line.setBonusAmount(result.bonusAmount());
             line.setAllowanceAmount(result.allowanceAmount());
             line.setPenaltyAmount(result.penaltyAmount());
-            // TODO: stays zero until the COD API exists.
-            line.setCodDebtDeduct(BigDecimal.ZERO);
             line.setNetPay(result.netPay().add(activity.adjustmentTotal(line.getId())));
 
             items.saveAll(result.items().stream().map(source -> toEntity(line, source)).toList());

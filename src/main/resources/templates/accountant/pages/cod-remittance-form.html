@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Create COD remittance', 'acc-cod-staff', ~{::section})}">
+<body><section class="pricing-page payroll-ui cod-workflow">
+  <div class="page-header"><div>
+    <nav th:replace="~{shared/components/breadcrumb :: trail(${breadcrumbs})}"></nav>
+    <h1>Create remittance for <span th:text="${staff.employeeCode}">NV-0012</span></h1>
+  </div></div>
+  <p class="alert alert--error" th:if="${error != null}" th:text="${error}"></p>
+
+  <section class="cod-workflow__section">
+      <h2>Remittance scope</h2>
+      <p>Includes all <strong th:text="${pendingCount}">45</strong> pending COD orders for <strong th:text="${staff.employeeCode}">NV-0012</strong> through the selected business date, including orders on other pages.</p>
+      <p class="cod-workflow__total">Expected total: <strong th:text="${expectedTotalDisplay}">8,500,000 đ</strong></p>
+  </section>
+
+  <section class="cod-workflow__section">
+      <h2>Amount received</h2>
+      <form class="cod-workflow__date" method="get" th:action="@{/accountant/cod/staff/{id}/remittance(id=${staff.id})}">
+        <label>Business date
+          <input class="input" type="date" name="businessDate" th:value="${businessDate}" th:attr="max=${today}" required>
+        </label>
+        <button class="btn btn--secondary" type="submit">Update date</button>
+      </form>
+      <form class="cod-workflow__payment" method="post" th:action="@{/accountant/cod/staff/{id}/remittance(id=${staff.id})}"
+            th:if="${pendingCount > 0}" th:attr="data-staff-code=${staff.employeeCode},data-expected=${expectedTotalDisplay},data-expected-raw=${expectedTotal}"
+            onsubmit="return confirmCodRemittance(this)">
+        <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <input type="hidden" name="businessDate" th:value="${businessDate}">
+        <input type="hidden" name="expectedShown" th:value="${expectedTotal}">
+        <label>Received amount <span class="field__help" th:text="|0 to ${expectedTotalDisplay}|">0 to 8,500,000 đ</span>
+          <input class="input" type="text" name="receivedTotalDisplay" inputmode="decimal" autocomplete="off" th:value="${expectedTotalInput}" required>
+        </label>
+        <input type="hidden" name="receivedTotal" th:value="${expectedTotal}">
+        <p class="cod-workflow__shortage" aria-live="polite">
+          <span>Shortage</span> <strong data-shortage th:text="${expectedTotalDisplay}">0 đ</strong>
+          <span data-shortage-note>Creates a debt pending confirmation; no payroll deduction.</span>
+        </p>
+        <div class="btn-group">
+          <a class="btn btn--secondary" th:href="@{/accountant/cod/staff/{id}(id=${staff.id},throughDate=${businessDate})}">Cancel</a>
+          <button class="btn btn--primary" type="submit">Continue to confirm</button>
+        </div>
+      </form>
+      <p class="table-empty-state" th:if="${pendingCount == 0}">There are no pending COD orders through this date.</p>
+  </section>
+
+  <script th:inline="javascript" th:if="${pendingCount > 0}">
+    (() => {
+      const form = document.querySelector('.cod-workflow__payment');
+      const received = form.querySelector('[name="receivedTotalDisplay"]');
+      const numericAmount = form.querySelector('[name="receivedTotal"]');
+      const shortage = form.querySelector('[data-shortage]');
+      const note = form.querySelector('[data-shortage-note]');
+      const expected = Number(/*[[${expectedTotal}]]*/ 0);
+      const formatter = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
+      const currency = value => formatter.format(value) + ' đ';
+      const parseAmount = value => {
+        const normalized = value.trim().replace(/\s/g, '').replace(/\./g, '').replace(',', '.');
+        return normalized === '' ? 0 : Number(normalized);
+      };
+      const update = () => {
+        const amount = parseAmount(received.value);
+        numericAmount.value = Number.isFinite(amount) ? amount.toFixed(2) : '';
+        const difference = expected - amount;
+        shortage.textContent = currency(Math.max(0, difference));
+        note.textContent = difference < 0 ? 'Received amount cannot exceed the expected total.'
+          : difference > 0 ? 'Creates a debt pending confirmation; no payroll deduction.' : 'Paid in full.';
+      };
+      received.addEventListener('input', update);
+      received.addEventListener('blur', () => {
+        const amount = parseAmount(received.value);
+        if (Number.isFinite(amount)) received.value = formatter.format(amount);
+      });
+      received.value = formatter.format(expected);
+      update();
+    })();
+  </script>
+  <script th:inline="javascript" th:if="${pendingCount > 0}">
+    function confirmCodRemittance(form) {
+      const received = form.elements.receivedTotalDisplay.value;
+      const amount = Number(received.trim().replace(/\s/g, '').replace(/\./g, '').replace(',', '.'));
+      const expected = Number(form.dataset.expectedRaw);
+      if (!Number.isFinite(amount) || amount < 0 || amount > expected) {
+        alert('Enter an amount between 0 and the expected total.');
+        return false;
+      }
+      form.querySelector('[name="receivedTotal"]').value = amount.toFixed(2);
+      return confirm('Confirm remittance for ' + form.dataset.staffCode + '? Expected: ' + form.dataset.expected + '. Received: ' + received + ' đ');
+    }
+  </script>
+</section></body></html>

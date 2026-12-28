@@ -52,6 +52,10 @@
     e.target.closest('[data-toast-close]')?.closest('.toast')?.remove();
   });
 
+  document.querySelectorAll('dialog[data-dialog-open-on-load="true"]').forEach((dialog) => {
+    if (!dialog.open) dialog.showModal();
+  });
+
   // Chống gửi đúp form POST. Trang được khôi phục từ bfcache thì cho gửi lại.
   document.addEventListener('submit', (e) => {
     if (e.defaultPrevented || e.target.method !== 'post') return;

@@ -41,7 +41,7 @@ public class ArInvoiceDetailService {
     public record OrderContext(Long customerId, Long contractId) {}
     public record Payment(Long allocationId, LocalDate date, String method, String reference,
                           BigDecimal amount, boolean hasDocument) {}
-    public record Adjustment(Long id, String direction, String reason, String status,
+    public record Adjustment(Long id, LocalDate date, String direction, String reason, String status,
                              BigDecimal amount, boolean hasDocument) {}
     public record Detail(String invoiceNo, Long customerId, String customer, String contract,
                          LocalDate periodFrom, LocalDate periodTo,
@@ -109,7 +109,8 @@ public class ArInvoiceDetailService {
                             p.getPayment().getPaidAt().atZone(ZoneId.of("Asia/Ho_Chi_Minh")).toLocalDate(),
                             p.getPayment().getMethod(), p.getPayment().getReferenceNo(), p.getAmount(),
                             documents.isStored(p.getPayment().getDocumentUrl()))).toList(),
-                    notes.stream().map(n -> new Adjustment(n.getId(), n.getDirection().name(), n.getReason(),
+                    notes.stream().map(n -> new Adjustment(n.getId(),
+                            n.getCreatedAt().atZone(ZoneId.of("Asia/Ho_Chi_Minh")).toLocalDate(), n.getDirection().name(), n.getReason(),
                             n.getStatus().name(), n.getAmount(), documents.isStored(n.getDocumentUrl()))).toList());
         });
     }

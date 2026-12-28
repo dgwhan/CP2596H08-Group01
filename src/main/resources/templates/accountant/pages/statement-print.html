@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="|${statement.statementNo} · Sender reconciliation|">Sender reconciliation</title>
+  <style>
+    body { font: 14px/1.45 Arial, sans-serif; color: #172033; margin: 32px; }
+    .print-actions { display: flex; gap: 12px; margin-bottom: 24px; }
+    h1 { margin-bottom: 4px; }
+    .meta, .totals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; padding: 16px 0; border-block: 1px solid #ccd3df; }
+    .meta strong, .totals strong { display: block; margin-top: 4px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid #dce1e8; }
+    th { background: #eef1f6; }
+    .num { text-align: right; white-space: nowrap; }
+    @media print {
+      body { margin: 0; color: #000; }
+      .print-actions { display: none; }
+      th { background: #eee !important; print-color-adjust: exact; }
+      tr { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="print-actions"><button type="button" onclick="window.print()">Print</button><button type="button" onclick="window.close()">Close</button></div>
+  <h1 th:text="|Sender reconciliation ${statement.statementNo}|">Sender reconciliation DS-0001</h1>
+  <p th:text="|${statement.customerCode} · ${statement.customerName}|">Sender</p>
+  <div class="meta">
+    <div>Contract<strong th:text="${statement.contractNo}">C-001</strong></div>
+    <div>Period<strong th:text="|${statement.periodFrom} – ${statement.periodTo}|">Period</strong></div>
+    <div>Status<strong th:text="${statement.status}">DRAFT</strong></div>
+    <div>Bank account<strong th:text="${bankAccountDisplay}">—</strong></div>
+  </div>
+  <div class="totals">
+    <div>Total COD<strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(entity.totalCod)}">0 đ</strong></div>
+    <div>Total fees<strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(entity.totalFee)}">0 đ</strong></div>
+    <div>Adjustments and carry-over<strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(entity.netPayable.subtract(entity.totalCod).add(entity.totalFee))}">0 đ</strong></div>
+    <div>Net payable<strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(entity.netPayable)}">0 đ</strong></div>
+  </div>
+  <table><thead><tr><th>Waybill / reference</th><th>Type</th><th>Note</th><th class="num">Amount</th></tr></thead>
+    <tbody><tr th:if="${lines.isEmpty()}"><td colspan="4">No statement lines.</td></tr>
+      <tr th:each="line : ${lines}"><td th:text="${line.waybillNo}">KG-001</td><td th:text="${line.lineType}">COD</td><td th:text="${line.note}">Note</td><td class="num" th:text="${line.amountDisplay}">0 đ</td></tr>
+    </tbody>
+  </table>
+</body>
+</html>

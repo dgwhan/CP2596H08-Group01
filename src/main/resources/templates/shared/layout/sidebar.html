@@ -20,6 +20,29 @@
         <li th:replace="~{shared/layout/sidebar :: item('snd-dashboard', '/sender', 'i-grid', 'Overview')}"></li>
         <li th:replace="~{shared/layout/sidebar :: item('snd-orders', '/orders', 'i-box', 'Orders')}"></li>
         <li th:replace="~{shared/layout/sidebar :: item('snd-order-new', '/orders/new', 'i-plus', 'New order')}"></li>
+        <li class="sidebar__tree" th:with="open=${ {'snd-cod', 'snd-bank', 'snd-cash-flow', 'snd-invoices'}.contains(active) }"
+            th:classappend="${open} ? 'is-expanded'">
+          <button class="sidebar__link sidebar__tree-toggle" type="button" data-sidebar-tree-toggle
+                  aria-controls="sender-finance-links" th:attr="aria-expanded=${open}">
+            <svg class="icon" aria-hidden="true"><use href="#i-wallet"/></svg>
+            <span>Finance</span>
+            <svg class="icon sidebar__tree-chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+          </button>
+          <ul class="sidebar__tree-children" id="sender-finance-links" th:hidden="${!open}">
+            <li><a class="sidebar__link sidebar__tree-child" th:href="@{/sender/cod}"
+                   th:classappend="${active == 'snd-cod'} ? 'is-active'"
+                   th:aria-current="${active == 'snd-cod'} ? 'page'">Balance</a></li>
+            <li><a class="sidebar__link sidebar__tree-child" th:href="@{/sender/bank-accounts}"
+                   th:classappend="${active == 'snd-bank'} ? 'is-active'"
+                   th:aria-current="${active == 'snd-bank'} ? 'page'">Bank accounts</a></li>
+            <li><a class="sidebar__link sidebar__tree-child" th:href="@{/sender/cash-flow}"
+                   th:classappend="${active == 'snd-cash-flow'} ? 'is-active'"
+                   th:aria-current="${active == 'snd-cash-flow'} ? 'page'">Cash flow report</a></li>
+            <li><a class="sidebar__link sidebar__tree-child" th:href="@{/sender/invoices}"
+                   th:classappend="${active == 'snd-invoices'} ? 'is-active'"
+                   th:aria-current="${active == 'snd-invoices'} ? 'page'">Invoices</a></li>
+          </ul>
+        </li>
         <li th:replace="~{shared/layout/sidebar :: item('snd-complaints', '/complaints', 'i-flag', 'Complaints')}"></li>
         <li th:replace="~{shared/layout/sidebar :: item('snd-profile', '/sender/profile', 'i-id', 'Profile')}"></li>
         <li th:replace="~{shared/layout/sidebar :: item('snd-addresses', '/sender/addresses', 'i-building', 'Pickup addresses')}"></li>
@@ -33,6 +56,7 @@
       <ul class="sidebar__list" aria-labelledby="nav-dispatch">
         <li th:replace="~{shared/layout/sidebar :: item('dsp-dashboard', '/dispatch', 'i-grid', 'Overview')}"></li>
         <li th:replace="~{shared/layout/sidebar :: item('dsp-orders', '/dispatch/orders', 'i-inbox', 'Orders to confirm')}"></li>
+        <li th:replace="~{shared/layout/sidebar :: item('dsp-order-requests', '/dispatch/order-requests', 'i-swap', 'Sender requests')}"></li>
         <li th:replace="~{shared/layout/sidebar :: item('dsp-trips', '/trips', 'i-route', 'Trips')}"></li>
         <li th:replace="~{shared/layout/sidebar :: item('dsp-incidents', '/incidents', 'i-alert', 'Incidents')}"></li>
         <li th:replace="~{shared/layout/sidebar :: item('exe-scan', '/scan', 'i-scan', 'Hub scan in and out')}"></li>
@@ -65,7 +89,30 @@
       <ul class="sidebar__list" aria-labelledby="nav-finance">
         <li th:replace="~{shared/layout/sidebar :: item('acc-dashboard', '/finance', 'i-grid', 'Overview')}"></li>
         <li th:replace="~{shared/layout/sidebar :: item('acc-pricing', '/price-table-list', 'i-tag', 'Price tables and surcharges')}"></li>
-        <li th:replace="~{shared/layout/sidebar :: item('acc-cod', '/cod', 'i-wallet', 'COD and settlement')}"></li>
+        <li class="sidebar__tree" th:classappend="${active != null and (active.startsWith('acc-cod-') or active == 'acc-settlements')} ? 'is-expanded'">
+          <button class="sidebar__link sidebar__tree-toggle" type="button" data-sidebar-tree-toggle
+                  aria-controls="finance-cod-links"
+                  th:attr="aria-expanded=${active != null and (active.startsWith('acc-cod-') or active == 'acc-settlements')}">
+            <svg class="icon" aria-hidden="true"><use href="#i-wallet"/></svg>
+            <span>COD</span>
+            <svg class="icon sidebar__tree-chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+          </button>
+          <ul class="sidebar__tree-children" id="finance-cod-links"
+              th:hidden="${active == null or (!active.startsWith('acc-cod-') and active != 'acc-settlements')}">
+            <li><a class="sidebar__link sidebar__tree-child" th:href="@{/accountant/settlements}"
+                   th:classappend="${active == 'acc-settlements'} ? 'is-active'"
+                   th:aria-current="${active == 'acc-settlements'} ? 'page'">Sender reconciliation</a></li>
+            <li><a class="sidebar__link sidebar__tree-child" th:href="@{/accountant/cod/staff}"
+                   th:classappend="${active == 'acc-cod-staff'} ? 'is-active'"
+                   th:aria-current="${active == 'acc-cod-staff'} ? 'page'">Staff holding COD</a></li>
+            <li><a class="sidebar__link sidebar__tree-child" th:href="@{/accountant/cod/remittances}"
+                   th:classappend="${active == 'acc-cod-remittances'} ? 'is-active'"
+                   th:aria-current="${active == 'acc-cod-remittances'} ? 'page'">COD remittances</a></li>
+            <li><a class="sidebar__link sidebar__tree-child" th:href="@{/accountant/cod/debts}"
+                   th:classappend="${active == 'acc-cod-debts'} ? 'is-active'"
+                   th:aria-current="${active == 'acc-cod-debts'} ? 'page'">Staff debts</a></li>
+          </ul>
+        </li>
         <li class="sidebar__tree" th:classappend="${active != null and active.startsWith('acc-receivables-')} ? 'is-expanded'">
           <button class="sidebar__link sidebar__tree-toggle" type="button" data-sidebar-tree-toggle
                   aria-controls="finance-receivables-links"
@@ -79,6 +126,9 @@
             <li><a class="sidebar__link sidebar__tree-child" th:href="@{/receivables/invoices}"
                    th:classappend="${active == 'acc-receivables-invoices'} ? 'is-active'"
                    th:aria-current="${active == 'acc-receivables-invoices'} ? 'page'">Invoices</a></li>
+            <li><a class="sidebar__link sidebar__tree-child" th:href="@{/receivables/payment-proofs}"
+                   th:classappend="${active == 'acc-receivables-proofs'} ? 'is-active'"
+                   th:aria-current="${active == 'acc-receivables-proofs'} ? 'page'">Payment slips</a></li>
             <li><a class="sidebar__link sidebar__tree-child" th:href="@{/receivables/unbilled}"
                    th:classappend="${active == 'acc-receivables-unbilled'} ? 'is-active'"
                    th:aria-current="${active == 'acc-receivables-unbilled'} ? 'page'">Unbilled orders</a></li>

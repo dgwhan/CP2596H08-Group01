@@ -21,7 +21,7 @@
   <form class="app-header__search" role="search" th:action="@{/orders/search}" method="get">
     <label class="visually-hidden" for="header-search">Search by waybill number</label>
     <svg class="icon icon--sm" aria-hidden="true"><use href="#i-search"/></svg>
-    <input class="input code" id="header-search" name="code" type="search" placeholder="Search waybill number"
+    <input data-allow="A-Za-z0-9" maxlength="20" class="input code" id="header-search" name="code" type="search" placeholder="Search waybill number"
            autocomplete="off" spellcheck="false">
   </form>
 

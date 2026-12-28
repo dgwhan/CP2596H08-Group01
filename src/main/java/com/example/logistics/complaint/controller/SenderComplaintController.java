@@ -1,13 +1,15 @@
 package com.example.logistics.complaint.controller;
 
+import com.example.logistics.common.storage.DocumentStore;
 import com.example.logistics.complaint.dto.ComplaintForm;
+import com.example.logistics.complaint.repository.CompensationRepository;
 import com.example.logistics.complaint.repository.ComplaintEvidenceRepository;
 import com.example.logistics.complaint.repository.ComplaintRepository;
 import com.example.logistics.complaint.service.ComplaintService;
 import com.example.logistics.entities.Complaint;
 import com.example.logistics.entities.ShipmentOrder;
 import com.example.logistics.entities.enums.ComplaintType;
-import com.example.logistics.sender.service.DocumentStore;
+import com.example.logistics.order.service.ComplaintWindow;
 import com.example.logistics.sender.service.SenderService;
 import com.example.logistics.tracking.repository.ShipmentOrderRepository;
 import jakarta.validation.Valid;
@@ -26,6 +28,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.security.Principal;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /** SND-4, phía Sender. */
 @Controller
@@ -33,23 +36,27 @@ import java.util.List;
 @RequiredArgsConstructor
 public class SenderComplaintController {
     private final ComplaintService service;
+    private final ComplaintWindow window;
     private final ComplaintRepository complaints;
     private final ComplaintEvidenceRepository evidence;
+    private final CompensationRepository compensations;
     private final ShipmentOrderRepository orders;
     private final SenderService senders;
     private final DocumentStore documents;
 
     @GetMapping
     public String list(Principal p, @RequestParam(defaultValue = "0") int page, Model model) {
-        model.addAttribute("complaints", complaints.findByOrderCustomerIdOrderByIdDesc(
-                customerId(p), PageRequest.of(Math.max(page, 0), 20)));
+        var mine = complaints.findByOrderCustomerIdOrderByIdDesc(customerId(p), PageRequest.of(Math.max(page, 0), 20));
+        model.addAttribute("complaints", mine);
+        model.addAttribute("compensations", compensations.findByComplaintIdIn(mine.map(Complaint::getId).getContent())
+                .stream().collect(Collectors.toMap(c -> c.getComplaint().getId(), c -> c)));
         return "sender/pages/complaint-list";
     }
 
     @GetMapping("/new")
     public String form(Principal p, @RequestParam String order, Model model, RedirectAttributes ra) {
         ShipmentOrder o = ownOrder(p, order);
-        String problem = service.problem(o);
+        String problem = window.problem(o);
         if (problem != null) {
             ra.addFlashAttribute("error", problem);
             return "redirect:/orders/" + o.getWaybillNo();

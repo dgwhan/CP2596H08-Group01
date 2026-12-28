@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Staff COD debts', 'acc-cod-debts', ~{::section})}">
+<body><section class="pricing-page payroll-ui cod-workflow">
+  <div class="page-header"><div><h1>Staff COD debts</h1><p class="page-header__meta">Confirm shortages and record repayments.</p></div></div>
+  <div class="surface workspace-section cod-list-surface">
+    <form class="filter-bar" method="get" th:action="@{/accountant/cod/debts}">
+      <label>Search staff<input class="input" type="search" name="keyword" th:value="${keyword}" placeholder="Employee code or name"></label>
+      <label>Status<select class="select" name="status"><option value="">All statuses</option>
+        <option th:each="item : ${statuses}" th:value="${item}" th:text="${item}" th:selected="${status == item.name()}"></option></select></label>
+      <button class="btn btn--secondary" type="submit">Search</button>
+      <a class="btn btn--ghost" th:if="${!#strings.isEmpty(keyword) or !#strings.isEmpty(status)}" th:href="@{/accountant/cod/debts}">Clear filters</a>
+    </form>
+    <div th:replace="~{shared/components/data-table :: table(~{::#debts-head}, ~{::#debts-body}, 'cod-debts-table')}">
+      <table><thead id="debts-head"><tr><th>Staff</th><th>Remittance</th><th class="num">Original debt</th><th class="num">Remaining</th><th>Age</th><th>Status</th><th class="table-action-col">Action</th></tr></thead>
+        <tbody id="debts-body"><tr th:if="${debts.isEmpty()}"><td colspan="7" class="table-empty-state">No COD debts found.</td></tr>
+        <tr th:each="debt : ${debts}"><td><strong th:text="${debt.employeeCode}">NV-012</strong><span class="subtext" th:text="${debt.staffName}">Name</span></td>
+          <td th:text="${debt.remittanceNo}">COD-000</td><td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(debt.amount)}">0 đ</td>
+          <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(debt.remaining)}">0 đ</td>
+          <td th:text="|${debt.ageDays} days|">0 days</td>
+          <td><span class="badge" th:classappend="${debt.status.name() == 'PENDING_CONFIRM' ? 'badge--pending' : (debt.status.name() == 'SETTLED' ? 'badge--paid' : 'badge--confirmed')}"
+                    th:text="${debt.status.name() == 'PENDING_CONFIRM' ? 'Pending confirmation' : (#strings.capitalize(#strings.toLowerCase(debt.status.name())))}">Confirmed</span></td>
+          <td class="table-action-col"><a th:replace="~{shared/components/table-action :: link(@{/accountant/cod/debts/{id}(id=${debt.id})}, 'View details')}"></a></td></tr></tbody></table>
+    </div>
+    <footer class="pagination-bar" th:if="${debts.totalPages > 0}"><span th:text="|Showing ${pagination.first}–${pagination.last} of ${pagination.total} COD debts|"></span>
+      <nav class="pagination-pages" aria-label="Pagination"><a class="pagination-link" th:if="${pagination.number > 0}" th:href="@{${pagination.url(pagination.number - 1, 20)}}">← Prev</a>
+        <th:block th:each="n, stat : ${pagination.numbers}"><span class="pagination-gap" th:if="${!stat.first and n - pagination.numbers[stat.index - 1] > 1}">…</span>
+          <span class="pagination-current" th:if="${n == pagination.number}" aria-current="page" th:text="${n + 1}">1</span>
+          <a class="pagination-link" th:unless="${n == pagination.number}" th:text="${n + 1}" th:href="@{${pagination.url(n, 20)}}">2</a></th:block>
+        <a class="pagination-link" th:if="${pagination.number + 1 < debts.totalPages}" th:href="@{${pagination.url(pagination.number + 1, 20)}}">Next →</a></nav></footer>
+  </div>
+</section></body></html>

@@ -1,11 +1,12 @@
 package com.example.logistics.pricing.service;
 
+import com.example.logistics.common.util.Forms;
 import com.example.logistics.entities.PriceRate;
 import com.example.logistics.entities.PriceTable;
 import com.example.logistics.entities.PricingZone;
 import com.example.logistics.entities.enums.ServiceType;
 import com.example.logistics.pricing.repository.PricingZoneRepository;
-import com.example.logistics.sender.repository.PriceRateRepository;
+import com.example.logistics.pricing.repository.PriceRateRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -114,6 +115,10 @@ public class PriceRateService {
         if (to == null || to.compareTo(from) <= 0) throw new IllegalArgumentException("weightToKg must be greater than weightFromKg");
         if (base == null || base.signum() <= 0) throw new IllegalArgumentException("basePrice must be > 0"); // khớp ck_price_rate_price
         if (extra != null && extra.signum() < 0) throw new IllegalArgumentException("extraPricePerKg must be >= 0");
+        Forms.number(from, 5, 3, "Weight from");
+        Forms.number(to, 5, 3, "Weight to");
+        Forms.number(base, 12, 2, "Base price");
+        if (extra != null) Forms.number(extra, 12, 2, "Extra price per kg");
     }
 
     /** a.from < b.to && b.from < a.to */

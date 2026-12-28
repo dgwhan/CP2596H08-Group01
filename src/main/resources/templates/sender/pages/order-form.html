@@ -64,29 +64,15 @@
       </div>
     </div>
 
-    <div class="card">
-      <div class="card__header"><h2>Goods and service</h2></div>
-      <div class="card__body">
-        <div class="form-grid">
-          <div th:replace="~{sender/components/form-fields :: choiceField('goodsType', 'Goods type', ${goodsTypes})}"></div>
-          <div th:replace="~{sender/components/form-fields :: textField('description', 'Description', false, 255)}"></div>
-          <div th:replace="~{sender/components/form-fields :: numberField('quantity', 'Number of packages', true, '1', '999', '1')}"></div>
-          <div th:replace="~{sender/components/form-fields :: numberField('weightKg', 'Weight per package (kg)', true, '0.001', '1000', '0.001')}"></div>
-          <div th:replace="~{sender/components/form-fields :: numberField('lengthCm', 'Length per package (cm)', true, '0.01', '300', '0.01')}"></div>
-          <div th:replace="~{sender/components/form-fields :: numberField('widthCm', 'Width per package (cm)', true, '0.01', '300', '0.01')}"></div>
-          <div th:replace="~{sender/components/form-fields :: numberField('heightCm', 'Height per package (cm)', true, '0.01', '300', '0.01')}"></div>
-          <div th:replace="~{sender/components/form-fields :: numberField('declaredValue', 'Declared value (VND)', false, '0', '999999999999', '1')}"></div>
-          <div class="field">
-            <label class="field__label" for="serviceType">Service<span class="field__required" aria-hidden="true">*</span></label>
-            <select class="select" th:field="*{serviceType}" required>
-              <option th:each="s : ${services}" th:value="${s}" th:text="${s.name() == 'EXPRESS'} ? 'Express' : 'Standard'"></option>
-            </select>
-            <p class="field__error" th:errors="*{serviceType}"></p>
-          </div>
-          <div th:replace="~{sender/components/form-fields :: numberField('codAmount', 'COD amount to collect (VND)', false, '0', '999999999999', '1')}"></div>
-        </div>
-        <label><input type="checkbox" id="fragile" th:field="*{fragile}"> Fragile, handle with care</label>
-      </div>
+    <div id="goods" th:data-max="${maxOrders}">
+      <div th:replace="~{sender/components/goods-fields :: card('', ${form.more.isEmpty()} ? 'Goods and service' : 'Order 1')}"></div>
+      <th:block th:each="g, i : ${form.more}">
+        <div th:replace="~{sender/components/goods-fields :: card(|more[${i.index}].|, |Order ${i.index + 2}|)}"></div>
+      </th:block>
+    </div>
+    <div class="form-actions" th:if="${existing == null}">
+      <button class="btn btn--secondary" type="button" id="add-order">Add another order for this recipient</button>
+      <p class="field__help" id="add-order-help">Each order gets its own waybill, label, fee and COD amount.</p>
     </div>
 
     <div class="card" th:unless="${change}">

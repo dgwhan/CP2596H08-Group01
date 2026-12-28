@@ -3,13 +3,18 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <body>
 <form class="dash-filter" method="get" th:action="@{/sender}" th:fragment="form(from, to)" th:with="today=${#temporals.createToday()}">
-  <div class="field"><label class="field__label" for="from">From</label>
-    <input class="input" type="date" id="from" name="from" required th:value="${from}"></div>
-  <div class="field"><label class="field__label" for="to">To</label>
-    <input class="input" type="date" id="to" name="to" required th:value="${to}"></div>
-  <button class="btn btn--secondary" type="submit">Apply</button>
-  <a class="btn btn--ghost" th:each="n : ${ {7, 30, 90} }" th:text="|Last ${n} days|"
-     th:href="@{/sender(from=${today.minusDays(n - 1)},to=${today})}"></a>
+  <nav class="dash-presets" aria-label="Period">
+    <a th:each="n : ${ {7, 30, 90} }" th:text="|Last ${n} days|" th:with="active=${to == today and from == today.minusDays(n - 1)}"
+       th:classappend="${active} ? 'is-active'" th:attr="aria-current=${active} ? 'true'"
+       th:href="@{/sender(from=${today.minusDays(n - 1)},to=${today})}"></a>
+  </nav>
+  <div class="dash-range">
+    <label for="from">From</label>
+    <input class="input" type="date" id="from" name="from" required th:value="${from}">
+    <label for="to">to</label>
+    <input class="input" type="date" id="to" name="to" required th:value="${to}">
+    <button class="btn btn--secondary" type="submit">Apply</button>
+  </div>
 </form>
 </body>
 </html>

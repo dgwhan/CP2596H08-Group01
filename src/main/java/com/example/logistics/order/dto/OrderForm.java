@@ -7,28 +7,28 @@ import com.example.logistics.entities.ShipmentOrder;
 import com.example.logistics.entities.enums.GoodsType;
 import com.example.logistics.entities.enums.PickupSlot;
 import com.example.logistics.entities.enums.ServiceType;
-import jakarta.validation.constraints.Digits;
-import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.FutureOrPresent;
-import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Positive;
-import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
+import org.springframework.beans.BeanUtils;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 /** Dữ liệu tạo hoặc sửa đơn, dùng chung cho form trên web và từng dòng của file Excel. */
 @Getter
 @Setter
-public class OrderForm {
+public class OrderForm extends GoodsForm {
+    public static final int MAX_ORDERS = 10;
     private static final String PHONE = "0\\d{9,10}";
     private static final String PHONE_MESSAGE = "Phone must be 10-11 digits starting with 0.";
 
@@ -55,40 +55,9 @@ public class OrderForm {
     @NotBlank(message = "Enter the delivery address.") @Size(max = 255, message = "Use at most 255 characters.")
     private String deliveryAddressLine;
 
-    @NotNull(message = "Choose the goods type.")
-    private GoodsType goodsType;
-    @Size(max = 255, message = "Use at most 255 characters.")
-    private String description;
-    // các mức trần giữ tổng cân thực và cân thể tích trong numeric(10,3)
-    @NotNull(message = "Enter the number of packages.") @Positive(message = "Must be greater than 0.")
-    @Max(value = 999, message = "At most 999 packages per order.")
-    private Integer quantity;
-    @NotNull(message = "Enter the weight.") @Positive(message = "Weight must be greater than 0.")
-    @DecimalMax(value = "1000", message = "At most 1000 kg per package.")
-    @Digits(integer = 4, fraction = 3, message = "Use at most 3 decimals.")
-    private BigDecimal weightKg;
-    @NotNull(message = "Enter the length.") @Positive(message = "Must be greater than 0.")
-    @DecimalMax(value = "300", message = "At most 300 cm.")
-    @Digits(integer = 3, fraction = 2, message = "Use at most 2 decimals.")
-    private BigDecimal lengthCm;
-    @NotNull(message = "Enter the width.") @Positive(message = "Must be greater than 0.")
-    @DecimalMax(value = "300", message = "At most 300 cm.")
-    @Digits(integer = 3, fraction = 2, message = "Use at most 2 decimals.")
-    private BigDecimal widthCm;
-    @NotNull(message = "Enter the height.") @Positive(message = "Must be greater than 0.")
-    @DecimalMax(value = "300", message = "At most 300 cm.")
-    @Digits(integer = 3, fraction = 2, message = "Use at most 2 decimals.")
-    private BigDecimal heightCm;
-    @PositiveOrZero(message = "Cannot be negative.")
-    @Digits(integer = 12, fraction = 0, message = "Enter a whole amount in VND.")
-    private BigDecimal declaredValue;
-    private boolean fragile;
-
-    @NotNull(message = "Choose a service.")
-    private ServiceType serviceType;
-    @PositiveOrZero(message = "COD cannot be negative.")
-    @Digits(integer = 12, fraction = 0, message = "Enter a whole amount in VND.")
-    private BigDecimal codAmount; // trống là không thu hộ
+    // các đơn thêm cho cùng người nhận, chỉ dùng khi tạo mới
+    @Size(max = MAX_ORDERS - 1, message = "Create at most " + MAX_ORDERS + " orders at a time.")
+    private List<@Valid GoodsForm> more = new ArrayList<>();
 
     /** Form mới: người gửi mặc định theo hồ sơ và địa chỉ lấy hàng mặc định (có thể null). */
     public static OrderForm blank(Customer sender, PickupAddress address) {
@@ -131,6 +100,18 @@ public class OrderForm {
         f.serviceType = o.getServiceType();
         f.codAmount = whole(o.getCodAmount());
         return f;
+    }
+
+    /** Mỗi phần hàng hóa thành một đơn riêng, chung người gửi, người nhận và lịch lấy. */
+    public List<OrderForm> split() {
+        List<OrderForm> all = new ArrayList<>(List.of(this));
+        for (GoodsForm goods : more) {
+            OrderForm f = new OrderForm();
+            BeanUtils.copyProperties(this, f, "more");
+            BeanUtils.copyProperties(goods, f);
+            all.add(f);
+        }
+        return all;
     }
 
     /** SND-3 không cho đổi nơi lấy hàng: luôn lấy theo đơn, bỏ qua giá trị client gửi lên. */

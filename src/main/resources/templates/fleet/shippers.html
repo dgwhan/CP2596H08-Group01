@@ -55,7 +55,7 @@
         <input type="hidden" name="hubId" th:value="${hubId}">
         <div class="field">
           <label class="field__label" for="employeeCode">Employee code</label>
-          <input class="input" id="employeeCode" name="employeeCode" required maxlength="30" th:value="${editing?.employeeCode}">
+          <input data-allow="A-Za-z0-9_\-" class="input" id="employeeCode" name="employeeCode" required maxlength="30" th:value="${editing?.employeeCode}">
         </div>
         <div class="field">
           <label class="field__label" for="fullName">Full name</label>
@@ -63,7 +63,7 @@
         </div>
         <div class="field">
           <label class="field__label" for="phone">Phone</label>
-          <input class="input" id="phone" name="phone" required maxlength="20" th:value="${editing?.phone}">
+          <input data-allow="0-9" inputmode="numeric" pattern="0\d{9,10}" title="10-11 digits starting with 0" class="input" id="phone" name="phone" required maxlength="11" th:value="${editing?.phone}">
         </div>
         <div class="field">
           <label class="field__label" for="vehicleType">Vehicle type</label>

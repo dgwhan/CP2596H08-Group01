@@ -4,6 +4,7 @@ import com.example.logistics.entities.OrderItem;
 import com.example.logistics.entities.ShipmentOrder;
 import com.example.logistics.entities.WardCatalog;
 import com.example.logistics.entities.enums.GoodsType;
+import com.example.logistics.entities.enums.ServiceType;
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.EncodeHintType;
 import com.google.zxing.WriterException;
@@ -14,12 +15,14 @@ import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDType0Font;
+import org.apache.pdfbox.pdmodel.graphics.state.RenderingMode;
 import org.springframework.stereotype.Component;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.math.BigDecimal;
 import java.text.Normalizer;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -33,9 +36,9 @@ public class OrderLabelWriter {
     // font có đủ dấu tiếng Việt, nằm sẵn trong jar của PDFBox
     private static final String FONT = "/org/apache/pdfbox/resources/ttf/LiberationSans-Regular.ttf";
     private static final PDRectangle PAGE = PDRectangle.A6;
-    private static final float MARGIN = 18;
+    private static final float MARGIN = 14;
     private static final float WIDTH = PAGE.getWidth() - 2 * MARGIN;
-    private static final float QR = 104;
+    private static final float QR = 96;
 
     public byte[] write(ShipmentOrder o, OrderItem item) {
         try (PDDocument doc = new PDDocument(); InputStream ttf = PDDocument.class.getResourceAsStream(FONT);
@@ -59,32 +62,47 @@ public class OrderLabelWriter {
         }
     }
 
+    // Chỉ dùng đen trắng để in được trên máy in nhiệt
     private static void draw(Canvas p, ShipmentOrder o, OrderItem item, BitMatrix qr, int n) throws IOException {
         float top = PAGE.getHeight() - MARGIN;
-        p.qr(qr, MARGIN + WIDTH - QR, top - QR);
-        float column = WIDTH - QR - 8;
-        p.y = top - 14;
-        p.text("KARGO", 16, column, 1);
-        p.text(o.getWaybillNo(), 16, column, 1);
-        p.text("Package " + n + " / " + o.getPackageCount(), 11, column, 1);
-        p.text(o.getServiceType().name(), 11, column, 1);
-        if (o.isFragile()) p.text("FRAGILE - HANDLE WITH CARE", 9, column, 2);
+        p.y = top - 16;
+        p.bold("KARGO", 20, WIDTH, 1);
+        p.tag(o.getServiceType().name(), top, o.getServiceType() == ServiceType.EXPRESS);
+        if (o.isFragile()) p.tag("FRAGILE", top, false);
+        p.lineAt(top - 26);
 
-        p.y = top - QR - 16;
+        p.qr(qr, MARGIN, top - 34 - QR);
+        p.x = MARGIN + QR + 12;
+        float column = WIDTH - QR - 12;
+        p.y = top - 48;
+        p.bold(o.getWaybillNo(), 17, column, 1);
+        p.y -= 2;
+        p.text("Package " + n + " / " + o.getPackageCount(), 12, column, 1);
+        p.text("Total weight " + o.getActualWeightKg().stripTrailingZeros().toPlainString() + " kg", 9, column, 1);
+        p.text("Pickup " + DateTimeFormatter.ofPattern("dd/MM/yyyy").format(o.getPickupDate()), 9, column, 1);
+        p.x = MARGIN;
+
+        p.lineAt(top - 42 - QR);
+        p.y = top - 54 - QR;
+        p.text("TO", 8, WIDTH, 1);
+        p.y -= 5;
+        p.bold(o.getRecipientName(), 15, WIDTH, 2);
+        p.text(maskPhone(o.getRecipientPhone()), 12, WIDTH, 1);
+        p.text(o.getDeliveryAddressLine(), 11, WIDTH, 2);
+        p.bold(o.getDeliveryWard().getName() + ", " + o.getDeliveryWard().getProvince().getName(), 12, WIDTH, 2);
         p.line();
-        p.text("From: " + o.getPickupContact() + " - " + o.getPickupPhone(), 9, WIDTH, 2);
+        p.text("FROM", 8, WIDTH, 1);
+        p.text(o.getPickupContact() + ", " + maskPhone(o.getPickupPhone()), 9, WIDTH, 1);
         p.text(address(o.getPickupAddressLine(), o.getPickupWard()), 9, WIDTH, 3);
-        p.line();
-        p.text("To: " + o.getRecipientName(), 13, WIDTH, 2);
-        p.text(o.getRecipientPhone(), 13, WIDTH, 1);
-        p.text(address(o.getDeliveryAddressLine(), o.getDeliveryWard()), 11, WIDTH, 4);
-        p.line();
         p.text("Goods: " + GoodsType.valueOf(item.getItemType()).getLabel()
-                + (item.getDescription() == null ? "" : ", " + item.getDescription()), 9, WIDTH, 2);
-        p.text("Total weight: " + o.getActualWeightKg().stripTrailingZeros().toPlainString() + " kg, pickup "
-                + DateTimeFormatter.ofPattern("dd/MM/yyyy").format(o.getPickupDate()), 9, WIDTH, 1);
-        p.y -= 6;
-        p.text("COD: " + String.format(Locale.US, "%,.0f VND", o.getCodAmount()), 14, WIDTH, 1);
+                + (item.getDescription() == null ? "" : ", " + item.getDescription()), 9, WIDTH, 1);
+        p.cod(o.getCodAmount());
+    }
+
+    /** Nhãn ai cầm kiện cũng đọc được, nên chỉ in 2 số đầu và 3 số cuối: 0912345276 -> 09xxxxx276. */
+    static String maskPhone(String phone) {
+        if (phone.length() <= 5) return "x".repeat(phone.length());
+        return phone.substring(0, 2) + "x".repeat(phone.length() - 5) + phone.substring(phone.length() - 3);
     }
 
     private static String address(String line, WardCatalog ward) {
@@ -95,7 +113,9 @@ public class OrderLabelWriter {
     private static final class Canvas {
         private final PDPageContentStream c;
         private final PDType0Font font;
+        private float x = MARGIN;
         private float y;
+        private float tagRight = MARGIN + WIDTH; // mép phải của ô chữ kế tiếp trên đầu nhãn
 
         Canvas(PDPageContentStream c, PDType0Font font) {
             this.c = c;
@@ -113,18 +133,64 @@ public class OrderLabelWriter {
             for (String line : lines) {
                 c.beginText();
                 c.setFont(font, size);
-                c.newLineAtOffset(MARGIN, y);
+                c.newLineAtOffset(x, y);
                 c.showText(line);
                 c.endText();
                 y -= size * 1.3f;
             }
         }
 
+        /** Font trong PDFBox chỉ có nét thường, nên tô thêm viền chữ để thành nét đậm. */
+        void bold(String raw, float size, float width, int maxLines) throws IOException {
+            c.setRenderingMode(RenderingMode.FILL_STROKE);
+            c.setLineWidth(size * 0.035f);
+            text(raw, size, width, maxLines);
+            c.setRenderingMode(RenderingMode.FILL);
+            c.setLineWidth(1);
+        }
+
         void line() throws IOException {
-            c.moveTo(MARGIN, y + 4);
-            c.lineTo(MARGIN + WIDTH, y + 4);
+            lineAt(y + 6);
+            y -= 6;
+        }
+
+        void lineAt(float at) throws IOException {
+            c.setLineWidth(0.75f);
+            c.moveTo(MARGIN, at);
+            c.lineTo(MARGIN + WIDTH, at);
             c.stroke();
-            y -= 12;
+        }
+
+        /** Ô chữ góc trên bên phải, xếp dần sang trái. */
+        void tag(String label, float top, boolean filled) throws IOException {
+            float w = width(label, 11) + 14;
+            box(label, 11, tagRight - w, top - 20, w, 20, filled);
+            tagRight -= w + 6;
+        }
+
+        /** Ô tiền thu hộ luôn nằm sát đáy, nền đen khi phải thu tiền để người giao không bỏ sót. */
+        void cod(BigDecimal amount) throws IOException {
+            boolean due = amount.signum() > 0;
+            box(due ? "COD " + String.format(Locale.US, "%,.0f VND", amount) : "NO COD", 17, MARGIN, MARGIN, WIDTH, 34, due);
+        }
+
+        private void box(String label, float size, float left, float bottom, float w, float h, boolean filled) throws IOException {
+            c.setLineWidth(1);
+            c.addRect(left, bottom, w, h);
+            if (filled) c.fill();
+            else c.stroke();
+            float gray = filled ? 1 : 0;
+            c.setNonStrokingColor(gray);
+            c.setStrokingColor(gray);
+            float oldX = x;
+            float oldY = y;
+            x = left + (w - width(label, size)) / 2;
+            y = bottom + (h - size * 0.72f) / 2; // 0.72: chiều cao chữ hoa
+            bold(label, size, w, 1);
+            x = oldX;
+            y = oldY;
+            c.setNonStrokingColor(0f);
+            c.setStrokingColor(0f);
         }
 
         void qr(BitMatrix m, float x, float bottom) throws IOException {

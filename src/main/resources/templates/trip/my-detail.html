@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<!-- EXE-1, EXE-3, EXE-4: các điểm dừng của một chuyến. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('My trip', 'exe-trips', ~{::section})}">
+<body>
+<section>
+  <div class="page-header" th:with="t=${trip}">
+    <div>
+      <h1><span class="code" th:text="${t.tripCode}"></span> <span class="badge" th:classappend="${t.status.name() == 'COMPLETED'} ? 'badge--delivered' : (${t.status.name() == 'CANCELLED'} ? 'badge--cancelled' : 'badge--pending')" th:text="${t.status.label}"></span></h1>
+      <p class="page-header__meta" th:text="|${t.tripType.label}, ${#temporals.format(t.tripDate, 'dd/MM/yyyy')}, ${#strings.toLowerCase(t.shiftCode)} shift, ${t.vehicle.plateNo}, ${t.primaryStaff.fullName}${t.assistantStaff == null ? '' : ' and ' + t.assistantStaff.fullName}|"></p>
+    </div>
+    <form method="post" th:action="@{/my/trips/{id}/start(id=${t.id})}" th:if="${t.status.name() == 'ASSIGNED'}">
+      <button class="btn btn--primary" type="submit">Start trip</button>
+    </form>
+  </div>
+  <div th:replace="~{fragments/flash :: flash}"></div>
+
+  <div class="card" th:each="s : ${stops}"
+       th:with="o=${s.order}, atSender=${trip.tripType.name() == 'PICKUP' or s.order.status.name() == 'RETURNING' or s.order.status.name() == 'RETURNED'}">
+    <div class="card__header">
+      <h2 th:text="|Stop ${s.stopSeq}: ${o.waybillNo}|"></h2>
+      <span th:replace="~{fragments/status-badge :: status(${o.status}, ${o.status.label})}"></span>
+    </div>
+    <div class="card__body">
+      <p><strong th:text="${atSender} ? ${o.pickupContact} : ${o.recipientName}"></strong>,
+        <a th:with="phone=${atSender} ? ${o.pickupPhone} : ${o.recipientPhone}" th:href="|tel:${phone}|" th:text="${phone}"></a></p>
+      <p th:text="${atSender} ? |${o.pickupAddressLine}, ${o.pickupWard.name}, ${o.pickupWard.province.name}| : |${o.deliveryAddressLine}, ${o.deliveryWard.name}, ${o.deliveryWard.province.name}|"></p>
+      <p class="field__help" th:text="|${o.packageCount} packages, ${o.actualWeightKg.stripTrailingZeros().toPlainString()} kg${o.fragile ? ', fragile' : ''}|"></p>
+      <p th:if="${!atSender and redeliveries[o.id] != null}" th:text="|Sender asks to deliver again ${redeliveries[o.id]}|"></p>
+      <p th:if="${!atSender and o.codAmount.signum() > 0}">COD to collect: <strong th:text="|${#numbers.formatDecimal(o.codAmount, 1, 'COMMA', 0, 'POINT')} ₫|"></strong></p>
+
+      <th:block th:if="${trip.status.name() == 'IN_PROGRESS' and s.stopStatus.name() == 'PENDING'}" th:switch="${o.status.name()}">
+      <div class="btn-group" th:case="'CONFIRMED'">
+        <form method="post" th:action="@{/my/trips/{id}/stops/{sid}/picked-up(id=${trip.id},sid=${s.id})}">
+          <button class="btn btn--primary" type="submit" th:aria-label="|Picked up ${o.waybillNo}|">Picked up</button>
+        </form>
+        <button class="btn btn--secondary" type="button" th:data-dialog-open="|pickup-failed-${s.id}|">Could not pick up</button>
+        <dialog class="modal" th:id="|pickup-failed-${s.id}|" th:aria-label="|Could not pick up ${o.waybillNo}|">
+          <form method="post" th:action="@{/my/trips/{id}/stops/{sid}/pickup-failed(id=${trip.id},sid=${s.id})}">
+            <h2>Could not pick up</h2>
+            <p>After 3 failed pickups the order is cancelled.</p>
+            <div class="field"><label class="field__label" th:for="|pickup-reason-${s.id}|">Reason</label>
+              <input class="input" th:id="|pickup-reason-${s.id}|" name="reason" required maxlength="150"></div>
+            <div class="btn-group">
+              <button class="btn btn--danger" type="submit">Record failed pickup</button>
+              <button class="btn btn--secondary" type="button" data-dialog-close>Back</button>
+            </div>
+          </form>
+        </dialog>
+      </div>
+      <div class="btn-group" th:case="'OUT_FOR_DELIVERY'">
+        <button class="btn btn--primary" type="button" th:data-dialog-open="|delivered-${s.id}|">Delivered</button>
+        <button class="btn btn--secondary" type="button" th:data-dialog-open="|delivery-failed-${s.id}|">Could not deliver</button>
+        <dialog class="modal" th:id="|delivered-${s.id}|" th:aria-label="|Confirm delivery ${o.waybillNo}|">
+          <form method="post" enctype="multipart/form-data" th:action="@{/my/trips/{id}/stops/{sid}/delivered(id=${trip.id},sid=${s.id})}">
+            <h2>Confirm delivery</h2>
+            <p>Take a photo of the parcel with the recipient.</p>
+            <div class="field"><label class="field__label" th:for="|photo-${s.id}|">Delivery photo</label>
+              <input class="input" th:id="|photo-${s.id}|" name="photo" type="file" required accept=".png,.jpg,.jpeg" capture="environment"></div>
+            <div class="field" th:if="${o.codAmount.signum() > 0}"><label class="field__label" th:for="|collected-${s.id}|">COD collected (VND)</label>
+              <input class="input" th:id="|collected-${s.id}|" name="collected" type="number" required min="0" max="999999999999" step="1" th:value="${o.codAmount.toBigInteger()}"></div>
+            <div class="btn-group">
+              <button class="btn btn--primary" type="submit">Confirm delivery</button>
+              <button class="btn btn--secondary" type="button" data-dialog-close>Back</button>
+            </div>
+          </form>
+        </dialog>
+        <dialog class="modal" th:id="|delivery-failed-${s.id}|" th:aria-label="|Could not deliver ${o.waybillNo}|">
+          <form method="post" th:action="@{/my/trips/{id}/stops/{sid}/delivery-failed(id=${trip.id},sid=${s.id})}">
+            <h2>Could not deliver</h2>
+            <p>After 3 failed deliveries the parcel is returned to the sender.</p>
+            <div class="field"><label class="field__label" th:for="|fail-reason-${s.id}|">Reason</label>
+              <select class="select" th:id="|fail-reason-${s.id}|" name="reason" required>
+                <option th:each="r : ${reasons}" th:value="${r}" th:text="${r.label}"></option>
+              </select></div>
+            <div class="field"><label class="field__label" th:for="|fail-note-${s.id}|">Note</label>
+              <input class="input" th:id="|fail-note-${s.id}|" name="note" maxlength="150"></div>
+            <div class="btn-group">
+              <button class="btn btn--danger" type="submit">Record failed delivery</button>
+              <button class="btn btn--secondary" type="button" data-dialog-close>Back</button>
+            </div>
+          </form>
+        </dialog>
+      </div>
+      <div class="btn-group" th:case="'RETURNING'">
+        <form method="post" th:action="@{/my/trips/{id}/stops/{sid}/returned(id=${trip.id},sid=${s.id})}">
+          <button class="btn btn--primary" type="submit" th:aria-label="|Returned to sender ${o.waybillNo}|">Returned to sender</button>
+        </form>
+        <button class="btn btn--secondary" type="button" th:data-dialog-open="|return-failed-${s.id}|">Could not return</button>
+        <dialog class="modal" th:id="|return-failed-${s.id}|" th:aria-label="|Could not return ${o.waybillNo}|">
+          <form method="post" th:action="@{/my/trips/{id}/stops/{sid}/return-failed(id=${trip.id},sid=${s.id})}">
+            <h2>Could not return</h2>
+            <p>The parcel stays in return and needs another trip.</p>
+            <div class="field"><label class="field__label" th:for="|return-reason-${s.id}|">Reason</label>
+              <input class="input" th:id="|return-reason-${s.id}|" name="reason" required maxlength="150"></div>
+            <div class="btn-group">
+              <button class="btn btn--danger" type="submit">Record failed return</button>
+              <button class="btn btn--secondary" type="button" data-dialog-close>Back</button>
+            </div>
+          </form>
+        </dialog>
+      </div>
+      </th:block>
+      <p class="field__help" th:if="${s.stopStatus.name() == 'COMPLETED'}">Done</p>
+      <p class="field__help" th:if="${s.stopStatus.name() == 'SKIPPED'}">Failed, bring any parcel back to the hub.</p>
+    </div>
+  </div>
+  <a class="btn btn--ghost" th:href="@{/my/trips}">Back to my trips</a>
+</section>
+</body>
+</html>

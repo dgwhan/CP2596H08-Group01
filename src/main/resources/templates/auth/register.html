@@ -22,7 +22,7 @@
                     </div>
                     <div class="field">
                         <label class="field__label" for="phone">Phone</label>
-                        <input class="input" id="phone" name="phone" type="tel" th:value="${phone}" required pattern="0\d{9,10}" autocomplete="tel">
+                        <input data-allow="0-9" maxlength="11" inputmode="numeric" title="10-11 digits starting with 0" class="input" id="phone" name="phone" type="tel" th:value="${phone}" required pattern="0\d{9,10}" autocomplete="tel">
                     </div>
                     <div class="field">
                         <label class="field__label" for="password">Password</label>

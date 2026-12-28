@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<!-- COD tạm giữ khi thông tin pháp lý hoặc tài khoản nhận tiền đang chờ duyệt. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div class="alert alert--warning" role="status" th:fragment="notice" th:if="${payoutOnHold}">
+  COD payouts are on hold while KARGO reviews the change you requested. They continue as soon as it is approved or rejected.
+</div>
+</body>
+</html>

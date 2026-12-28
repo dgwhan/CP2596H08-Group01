@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<!-- SND-3: đổi người nhận, nơi giao hoặc COD khi KARGO đang giữ hàng. Xem phí mới rồi mới gửi yêu cầu. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Change recipient or COD', 'snd-orders', ~{::section})}">
+<body>
+<section>
+  <div class="page-header">
+    <div>
+      <h1>Change recipient or COD</h1>
+      <p class="page-header__meta"><span class="code" th:text="${order.waybillNo}"></span>. KARGO reviews the change before the next delivery.</p>
+    </div>
+  </div>
+  <div th:replace="~{fragments/flash :: flash}"></div>
+
+  <form method="post" th:object="${form}" th:action="@{/orders/{no}/recipient(no=${order.waybillNo})}">
+    <div class="card">
+      <div class="card__header"><h2>Recipient</h2></div>
+      <div class="card__body form-grid">
+        <div th:replace="~{sender/components/form-fields :: textField('recipientName', 'Recipient name', true, 150)}"></div>
+        <div th:replace="~{sender/components/form-fields :: textField('recipientPhone', 'Recipient phone', true, 11)}"></div>
+        <div th:replace="~{sender/components/form-fields :: wardField('delivery', 'deliveryWardCode', ${deliveryProvinceId}, ${deliveryWards})}"></div>
+        <div th:replace="~{sender/components/form-fields :: textField('deliveryAddressLine', 'Street address', true, 255)}"></div>
+        <div th:replace="~{sender/components/form-fields :: numberField('codAmount', 'COD amount (VND)', false, 0, 999999999999, 1)}"></div>
+        <div th:replace="~{sender/components/form-fields :: textField('reason', 'Reason for the change', true, 255)}"></div>
+      </div>
+    </div>
+
+    <th:block th:if="${preview != null}">
+      <div class="card">
+        <div class="card__header"><h2>What changes</h2></div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead>
+            <tbody>
+              <tr th:each="f : ${preview.fields}">
+                <td th:text="${f.field}"></td><td th:text="${f.before} ?: '-'"></td><td th:text="${f.after} ?: '-'"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div th:replace="~{sender/components/fee-comparison :: card(${preview}, ${order.priceTable})}"></div>
+      <input type="hidden" name="seenFee" th:value="${preview.newTotal}">
+    </th:block>
+
+    <div class="form-actions">
+      <button class="btn btn--primary" type="submit" th:text="${preview == null} ? 'Check the new fee' : 'Send request'"></button>
+      <a class="btn btn--ghost" th:href="@{/orders/{no}(no=${order.waybillNo})}">Back to order</a>
+    </div>
+  </form>
+  <script th:src="@{/sender/scripts/ward-select.js}" defer></script>
+</section>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Staff COD', 'acc-cod-staff', ~{::section})}">
+<body><section class="pricing-page payroll-ui cod-workflow">
+  <div class="page-header">
+    <div><h1>Staff holding COD</h1></div>
+  </div>
+
+  <div class="surface workspace-section cod-list-surface">
+    <form class="filter-bar" th:action="@{/accountant/cod/staff}" method="get">
+      <label>Staff name or code
+        <input class="input" type="search" name="keyword" th:value="${keyword}" placeholder="Name or employee code">
+      </label>
+      <label>Collected before (overdue)
+        <input class="input" type="date" name="beforeDate" th:value="${beforeDate}" th:attr="max=${today}">
+      </label>
+      <label>Sort by
+        <select class="select" name="sort">
+          <option value="oldest" th:selected="${sort == 'oldest'}">Earliest collection</option>
+          <option value="amount" th:selected="${sort == 'amount'}">Highest amount</option>
+          <option value="staff" th:selected="${sort == 'staff'}">Employee code</option>
+        </select>
+      </label>
+      <button class="btn btn--secondary" type="submit">Search</button>
+      <a class="btn btn--ghost" th:if="${!#strings.isEmpty(keyword) or beforeDate != null or sort != 'oldest'}" th:href="@{/accountant/cod/staff}">Clear filters</a>
+    </form>
+
+    <div th:replace="~{shared/components/data-table :: table(~{::#cod-staff-head}, ~{::#cod-staff-body}, 'cod-staff-table')}">
+      <table><thead id="cod-staff-head"><tr>
+        <th>Employee code</th><th>Staff member</th><th class="num">Orders</th><th>Oldest collection</th><th class="num">Amount due</th><th class="table-action-col">Action</th>
+      </tr></thead><tbody id="cod-staff-body">
+        <tr th:if="${staffRows.isEmpty()}"><td colspan="6" class="table-empty-state">No staff members match these filters.</td></tr>
+        <tr th:each="row : ${staffRows}">
+          <td class="identifier-cell" th:text="${row.code}">NV-0012</td><td class="entity-cell" th:text="${row.fullName}">Staff name</td>
+          <td class="num" th:text="${row.orderCount}">45</td>
+          <td><span th:text="${row.oldestLabel}">28/12 08:20</span><span class="badge badge--overdue cod-inline-badge" th:if="${row.overdue}">Overdue</span></td>
+          <td class="num amount-emphasis" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(row.total)}">8.500.000 đ</td>
+          <td class="table-action-col"><a th:replace="~{shared/components/table-action :: link(@{/accountant/cod/staff/{staffId}(staffId=${row.staffId})}, 'View details')}"></a></td>
+        </tr>
+      </tbody></table>
+    </div>
+    <footer class="pagination-bar" th:if="${staffRows.totalPages > 0}">
+      <span th:text="|Showing ${pagination.first}–${pagination.last} of ${pagination.total} staff members|">Showing 1–20 of 100 staff members</span>
+      <nav class="pagination-pages" aria-label="Pagination">
+        <a class="pagination-link" th:if="${pagination.number > 0}" th:href="@{${pagination.url(pagination.number - 1, 20)}}">← Prev</a>
+        <th:block th:each="n, stat : ${pagination.numbers}">
+          <span class="pagination-gap" th:if="${!stat.first and n - pagination.numbers[stat.index - 1] > 1}">…</span>
+          <span class="pagination-current" th:if="${n == pagination.number}" aria-current="page" th:text="${n + 1}">1</span>
+          <a class="pagination-link" th:unless="${n == pagination.number}" th:text="${n + 1}" th:href="@{${pagination.url(n, 20)}}">2</a>
+        </th:block>
+        <a class="pagination-link" th:if="${pagination.number + 1 < staffRows.totalPages}" th:href="@{${pagination.url(pagination.number + 1, 20)}}">Next →</a>
+      </nav>
+    </footer>
+  </div>
+</section></body></html>

@@ -5,8 +5,9 @@
 <section>
   <div class="page-header"><h1>Account changes</h1></div>
   <div th:replace="~{fragments/flash :: flash}"></div>
+  <div th:replace="~{sender/components/payout-hold :: notice}"></div>
 
-  <div th:replace="~{sender/components/bank-account-form :: card}"></div>
+  <p class="field__help">Your COD bank account is on the <a th:href="@{/sender/bank-accounts}">Bank accounts</a> page.</p>
 
   <div th:replace="~{sender/components/business-upgrade-form :: card(${sender})}"></div>
 

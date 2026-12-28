@@ -1,0 +1,1 @@
+ALTER TYPE fee_line_type ADD VALUE IF NOT EXISTS 'RETURN';

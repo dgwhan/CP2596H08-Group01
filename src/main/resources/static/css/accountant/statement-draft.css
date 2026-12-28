@@ -1,0 +1,31 @@
+.statement-draft-dialog [data-contract-search] {
+  position: relative;
+  z-index: 2;
+}
+
+.statement-draft-dialog .sender-search__results {
+  z-index: 20;
+}
+
+.statement-draft-dialog .sender-search {
+  min-width: 100%;
+}
+
+.statement-draft-dialog .sender-search .input {
+  width: 100%;
+  min-width: 0;
+}
+
+.statement-draft-validation {
+  margin: 0.75rem 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid #d92d20;
+  background: #fff1f0;
+  color: #b42318;
+  border-radius: 0.375rem;
+}
+
+.statement-draft-dialog [aria-invalid="true"] {
+  border-color: #d92d20;
+  box-shadow: 0 0 0 1px #d92d20;
+}

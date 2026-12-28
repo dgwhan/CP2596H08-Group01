@@ -143,6 +143,18 @@ public interface ArEligibleOrderRepository extends JpaRepository<ShipmentOrder, 
                        @Param("customerType") CustomerType customerType,
                        @Param("feeSettlement") FeeSettlement feeSettlement);
 
+    /** Total fees of a customer's completed orders that are not on an invoice yet. */
+    @Query("""
+            select coalesce(sum(o.totalFee), 0) from ShipmentOrder o
+            where o.customer.id = :customerId and o.contract is not null
+              and o.contract.customer.id = o.customer.id
+              and o.feeSettlement = :feeSettlement
+              and o.codAmount = 0 and o.totalFee > 0 and o.status in :statuses
+              and not exists (select 1 from InvoiceLine il where il.order.id = o.id)
+            """)
+    BigDecimal sumUnbilled(@Param("customerId") Long customerId, @Param("statuses") List<OrderStatus> statuses,
+                           @Param("feeSettlement") FeeSettlement feeSettlement);
+
     /**
      * Groups unbilled orders by customer and contract.
      *
