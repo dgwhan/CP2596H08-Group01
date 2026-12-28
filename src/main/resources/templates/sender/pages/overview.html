@@ -16,6 +16,10 @@
   </div>
   <div th:replace="~{fragments/flash :: flash}"></div>
   <div th:replace="~{sender/components/payout-hold :: notice}"></div>
+  <div class="alert alert--warning" th:if="${failedToAnswer > 0}" role="status">
+    <span><th:block th:text="${failedToAnswer == 1} ? '1 delivery failed and needs your answer.' : |${failedToAnswer} deliveries failed and need your answer.|"/>
+      <a th:href="@{/orders(status='DELIVERY_FAILED')}">Choose what KARGO should do</a></span>
+  </div>
   <div class="alert alert--warning" th:unless="${canOrder}" role="alert">
     Your account is suspended. You can view past data but cannot create new orders.
   </div>

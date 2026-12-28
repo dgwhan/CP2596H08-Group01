@@ -26,6 +26,7 @@
         <a th:with="phone=${atSender} ? ${o.pickupPhone} : ${o.recipientPhone}" th:href="|tel:${phone}|" th:text="${phone}"></a></p>
       <p th:text="${atSender} ? |${o.pickupAddressLine}, ${o.pickupWard.name}, ${o.pickupWard.province.name}| : |${o.deliveryAddressLine}, ${o.deliveryWard.name}, ${o.deliveryWard.province.name}|"></p>
       <p class="field__help" th:text="|${o.packageCount} packages, ${o.actualWeightKg.stripTrailingZeros().toPlainString()} kg${o.fragile ? ', fragile' : ''}|"></p>
+      <p th:if="${!atSender and redeliveries[o.id] != null}" th:text="|Sender asks to deliver again ${redeliveries[o.id]}|"></p>
       <p th:if="${!atSender and o.codAmount.signum() > 0}">COD to collect: <strong th:text="|${#numbers.formatDecimal(o.codAmount, 1, 'COMMA', 0, 'POINT')} ₫|"></strong></p>
 
       <th:block th:if="${trip.status.name() == 'IN_PROGRESS' and s.stopStatus.name() == 'PENDING'}" th:switch="${o.status.name()}">
@@ -70,7 +71,7 @@
             <p>After 3 failed deliveries the parcel is returned to the sender.</p>
             <div class="field"><label class="field__label" th:for="|fail-reason-${s.id}|">Reason</label>
               <select class="select" th:id="|fail-reason-${s.id}|" name="reason" required>
-                <option th:each="r : ${reasons}" th:value="${r}" th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(r, '_', ' ')))}"></option>
+                <option th:each="r : ${reasons}" th:value="${r}" th:text="${r.label}"></option>
               </select></div>
             <div class="field"><label class="field__label" th:for="|fail-note-${s.id}|">Note</label>
               <input class="input" th:id="|fail-note-${s.id}|" name="note" maxlength="150"></div>

@@ -43,14 +43,16 @@
     </div>
 
     <div class="card">
-      <div class="card__header"><h2>Orders</h2></div>
+      <div class="card__header"><h2>Orders</h2>
+        <a class="text-small" th:if="${type.name() == 'DELIVERY'}" th:href="@{/dispatch/order-requests}">Orders with an open sender request are not listed</a></div>
       <div class="table-wrap">
         <table class="table">
           <thead><tr><th>Add</th><th>Waybill</th><th>Stop</th><th>Pickup date</th><th class="num">Weight</th><th>Status</th></tr></thead>
           <tbody>
             <tr th:each="o : ${orders}" th:with="atSender=${type.name() == 'PICKUP' or o.status.name() == 'RETURNING'}">
               <td><input type="checkbox" name="waybills" th:value="${o.waybillNo}" th:aria-label="|Add ${o.waybillNo}|"></td>
-              <td><span class="code" th:text="${o.waybillNo}"></span></td>
+              <td><span class="code" th:text="${o.waybillNo}"></span>
+                <div class="field__help" th:if="${redeliveries[o.id] != null}" th:text="|Sender asks to deliver again ${redeliveries[o.id]}|"></div></td>
               <td th:text="${atSender} ? |${o.pickupAddressLine}, ${o.pickupWard.name}, ${o.pickupWard.province.name}| : |${o.deliveryAddressLine}, ${o.deliveryWard.name}, ${o.deliveryWard.province.name}|"></td>
               <td><th:block th:text="${#temporals.format(o.pickupDate, 'dd/MM/yyyy')}"/>
                 <div class="field__help" th:text="${o.pickupSlot?.label}"></div></td>

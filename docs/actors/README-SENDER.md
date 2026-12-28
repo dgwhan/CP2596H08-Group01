@@ -29,9 +29,15 @@
 - **In nhãn vận đơn:** Trang in có mã QR/mã vận đơn.
 
 ## 3. SND-3: Đổi hoặc Hủy đơn hàng
-- **Điều kiện:** Chỉ thực hiện được khi đơn đang ở trạng thái **`CONFIRMED`** và **không chờ trong Trip** nào (lấy hụt thì đổi, hủy lại được).
+- **Tự đổi hoặc hủy, có hiệu lực ngay:** Chỉ thực hiện được khi đơn đang ở trạng thái **`CONFIRMED`** và **không chờ trong Trip** nào (lấy hụt thì đổi, hủy lại được).
 - **Thay đổi thông tin:** Cho phép sửa người nhận, địa chỉ giao, thông tin hàng hóa, COD, dịch vụ, khung giờ lấy (không đổi địa chỉ lấy & mã vận đơn). Hệ thống tính lại phí theo bảng giá lúc tạo đơn, hiển thị bảng so sánh chênh lệch và lưu lịch sử `order_change_request` / `audit_log`.
 - **Hủy đơn:** Nhập lý do → chuyển sang `CANCELLED` (không tính công nợ hay đối soát).
+- **Yêu cầu khi KARGO đang giữ hàng** (`PICKED_UP`, `IN_TRANSIT`, `DELIVERY_FAILED`, không nằm trong chuyến nào), mỗi đơn chỉ một yêu cầu chờ duyệt:
+  - **Đổi người nhận, nơi giao hoặc COD:** Xem phí mới rồi gửi. Dispatcher duyệt thì thông tin và phí mới mới áp dụng.
+  - **Hoàn sớm:** Dispatcher duyệt thì đơn chuyển `RETURNING`. Cước chiều đi vẫn tính, chưa có phí chặng hoàn.
+  - **Giao lại** (chỉ khi `DELIVERY_FAILED`): Chọn ngày trong 7 ngày tới và lời nhắn. Không cần duyệt; Dispatcher và người giao nhìn thấy ở lần giao kế tiếp.
+  - Yêu cầu đang chờ thì Sender rút lại được. Kết quả và lý do từ chối hiện ở trang chi tiết đơn.
+- **Không trả lời sau khi giao thất bại:** KARGO vẫn giao lại như cũ, đủ 3 lần thì hoàn hàng. Dashboard nhắc số đơn cần trả lời.
 
 ## 4. SND-4: Khiếu nại & Bồi thường
 - Tạo khiếu nại từ đơn (`LOST`, `DAMAGED`, `DELAYED`, `MISSING_ITEM`, `COD_MISMATCH`), mô tả, số tiền đề nghị, tối đa 3 tệp đính kèm.

@@ -24,7 +24,7 @@
 
 ## 4. EXE-4: Giao thất bại, Giao lại và Hoàn hàng
 - Tại điểm giao chọn **Giao thất bại** kèm lý do (`CUSTOMER_UNAVAILABLE`, `WRONG_ADDRESS`, `CUSTOMER_REFUSED`, `DAMAGED`, `OTHER`) và tăng `delivery_attempt`.
-- **Lần 1 & 2:** Đơn chuyển sang **`DELIVERY_FAILED`**; quét nhập lại bưu cục để Dispatcher xếp vào chuyến giao mới (DSP-3).
+- **Lần 1 & 2:** Đơn chuyển sang **`DELIVERY_FAILED`**; quét nhập lại bưu cục để Dispatcher xếp vào chuyến giao mới (DSP-3). Trong lúc chờ, Sender có thể nhắn giao lại, xin đổi người nhận hoặc hoàn sớm (SND-3).
 - **Lần 3:** Đơn chuyển **`RETURNING`** (hoàn về địa chỉ lấy hàng); khi hoàn tất trả hàng cho Sender → chuyển **`RETURNED`** (không phát sinh COD).
 
 ## 5. EXE-5: Tra cứu công khai & Thông báo

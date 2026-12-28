@@ -27,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -55,9 +56,14 @@ public class OrderChangeService {
     public record FeeChange(String name, BigDecimal before, BigDecimal after) {}
 
     /** Bảng so sánh Sender xem trước khi xác nhận thay đổi. */
-    public record ChangePreview(List<FieldChange> fields, List<FeeChange> fees, BigDecimal oldTotal, BigDecimal newTotal) {}
+    public record ChangePreview(List<FieldChange> fields, List<FeeChange> fees, BigDecimal oldTotal, BigDecimal newTotal) {
+        /** Phần lưu vào order_change_request để hiện lại trong lịch sử. */
+        Map<String, Object> toDetail() {
+            return new HashMap<>(Map.of("fields", fields, "oldFee", oldTotal, "newFee", newTotal));
+        }
+    }
 
-    private record Change(ShipmentOrder order, OrderItem item, QuoteResponse quote, ChangePreview preview) {}
+    record Change(ShipmentOrder order, OrderItem item, QuoteResponse quote, ChangePreview preview) {}
 
     /** SND-3: kiểm tra và tính lại phí cho đơn Đã xác nhận, chưa lưu gì. */
     @Transactional
@@ -72,16 +78,14 @@ public class OrderChangeService {
         Change c = prepareChange(email, waybillNo, form);
         ShipmentOrder o = c.order();
         ChangePreview p = c.preview();
-        feeService.fill(o, c.item(), form);
-        feeService.applyFees(o, c.quote());
-        feeService.replaceLines(o, c.quote());
+        apply(c, form);
 
         OrderChangeRequest log = new OrderChangeRequest();
         log.setOrder(o);
         log.setRequestedBy(user(email));
         log.setRequestType(ChangeType.OTHER);
         log.setReason(why);
-        log.setChangeDetail(Map.of("fields", p.fields(), "oldFee", p.oldTotal(), "newFee", p.newTotal()));
+        log.setChangeDetail(p.toDetail());
         log.setFeeDiff(p.newTotal().subtract(p.oldTotal()));
         log.setStatus(RequestStatus.APPROVED); // không qua bước duyệt
         log.setCreatedAt(Instant.now());
@@ -109,8 +113,20 @@ public class OrderChangeService {
     private Change prepareChange(String email, String waybillNo, OrderForm form) {
         ShipmentOrder o = access.own(access.activeSender(email), waybillNo);
         requireChangeable(o);
-        OrderItem item = items.findFirstByOrderIdOrderById(o.getId()).orElseThrow();
         form.keepPickup(o);
+        return compare(o, form);
+    }
+
+    /** Ghi nội dung và phí mới lên đơn. */
+    void apply(Change c, OrderForm form) {
+        feeService.fill(c.order(), c.item(), form);
+        feeService.applyFees(c.order(), c.quote());
+        feeService.replaceLines(c.order(), c.quote());
+    }
+
+    /** So sánh đơn với nội dung mới và tính lại phí, chưa lưu gì. */
+    Change compare(ShipmentOrder o, OrderForm form) {
+        OrderItem item = items.findFirstByOrderIdOrderById(o.getId()).orElseThrow();
         // điền vào bản nháp rời để xem trước không làm đổi đơn thật
         ShipmentOrder draft = new ShipmentOrder();
         OrderItem draftItem = new OrderItem();

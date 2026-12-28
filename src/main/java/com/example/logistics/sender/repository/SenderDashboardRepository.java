@@ -67,6 +67,14 @@ public interface SenderDashboardRepository extends Repository<ShipmentOrder, Lon
     BigDecimal codPaid(@Param("customerId") Long customerId, @Param("cod") StatementLineType cod,
                        @Param("paid") StatementStatus paid, @Param("from") Instant from, @Param("to") Instant to);
 
+    /** Đơn giao thất bại mà Sender chưa yêu cầu gì sau lần giao gần nhất. */
+    @Query("""
+            select count(o) from ShipmentOrder o where o.customer.id = :customerId and o.status = :failed
+              and not exists (select 1 from OrderChangeRequest r where r.order = o and cast(r.status as string) in ('PENDING', 'APPROVED')
+                  and not exists (select 1 from DeliveryAttempt a where a.order = o and a.attemptedAt > r.createdAt))
+            """)
+    long countFailedToAnswer(@Param("customerId") Long customerId, @Param("failed") OrderStatus failed);
+
     @EntityGraph(attributePaths = "deliveryWard.province")
     @Query("""
             select o from ShipmentOrder o
