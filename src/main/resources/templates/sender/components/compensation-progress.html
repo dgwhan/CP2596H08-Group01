@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<!-- Khoản bồi thường đã duyệt đang ở đâu: chờ hạch toán, trừ vào hóa đơn, cộng vào kỳ đối soát hay chuyển thẳng. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div class="card" th:fragment="card(comp)" th:if="${comp != null}">
+  <div class="card__header"><h2>Compensation payment</h2>
+    <span class="badge" th:classappend="${comp.status.name() == 'ISSUED'} ? 'badge--delivered' : (${comp.status.name() == 'REJECTED'} ? 'badge--rejected' : 'badge--pending')"
+          th:text="${comp.status.name() == 'ISSUED'} ? 'Credited' : (${comp.status.name() == 'REJECTED'} ? 'Not paid' : 'Being processed')"></span></div>
+  <div class="card__body">
+    <p><strong th:text="|${#numbers.formatDecimal(comp.amount, 1, 'COMMA', 0, 'POINT')} ₫|"></strong></p>
+    <p th:if="${comp.status.name() == 'PENDING' or comp.status.name() == 'APPROVED'}">KARGO accounting will take this amount off one of your invoices or add it to a COD statement. You do not need to do anything.</p>
+    <p th:if="${comp.invoice != null}">Taken off invoice <a class="code" th:href="@{/sender/invoices/{id}(id=${comp.invoice.id})}" th:text="${comp.invoice.invoiceNo}"></a>.</p>
+    <th:block th:if="${comp.statement != null}" th:with="s=${comp.statement}">
+      <p th:if="${s.status.name() == 'DRAFT'}">Added to the COD statement KARGO is preparing now.</p>
+      <p th:unless="${s.status.name() == 'DRAFT'}">Added to COD statement <a th:href="@{/sender/cod/statements/{id}(id=${s.id})}"
+          th:text="|${#temporals.format(s.periodFrom, 'dd/MM/yyyy')} - ${#temporals.format(s.periodTo, 'dd/MM/yyyy')}|"></a><th:block
+          th:text="${s.status.name() == 'PAID'} ? ', already transferred to your bank account.' : ', paid out with that statement.'"/></p>
+    </th:block>
+    <p th:if="${comp.status.name() == 'ISSUED' and comp.invoice == null and comp.statement == null}">KARGO accounting has paid this amount.</p>
+  </div>
+</div>
+</body>
+</html>

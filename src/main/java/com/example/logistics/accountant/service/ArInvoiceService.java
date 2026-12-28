@@ -129,6 +129,17 @@ public class ArInvoiceService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
+    /** Issued invoices of one customer, newest first. Drafts and voided invoices are left out. */
+    @Transactional(readOnly = true)
+    public List<ArInvoiceListItem> customerInvoices(Long customerId) {
+        List<Invoice> list = invoices.findByCustomerIdAndStatusInOrderByIssueDateAscIdAsc(customerId, List.of(
+                InvoiceStatus.ISSUED, InvoiceStatus.PARTIALLY_PAID, InvoiceStatus.PAID, InvoiceStatus.OVERDUE)).reversed();
+        Map<Long, BigDecimal> nets = computeAdjustmentNetByInvoice(list);
+        LocalDate today = LocalDate.now();
+        return list.stream().map(i -> toListItem(i, nets.getOrDefault(i.getId(), BigDecimal.ZERO),
+                today, today.plusDays(DUE_SOON_DAYS))).toList();
+    }
+
     private Map<Long, BigDecimal> computeAdjustmentNetByInvoice(List<Invoice> invoiceList) {
         if (invoiceList.isEmpty()) {
             return Map.of();

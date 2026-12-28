@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<!-- Gửi chứng từ chuyển khoản cho một hóa đơn và xem kết quả đối chiếu. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div class="card" th:fragment="card(id, balance, proofs, checking, today)" th:if="${balance.signum() > 0 or !#lists.isEmpty(proofs)}">
+  <div class="card__header"><h2>Payment slip</h2></div>
+  <div class="card__body">
+    <p class="field__help" th:if="${checking}">KARGO accounting is checking your slip. The amount left to pay goes down once the transfer is confirmed.</p>
+    <form method="post" enctype="multipart/form-data" th:if="${balance.signum() > 0 and !checking}"
+          th:action="@{/sender/invoices/{id}/proofs(id=${id})}">
+      <p class="field__help">Already transferred the money? Send the slip so KARGO accounting can record your payment.</p>
+      <div class="field"><label class="field__label" for="amount">Amount transferred (VND)</label>
+        <input class="input" id="amount" name="amount" type="number" min="0.01" step="0.01" required
+               th:max="${balance.stripTrailingZeros().toPlainString()}" th:value="${balance.stripTrailingZeros().toPlainString()}"></div>
+      <div class="field"><label class="field__label" for="paidOn">Transfer date</label>
+        <input class="input" id="paidOn" name="paidOn" type="date" required th:max="${today}" th:value="${today}"></div>
+      <div class="field"><label class="field__label" for="referenceNo">Transfer reference</label>
+        <input class="input" id="referenceNo" name="referenceNo" required maxlength="50"></div>
+      <div class="field"><label class="field__label" for="file">Slip (PDF, PNG or JPG, up to 5 MB)</label>
+        <input class="input" id="file" name="file" type="file" required accept=".pdf,.png,.jpg,.jpeg"></div>
+      <button class="btn btn--primary" type="submit">Send slip</button>
+    </form>
+    <ul class="slip-list" th:unless="${#lists.isEmpty(proofs)}">
+      <li th:each="p : ${proofs}">
+        <div>
+          <strong th:text="|${#numbers.formatDecimal(p.amount, 1, 'COMMA', 0, 'POINT')} ₫|"></strong>
+          <span class="badge" th:classappend="${p.status.name() == 'APPROVED'} ? 'badge--delivered' : (${p.status.name() == 'REJECTED'} ? 'badge--rejected' : 'badge--pending')"
+                th:text="${p.status.name() == 'APPROVED'} ? 'Confirmed' : (${p.status.name() == 'REJECTED'} ? 'Not accepted' : 'Being checked')"></span>
+        </div>
+        <p class="text-small text-muted"><th:block th:text="|${#temporals.format(p.paidOn, 'dd/MM/yyyy')}, ref. ${p.referenceNo}|"/>,
+          <a target="_blank" rel="noopener" th:href="@{/sender/invoices/{id}/proofs/{pid}/document(id=${id},pid=${p.id})}">view slip</a></p>
+        <p class="text-small" th:if="${p.status.name() == 'REJECTED'}" th:text="|Reason: ${p.reviewNote}|"></p>
+      </li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>

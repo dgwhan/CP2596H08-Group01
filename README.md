@@ -177,6 +177,7 @@ Quy tắc **mỗi đơn thanh toán phí đúng một lần**: đơn có COD đ�
 | SND-2 | Tạo đơn và theo dõi | Nhập tay hoặc import Excel (trả dòng lỗi kèm số dòng); chọn ngày, khung giờ lấy hàng; tính phí dự kiến theo ACC-1; mã vận đơn sinh từ sequence trong cùng transaction; in nhãn PDF có QR sau khi được xác nhận |
 | SND-3 | Yêu cầu đổi hoặc hủy đơn | Dispatcher duyệt; tính lại phí và hiển thị chênh lệch; mỗi đơn chỉ một yêu cầu chờ duyệt |
 | SND-4 | Khiếu nại và bồi thường | Loại: giao chậm, thất lạc, hư hỏng, sai hàng, sai COD; kèm chứng từ; Admin xử lý ở ADM-4; khiếu nại sai COD tạm giữ đơn khỏi kỳ đối soát |
+| Phía Sender của ACC-3, ACC-4 | Hóa đơn và COD | Xem hóa đơn, phiếu điều chỉnh, hạn mức còn lại; gửi chứng từ chuyển khoản chờ Accountant xác nhận; quản lý tài khoản ngân hàng nhận COD; xem số dư, lịch sử giao dịch, bảng kê đối soát; báo cáo dòng tiền từng đơn, xuất Excel |
 | SND-D | Dashboard Sender | Chỉ dữ liệu của chính Sender: đơn theo trạng thái, COD chờ và đã thanh toán, xuất Excel |
 
 ### Dispatcher: điều phối

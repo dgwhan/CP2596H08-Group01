@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<!-- Một ô số tiền trong thẻ .dash-stats. amount null: hiện dấu gạch. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div class="dash-stat" th:fragment="stat(label, amount, note)">
+  <dt th:text="${label}"></dt>
+  <dd class="dash-stat__value" th:classappend="${amount != null and amount.abs() >= 100000000} ? 'dash-stat__value--long'"
+      th:text="${amount == null} ? '-' : |${#numbers.formatDecimal(amount, 1, 'COMMA', 0, 'POINT')} ₫|"></dd>
+  <dd class="dash-stat__note" th:text="${note}"></dd>
+</div>
+<table>
+  <!-- Ô tiền trong bảng, amount null: hiện dấu gạch. -->
+  <tr><td class="num" th:fragment="cell(amount)"
+          th:text="${amount == null} ? '-' : |${#numbers.formatDecimal(amount, 1, 'COMMA', 0, 'POINT')} ₫|"></td></tr>
+</table>
+</body>
+</html>

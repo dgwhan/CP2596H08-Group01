@@ -129,11 +129,12 @@ public class ComplaintService {
     public ComplaintView view(Complaint c) {
         ComplaintHistory done = history
                 .findFirstByComplaintIdAndComplaintAction(c.getId(), ComplaintAction.RESOLVED).orElse(null);
+        Compensation comp = compensations.findByComplaintId(c.getId()).orElse(null);
         return new ComplaintView(c, evidence.findByComplaintIdOrderById(c.getId()),
                 LocalDateTime.ofInstant(c.getCreatedAt(), VN),
                 done == null ? null : LocalDateTime.ofInstant(done.getCreatedAt(), VN),
-                compensations.findByComplaintId(c.getId()).map(Compensation::getAmount).orElse(BigDecimal.ZERO),
-                c.getStatus() == ComplaintStatus.REJECTED && done != null ? done.getNote() : null);
+                comp == null ? BigDecimal.ZERO : comp.getAmount(),
+                c.getStatus() == ComplaintStatus.REJECTED && done != null ? done.getNote() : null, comp);
     }
 
     private void resolve(Complaint c, UserAccount admin, ComplaintStatus result, String note) {

@@ -15,14 +15,16 @@
   <div class="card">
     <div class="table-wrap">
       <table class="table">
-        <thead><tr><th>Complaint</th><th>Order</th><th>Type</th><th class="num">Asked for</th><th>Status</th></tr></thead>
+        <thead><tr><th>Complaint</th><th>Order</th><th>Type</th><th class="num">Asked for</th><th>Status</th><th>Compensation</th></tr></thead>
         <tbody>
-          <tr th:each="c : ${complaints}">
+          <tr th:each="c : ${complaints}" th:with="comp=${compensations[c.id]}">
             <td><a class="code" th:href="@{/complaints/{no}(no=${c.complaintNo})}" th:text="${c.complaintNo}"></a></td>
             <td><a class="code" th:href="@{/orders/{no}(no=${c.order.waybillNo})}" th:text="${c.order.waybillNo}"></a></td>
             <td th:text="${c.complaintType.label}"></td>
             <td class="num" th:text="|${#numbers.formatDecimal(c.claimAmount, 1, 'COMMA', 0, 'POINT')} ₫|"></td>
             <td><span th:replace="~{fragments/status-badge :: status(${c.status}, ${c.status.label})}"></span></td>
+            <td><th:block th:text="${comp == null} ? '-' : |${#numbers.formatDecimal(comp.amount, 1, 'COMMA', 0, 'POINT')} ₫|"/>
+              <div class="field__help" th:if="${comp != null}" th:text="${comp.status.name() == 'ISSUED'} ? 'Credited' : (${comp.status.name() == 'REJECTED'} ? 'Not paid' : 'Being processed')"></div></td>
           </tr>
         </tbody>
       </table>

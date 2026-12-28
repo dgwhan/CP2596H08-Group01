@@ -9,11 +9,16 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
 public interface CompensationRepository extends JpaRepository<Compensation, Long> {
+    // tải sẵn vì open-in-view=false
+    @EntityGraph(attributePaths = {"invoice", "statement"})
     Optional<Compensation> findByComplaintId(Long complaintId);
+
+    List<Compensation> findByComplaintIdIn(Collection<Long> complaintIds);
 
     @EntityGraph(attributePaths = "complaint.order.customer")
     List<Compensation> findByStatusOrderById(CompensationStatus status);

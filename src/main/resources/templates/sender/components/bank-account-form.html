@@ -1,25 +1,25 @@
 <!DOCTYPE html>
-<!-- Yêu cầu đổi tài khoản nhận COD, Accountant duyệt. -->
+<!-- Hộp thoại gửi yêu cầu đổi tài khoản nhận COD, Accountant duyệt. key phân biệt các hộp thoại trên cùng trang. -->
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <body>
-<div class="card" th:fragment="card(bank)">
-  <div class="card__header"><h2>COD bank account</h2></div>
-  <div class="card__body">
-    <p class="field__help">KARGO accounting checks the document before the new account is used. COD payouts are on hold until then. A settlement period that has already started is still paid to the previous account.</p>
-    <form th:action="@{/sender/account-changes}" method="post" enctype="multipart/form-data">
-      <input type="hidden" name="type" value="BANK_ACCOUNT">
-      <div class="field"><label class="field__label" for="bankName">Bank name</label>
-        <input class="input" id="bankName" name="bankName" required maxlength="100" th:value="${bank?.bankName}"></div>
-      <div class="field"><label class="field__label" for="accountNumber">Account number</label>
-        <input data-allow="0-9" maxlength="30" title="6-30 digits" class="input" id="accountNumber" name="accountNumber" required inputmode="numeric" pattern="\d{6,30}"
-               th:value="${bank?.accountNumber}"></div>
-      <div class="field"><label class="field__label" for="accountHolder">Account holder</label>
-        <input class="input" id="accountHolder" name="accountHolder" required maxlength="150" th:value="${bank?.accountHolder}"></div>
-      <div class="field"><label class="field__label" for="bankFile">Supporting document (PDF, PNG, JPG)</label>
-        <input class="input" id="bankFile" name="file" type="file" required accept=".pdf,.png,.jpg,.jpeg"></div>
-      <button class="btn btn--primary" type="submit">Send request</button>
-    </form>
-  </div>
-</div>
+<dialog class="modal" th:fragment="dialog(key, title, bank)" th:id="|bank-${key}|" th:aria-labelledby="|bank-title-${key}|">
+  <form th:action="@{/sender/bank-accounts}" method="post" enctype="multipart/form-data">
+    <h2 th:id="|bank-title-${key}|" th:text="${title}"></h2>
+    <p class="field__help">KARGO accounting checks the document first. COD payouts are on hold until then. A settlement period that has already started is still paid to the previous account.</p>
+    <div class="field"><label class="field__label" th:for="|bankName-${key}|">Bank name</label>
+      <input class="input" th:id="|bankName-${key}|" name="bankName" required maxlength="100" th:value="${bank.bankName}"></div>
+    <div class="field"><label class="field__label" th:for="|accountNumber-${key}|">Account number</label>
+      <input data-allow="0-9" maxlength="30" title="6-30 digits" class="input" th:id="|accountNumber-${key}|" name="accountNumber" required inputmode="numeric" pattern="\d{6,30}"
+             th:value="${bank.accountNumber}"></div>
+    <div class="field"><label class="field__label" th:for="|accountHolder-${key}|">Account holder</label>
+      <input class="input" th:id="|accountHolder-${key}|" name="accountHolder" required maxlength="150" th:value="${bank.accountHolder}"></div>
+    <div class="field"><label class="field__label" th:for="|bankFile-${key}|">Supporting document (PDF, PNG, JPG)</label>
+      <input class="input" th:id="|bankFile-${key}|" name="file" type="file" required accept=".pdf,.png,.jpg,.jpeg"></div>
+    <div class="btn-group">
+      <button class="btn btn--primary" type="submit">Send for review</button>
+      <button class="btn btn--secondary" type="button" data-dialog-close>Cancel</button>
+    </div>
+  </form>
+</dialog>
 </body>
 </html>

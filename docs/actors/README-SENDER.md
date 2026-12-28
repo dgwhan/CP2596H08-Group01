@@ -12,7 +12,7 @@
   - Người liên hệ, số điện thoại, email liên hệ.
 - **Địa chỉ lấy hàng (`pickup_address`):** Thêm, sửa, ngừng sử dụng, đặt mặc định. Chọn tỉnh & xã/phường 2 cấp. Cảnh báo & chặn đặt mặc định nếu xã/phường ngoài vùng phục vụ.
 - **Xem chỉ đọc:** Hợp đồng, phụ lục, bảng giá & chiết khấu đang áp dụng.
-- **Tài khoản ngân hàng nhận COD (`bank_account`):** Gửi yêu cầu kèm giấy tờ → Accountant xác minh ở `/bank-verifications` → có hiệu lực; kỳ đối soát đang chạy vẫn trả vào tài khoản cũ.
+- **Tài khoản ngân hàng nhận COD (`bank_account`):** Gửi yêu cầu kèm giấy tờ ở `/sender/bank-accounts` → Accountant xác minh ở `/bank-verifications` → có hiệu lực; kỳ đối soát đang chạy vẫn trả vào tài khoản cũ.
 - **Khóa giải ngân COD:** Khi còn yêu cầu pháp lý hoặc ngân hàng `PENDING`, COD của khách bị tạm giữ. ACC-4 phải gọi `ChangeRequestService.isPayoutOnHold` trước khi ghi nhận chuyển khoản.
 - **Yêu cầu thay đổi pháp lý (`change_request`):** Đổi tên doanh nghiệp, mã số thuế, hoặc người đại diện → gửi kèm tệp đính kèm → chờ Admin duyệt (mỗi loại chỉ có 1 yêu cầu `PENDING` tại 1 thời điểm).
 
@@ -39,6 +39,16 @@
 - Trạng thái: `OPEN` (Mới) → `RESOLVED` (chấp nhận) hoặc `REJECTED` (từ chối), không sửa sau khi giải quyết. Đơn không có hợp đồng dùng thời hạn mặc định 7 ngày.
 - Khiếu nại sai COD tự bật cờ tạm giữ đơn khỏi kỳ đối soát ACC-4 cho đến khi Admin giải quyết xong.
 
-## 5. SND-D: Dashboard Sender
+- **Theo dõi chi trả:** Khoản bồi thường đã duyệt hiện "Being processed" cho tới khi Accountant hạch toán, sau đó dẫn tới hóa đơn được trừ hoặc bảng kê COD được cộng.
+
+## 5. Hóa đơn, thanh toán và COD (phía Sender của ACC-3, ACC-4)
+- **Hóa đơn (`/sender/invoices`):** Hóa đơn đã phát hành (không hiện nháp và đã hủy), phiếu điều chỉnh đã duyệt, thanh toán đã nhận.
+- **Hạn mức còn lại** = `contract.credit_limit` − hóa đơn chưa trả − cước đã xong chưa vào hóa đơn. `credit_limit = 0` là chưa đặt hạn mức. Chỉ hiển thị, chưa chặn tạo đơn khi vượt.
+- **Chứng từ thanh toán:** Sender gửi số tiền, ngày, mã giao dịch và tệp cho từng hóa đơn (`payment_proof`, `PENDING`) → Accountant xác nhận ở `/receivables/payment-proofs` thì mới sinh `payment` và giảm nợ, hoặc từ chối kèm lý do. Mỗi hóa đơn chỉ một chứng từ chờ.
+- **Số dư (`/sender/cod`):** Chỉ đọc. Số dư = tiền thực trả của các bảng kê chưa chuyển khoản. Giao dịch lấy từ dòng bảng kê (COD, cước, bồi thường, điều chỉnh) và lần chuyển khoản; lọc theo ngày, loại, mã vận đơn hoặc mã giao dịch, xuất Excel. Bảng kê `DRAFT` không hiện với Sender.
+- **Tài khoản ngân hàng (`/sender/bank-accounts`):** Danh sách tài khoản, tài khoản mặc định và yêu cầu đang chờ. Thêm, sửa hoặc dùng lại tài khoản cũ đều là yêu cầu kèm giấy tờ, Accountant duyệt ở `/bank-verifications`; tài khoản được duyệt thành mặc định.
+- **Báo cáo dòng tiền (`/sender/cash-flow`):** Từng đơn KARGO đã nhận: COD, các loại cước, COD trừ cước, tiền đang ở đâu (shipper giữ → KARGO đã nhận → trong bảng kê → đã trả, hoặc tạm giữ), cước tính vào hóa đơn hay bảng kê nào. Tổng chỉ cộng đơn đã giao hoặc đã hoàn. Xuất Excel theo bộ lọc.
+
+## 6. SND-D: Dashboard Sender
 - Chỉ đọc dữ liệu của chính Sender: số đơn theo trạng thái, tổng COD chờ thanh toán & đã thanh toán, biểu đồ đơn hàng theo thời gian, xuất Excel.
 
