@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<dialog th:fragment="dialog(closedSourcePeriods)" class="payment-dialog" id="payroll-adjustment-dialog"
+        aria-labelledby="payroll-adjustment-dialog-title">
+  <div class="payment-dialog__surface">
+    <header class="payment-dialog__header">
+      <div>
+        <h2 id="payroll-adjustment-dialog-title">Adjust pay</h2>
+        <p class="page-header__meta" id="payroll-adjustment-dialog-meta">—</p>
+      </div>
+      <button class="btn btn--ghost btn--sm payment-dialog__close" type="button"
+              data-adjustment-dialog-close aria-label="Close pay adjustment">×</button>
+    </header>
+
+    <form class="payment-dialog__form" id="payroll-adjustment-dialog-form" method="post" action="#">
+      <section class="payment-form-section">
+        <header class="payment-form-section__header">
+          <h3>1. Adjustment details</h3>
+          <p>Use a positive amount for back-pay or bonus, or a negative amount for deductions.</p>
+        </header>
+
+        <div class="payment-form-grid payment-form-grid--two">
+          <label>
+            <span>Amount (VND) <span class="required-mark" aria-label="required">*</span></span>
+            <input class="input" type="number" step="1" name="amount" id="payroll-adjustment-amount"
+                   placeholder="e.g. 100000 or -50000" required>
+          </label>
+
+          <label>
+            <span>Prior period <span class="page-header__meta">(optional)</span></span>
+            <select class="input" name="sourcePeriodId" id="payroll-adjustment-source">
+              <option value="">None (current period)</option>
+              <option th:each="src : ${closedSourcePeriods}"
+                      th:value="${src.id}"
+                      th:text="|${#temporals.format(src.fromDate, 'dd/MM/yyyy')} – ${#temporals.format(src.toDate, 'dd/MM/yyyy')} (${src.staffType != null ? src.staffType.name() : '—'})|">01/07/2026 – 31/07/2026</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="payment-form-grid payment-form-grid--single">
+          <label>
+            <span>Reason <span class="required-mark" aria-label="required">*</span></span>
+            <input class="input" type="text" name="reason" id="payroll-adjustment-reason"
+                   placeholder="e.g. Back-pay for missed delivery in period 07" maxlength="255" required>
+          </label>
+        </div>
+      </section>
+
+      <div class="payment-dialog__actions">
+        <button class="btn btn--secondary" type="button" data-adjustment-dialog-close>Cancel</button>
+        <button class="btn btn--primary" type="submit">Save adjustment</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+</body>
+</html>
+

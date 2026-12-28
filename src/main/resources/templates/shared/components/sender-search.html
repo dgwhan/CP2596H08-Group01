@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="picker(selected)" class="sender-search" data-sender-search
+     th:attr="data-search-url=@{/receivables/senders/search}">
+  <label for="sender-search-input">Sender
+    <input id="sender-search-input" class="input" type="search" placeholder="Search sender name or code..."
+           autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false"
+           aria-controls="sender-search-results"
+           th:value="${selected == null ? '' : selected.code + ' · ' + selected.name}">
+  </label>
+  <input type="hidden" name="customerId" th:value="${selected == null ? '' : selected.id}">
+  <ul id="sender-search-results" class="sender-search__results" role="listbox" hidden></ul>
+  <span class="visually-hidden" role="status" aria-live="polite" data-search-status></span>
+</div>
+</body>
+</html>

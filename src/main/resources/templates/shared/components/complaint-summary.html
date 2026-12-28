@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<!-- SND-4: nội dung khiếu nại, tệp và kết quả. base: đường dẫn trang chi tiết, dùng để mở tệp theo đúng quyền của người xem. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div class="card" th:fragment="card(view, base)" th:with="c=${view.complaint}">
+  <div class="card__header"><h2 th:text="${c.complaintType.label}"></h2></div>
+  <div class="card__body">
+    <p>Order <strong class="code" th:text="${c.order.waybillNo}"></strong>, sent <span th:text="${#temporals.format(view.createdAt, 'dd/MM/yyyy HH:mm')}"></span></p>
+    <p th:text="${c.description}"></p>
+    <p>Compensation asked for: <strong th:text="|${#numbers.formatDecimal(c.claimAmount, 1, 'COMMA', 0, 'POINT')} ₫|"></strong></p>
+    <p th:if="${#lists.isEmpty(view.files)}">No files attached.</p>
+    <ul th:unless="${#lists.isEmpty(view.files)}">
+      <li th:each="f, i : ${view.files}"><a th:href="@{${base} + '/files/' + ${f.id}}" target="_blank" rel="noopener"
+          th:text="|Attachment ${i.count} (${#strings.toUpperCase(f.fileType)})|"></a></li>
+    </ul>
+    <div class="alert alert--success" role="status" th:if="${c.status.name() == 'RESOLVED'}">
+      <div><div class="alert__title">Accepted</div>
+        <th:block th:text="|Approved compensation: ${#numbers.formatDecimal(view.approvedAmount, 1, 'COMMA', 0, 'POINT')} ₫, ${#temporals.format(view.resolvedAt, 'dd/MM/yyyy HH:mm')}|"/></div>
+    </div>
+    <div class="alert alert--danger" role="status" th:if="${c.status.name() == 'REJECTED'}">
+      <div><div class="alert__title">Rejected</div>
+        <th:block th:text="|${view.rejectReason} (${#temporals.format(view.resolvedAt, 'dd/MM/yyyy HH:mm')})|"/></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

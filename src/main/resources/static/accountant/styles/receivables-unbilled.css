@@ -1,0 +1,13 @@
+.receivables-page .ar-unbilled-table { min-width: 850px; }
+
+.receivables-page .ar-unbilled-table th:nth-child(1) { width: 26%; }
+
+.receivables-page .ar-unbilled-table th:nth-child(2) { width: 15%; }
+
+.receivables-page .ar-unbilled-table th:nth-child(3) { width: 13%; }
+
+.receivables-page .ar-unbilled-table th:nth-child(4),
+.receivables-page .ar-unbilled-table th:nth-child(5),
+.receivables-page .ar-unbilled-table th:nth-child(6) { width: 11%; }
+
+.receivables-page .ar-unbilled-table th:nth-child(7) { width: 13%; }

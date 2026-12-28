@@ -55,6 +55,25 @@
   transition-delay: 0s;
 }
 
+.drawer--wide {
+  width: min(920px, 100vw);
+}
+
+.drawer--wide .detail-layout {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.drawer--wide .detail-document {
+  border: 1px solid var(--border);
+  padding: var(--space-4);
+  background: var(--surface-subtle);
+}
+
+@media (max-width: 760px) {
+  .drawer--wide .detail-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
 .drawer__header {
   display: flex;
   align-items: flex-start;

@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<!-- SND-D: số đơn theo tình trạng và tiền COD. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="stats(d)">
+  <div class="card dash-stats" role="group" aria-label="Orders created in this period">
+    <div class="stat"><span class="stat__label">Orders created</span><span class="stat__value" th:text="${#numbers.formatInteger(d.total, 1, 'COMMA')}"></span></div>
+    <div class="stat"><span class="stat__label">Waiting for confirmation</span><span class="stat__value" th:text="${#numbers.formatInteger(d.pending, 1, 'COMMA')}"></span></div>
+    <div class="stat"><span class="stat__label">In transit</span><span class="stat__value" th:text="${#numbers.formatInteger(d.inTransit, 1, 'COMMA')}"></span></div>
+    <div class="stat"><span class="stat__label">Delivered</span><span class="stat__value" th:text="${#numbers.formatInteger(d.delivered, 1, 'COMMA')}"></span></div>
+    <div class="stat"><span class="stat__label">Failed or returned</span><span class="stat__value" th:text="${#numbers.formatInteger(d.failed, 1, 'COMMA')}"></span></div>
+    <div class="stat"><span class="stat__label">With an open complaint</span><span class="stat__value" th:text="${#numbers.formatInteger(d.inComplaint, 1, 'COMMA')}"></span></div>
+  </div>
+  <div class="card dash-stats dash-stats--money" role="group" aria-label="COD">
+    <div class="stat"><span class="stat__label">COD to be paid to you, as of today</span><span class="stat__value" th:text="|${#numbers.formatDecimal(d.codToBePaid, 1, 'COMMA', 0, 'POINT')} ₫|"></span></div>
+    <div class="stat"><span class="stat__label">COD paid to you in this period</span><span class="stat__value" th:text="|${#numbers.formatDecimal(d.codPaid, 1, 'COMMA', 0, 'POINT')} ₫|"></span></div>
+  </div>
+</th:block>
+</body>
+</html>

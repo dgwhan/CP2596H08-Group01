@@ -1,0 +1,9 @@
+.workspace-page .back-link {
+  display: inline-block;
+  margin-top: var(--space-4);
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  text-decoration: none;
+}
+
+.workspace-page .back-link:hover { color: var(--accent); }

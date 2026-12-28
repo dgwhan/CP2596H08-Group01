@@ -1,5 +1,6 @@
 package com.example.logistics.sender.service;
 
+import com.example.logistics.complaint.service.ComplaintResolved;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
@@ -42,6 +43,13 @@ public class SenderMailer {
         if (logSecrets) log.warn("DEV ONLY - verification link for {}: {}", e.email(), link);
         send(e.email(), "Verify your KARGO account",
                 "Open this link within 24 hours to activate your account:\n" + link);
+    }
+
+    /** SND-4: báo kết quả khiếu nại. */
+    @TransactionalEventListener
+    public void on(ComplaintResolved e) {
+        send(e.email(), "Your complaint " + e.complaintNo() + " has been resolved",
+                "Result: " + e.result() + "\nDetails: " + baseUrl + "/complaints/" + e.complaintNo());
     }
 
     private void send(String to, String subject, String text) {

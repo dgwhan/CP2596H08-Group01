@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Work Schedules', 'dsp-schedules', ~{::section})}">
+<body>
+<section>
+    <div class="page-header">
+        <div>
+            <h1>Work Schedules</h1>
+            <p>Manage weekly and monthly staff work schedules.</p>
+        </div>
+    </div>
+
+    <div th:if="${success}" class="alert alert--success" th:text="${success}"></div>
+    <div th:if="${error}" class="alert alert--error" th:text="${error}"></div>
+
+    <!-- Search schedules -->
+    <div class="card">
+        <div class="card__header">
+            <h2>Search Schedules</h2>
+        </div>
+
+        <div class="card__body">
+            <form th:action="@{/dispatch/schedules}" method="get">
+                <div class="form-grid">
+                    <div class="field">
+                        <label class="field__label" for="periodType">Period type</label>
+                        <select class="input" id="periodType" name="periodType">
+                            <option value="">All periods</option>
+                            <option value="WEEKLY"
+                                    th:selected="${periodType == 'WEEKLY'}">Weekly</option>
+                            <option value="MONTHLY"
+                                    th:selected="${periodType == 'MONTHLY'}">Monthly</option>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label class="field__label" for="fromDate">From date</label>
+                        <input class="input" type="date" id="fromDate" name="fromDate"
+                               th:value="${fromDate}">
+                    </div>
+
+                    <div class="field">
+                        <label class="field__label" for="toDate">To date</label>
+                        <input class="input" type="date" id="toDate" name="toDate"
+                               th:value="${toDate}">
+                    </div>
+
+                    <div class="field">
+                        <label class="field__label" for="status">Status</label>
+                        <select class="input" id="status" name="status">
+                            <option value="">All statuses</option>
+                            <option value="DRAFT"
+                                    th:selected="${status == 'DRAFT'}">Draft</option>
+                            <option value="PUBLISHED"
+                                    th:selected="${status == 'PUBLISHED'}">Published</option>
+                            <option value="CANCELLED"
+                                    th:selected="${status == 'CANCELLED'}">Cancelled</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn--primary">Search</button>
+                    <a th:href="@{/dispatch/schedules}" class="btn btn--secondary">Reset</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Create schedule -->
+    <div class="card">
+        <div class="card__header">
+            <h2>Create Work Schedule</h2>
+        </div>
+
+        <div class="card__body">
+            <form th:action="@{/dispatch/schedules}" method="post" id="createScheduleForm">
+                <div class="form-grid">
+                    <div class="field">
+                        <label class="field__label" for="newPeriodType">Period type</label>
+                        <select class="input" id="newPeriodType" name="periodType" required>
+                            <option value="">Select period</option>
+                            <option value="WEEKLY">Weekly</option>
+                            <option value="MONTHLY">Monthly</option>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label class="field__label" for="newFromDate">From date</label>
+                        <input class="input" type="date" id="newFromDate"
+                               name="fromDate" required>
+                    </div>
+
+                    <div class="field">
+                        <label class="field__label" for="newToDate">To date</label>
+                        <input class="input" type="date" id="newToDate"
+                               name="toDate" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn--primary">+ Create Schedule</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Schedule list -->
+    <div class="card">
+        <div class="card__header">
+            <h2>Schedule List</h2>
+        </div>
+
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                <tr>
+                    <th>No.</th>
+                    <th>Period</th>
+                    <th>From date</th>
+                    <th>To date</th>
+                    <th>Version</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+
+                <tbody>
+                <tr th:if="${schedules == null or #lists.isEmpty(schedules)}">
+                    <td colspan="7">No work schedules found.</td>
+                </tr>
+
+                <tr th:each="schedule, iter : ${schedules}">
+                    <td th:text="${iter.count}">1</td>
+                    <td th:text="${schedule.periodType}">WEEKLY</td>
+                    <td th:text="${schedule.fromDate}">2026-12-21</td>
+                    <td th:text="${schedule.toDate}">2026-12-27</td>
+                    <td th:text="${schedule.versionNo}">1</td>
+                    <td th:text="${schedule.status}">DRAFT</td>
+                    <td>
+                        <a th:href="@{/dispatch/schedules/{id}/shifts(id=${schedule.id})}"
+                           class="btn btn--primary">
+                            Assign Shifts
+                        </a>
+
+                        <form th:if="${schedule.status.name() == 'DRAFT'}"
+                              th:action="@{/dispatch/schedules/{id}/publish(id=${schedule.id})}"
+                              method="post"
+                              style="display: inline-block;">
+
+                            <button type="submit"
+                                    class="btn btn--success"
+                                    onclick="return confirm('Are you sure you want to publish this schedule?')">
+                                Publish
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const fromDate = document.getElementById('newFromDate');
+        const toDate = document.getElementById('newToDate');
+        const form = document.getElementById('createScheduleForm');
+
+        fromDate.addEventListener('change', function () {
+            toDate.min = fromDate.value;
+
+            if (toDate.value && toDate.value < fromDate.value) {
+                toDate.value = '';
+            }
+        });
+
+        form.addEventListener('submit', function (event) {
+            if (toDate.value < fromDate.value) {
+                event.preventDefault();
+                alert('To date must not be earlier than From date.');
+            }
+        });
+    </script>
+</section>
+</body>
+</html>

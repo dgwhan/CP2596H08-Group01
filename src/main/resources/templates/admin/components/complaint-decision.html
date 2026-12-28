@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<!-- SND-4: Admin chấp nhận hoặc từ chối. Đã giải quyết thì không hiện. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div class="card" th:fragment="card(c)" th:if="${c.status.name() == 'OPEN'}">
+  <div class="card__header"><h2>Decision</h2></div>
+  <div class="card__body form-grid">
+    <form method="post" th:action="@{/admin/complaints/{no}/accept(no=${c.complaintNo})}">
+      <div class="field">
+        <label class="field__label" for="amount">Approved compensation (VND)<span class="field__required" aria-hidden="true">*</span></label>
+        <input class="input" id="amount" name="amount" type="number" min="0" step="1" required aria-describedby="amount-help"
+               th:max="${#numbers.formatDecimal(c.claimAmount, 1, 0)}" th:value="${#numbers.formatDecimal(c.claimAmount, 1, 0)}">
+        <p class="field__help" id="amount-help">At most the amount asked for. Accounting books it as a deduction.</p>
+      </div>
+      <button class="btn btn--primary" type="submit">Accept complaint</button>
+    </form>
+    <form method="post" th:action="@{/admin/complaints/{no}/reject(no=${c.complaintNo})}">
+      <div class="field">
+        <label class="field__label" for="reason">Reason for rejecting<span class="field__required" aria-hidden="true">*</span></label>
+        <input class="input" id="reason" name="reason" required maxlength="255" aria-describedby="reason-help">
+        <p class="field__help" id="reason-help">The customer will see this reason. A decision cannot be changed later.</p>
+      </div>
+      <button class="btn btn--danger" type="submit">Reject complaint</button>
+    </form>
+  </div>
+</div>
+</body>
+</html>

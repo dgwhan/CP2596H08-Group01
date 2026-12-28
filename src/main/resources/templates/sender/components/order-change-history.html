@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<!-- SND-3: các lần thay đổi đơn. Không có thì không hiện. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div class="card" th:fragment="card(changes)" th:unless="${#lists.isEmpty(changes)}">
+  <div class="card__header"><h2>Change history</h2></div>
+  <div class="card__body" th:each="c : ${changes}">
+    <p><strong th:text="${#temporals.format(c.at, 'dd/MM/yyyy HH:mm')}"></strong> <span th:text="|Reason: ${c.reason}|"></span></p>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead>
+        <tbody>
+          <tr th:each="f : ${c.detail['fields']}">
+            <td th:text="${f['field']}"></td><td th:text="${f['before']} ?: '-'"></td><td th:text="${f['after']} ?: '-'"></td>
+          </tr>
+        </tbody>
+        <tfoot><tr>
+          <td>Total fee</td>
+          <td th:text="|${#numbers.formatDecimal(c.detail['oldFee'], 1, 'COMMA', 0, 'POINT')} ₫|"></td>
+          <td th:text="|${#numbers.formatDecimal(c.detail['newFee'], 1, 'COMMA', 0, 'POINT')} ₫ (${c.feeDiff.signum() > 0 ? '+' : ''}${#numbers.formatDecimal(c.feeDiff, 1, 'COMMA', 0, 'POINT')} ₫)|"></td>
+        </tr></tfoot>
+      </table>
+    </div>
+  </div>
+</div>
+</body>
+</html>

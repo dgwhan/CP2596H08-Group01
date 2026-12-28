@@ -13,9 +13,16 @@ import java.util.List;
 public interface PayrollPeriodRepository extends JpaRepository<PayrollPeriod, Long> {
     List<PayrollPeriod> findAllByOrderByFromDateDescIdDesc();
 
-    @Query("select case when count(line) > 0 then true else false end from PayrollLine line " +
-            "where line.staff.id = :staffId and line.period.status <> :cancelled " +
-            "and line.period.fromDate <= :toDate and line.period.toDate >= :fromDate")
+    List<PayrollPeriod> findByStatusInAndIdNotOrderByFromDateDescIdDesc(List<PayrollStatus> statuses, Long excludedId);
+
+    @Query("""
+            select case when count(line) > 0 then true else false end
+            from PayrollLine line
+            where line.staff.id = :staffId
+              and line.period.status <> :cancelled
+              and line.period.fromDate <= :toDate
+              and line.period.toDate >= :fromDate
+            """)
     boolean hasOverlappingPeriodForStaff(@Param("staffId") Long staffId,
                                          @Param("fromDate") LocalDate fromDate,
                                          @Param("toDate") LocalDate toDate,

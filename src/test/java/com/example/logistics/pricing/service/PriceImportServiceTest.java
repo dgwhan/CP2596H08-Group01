@@ -31,10 +31,14 @@ import static org.mockito.Mockito.doAnswer;
 
 @ExtendWith(MockitoExtension.class)
 class PriceImportServiceTest {
-    @Mock private PriceTableService tables;
-    @Mock private PriceRateService rates;
-    @Mock private PricingZoneRepository zones;
-    @Mock private PriceExcelParser parser;
+    @Mock
+    private PriceTableService tables;
+    @Mock
+    private PriceRateService rates;
+    @Mock
+    private PricingZoneRepository zones;
+    @Mock
+    private PriceExcelParser parser;
 
     private PriceImportService service;
     private PricingZone from;
@@ -48,8 +52,9 @@ class PriceImportServiceTest {
         to = zone(2L, "SOUTH");
         when(zones.findAllByOrderByCodeAsc()).thenReturn(List.of(from, to));
         when(rates.listByTable(5L)).thenReturn(List.of());
-        file = new MockMultipartFile("file", "rates.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                new byte[]{1, 2, 3});
+        file = new MockMultipartFile("file", "rates.xlsx",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                new byte[] { 1, 2, 3 });
     }
 
     @Test

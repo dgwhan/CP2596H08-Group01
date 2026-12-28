@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<!-- SND-3: phí cũ, phí mới, chênh lệch từng khoản. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div class="card" th:fragment="card(preview, priceTable)">
+  <div class="card__header"><h2>Fee comparison</h2></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Fee</th><th class="num">Current</th><th class="num">New</th><th class="num">Difference</th></tr></thead>
+      <tbody>
+        <tr th:each="f : ${preview.fees}">
+          <td th:text="${f.name}"></td>
+          <td th:replace="~{sender/components/fee-comparison :: money(${f.before})}"></td>
+          <td th:replace="~{sender/components/fee-comparison :: money(${f.after})}"></td>
+          <td th:replace="~{sender/components/fee-comparison :: diff(${f.after - f.before})}"></td>
+        </tr>
+      </tbody>
+      <tfoot><tr>
+        <td>Total</td>
+        <td th:replace="~{sender/components/fee-comparison :: money(${preview.oldTotal})}"></td>
+        <td th:replace="~{sender/components/fee-comparison :: money(${preview.newTotal})}"></td>
+        <td th:replace="~{sender/components/fee-comparison :: diff(${preview.newTotal - preview.oldTotal})}"></td>
+      </tr></tfoot>
+    </table>
+  </div>
+  <div class="card__body">
+    <p class="field__help" th:text="|Calculated with price table ${priceTable.code}, the one this order was created with.|"></p>
+  </div>
+</div>
+
+<table>
+  <tr>
+    <td class="num" th:fragment="money(v)" th:text="|${#numbers.formatDecimal(v, 1, 'COMMA', 0, 'POINT')} ₫|"></td>
+    <td class="num" th:fragment="diff(v)" th:text="|${v.signum() > 0 ? '+' : ''}${#numbers.formatDecimal(v, 1, 'COMMA', 0, 'POINT')} ₫|"></td>
+  </tr>
+</table>
+</body>
+</html>

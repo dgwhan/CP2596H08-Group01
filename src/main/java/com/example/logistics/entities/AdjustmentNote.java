@@ -8,12 +8,15 @@ import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import java.math.BigDecimal;
+import java.time.Instant;
 
 @Getter
 @Setter
 @Entity
 public class AdjustmentNote {
     @Id
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "app_id")
+    @SequenceGenerator(name = "app_id", sequenceName = "app_id_seq", allocationSize = 1)
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -45,4 +48,7 @@ public class AdjustmentNote {
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     @Column(nullable = false, columnDefinition = "request_status")
     private RequestStatus status;
+
+    @Column(nullable = false, updatable = false)
+    private Instant createdAt = Instant.now();
 }

@@ -23,7 +23,8 @@
 .textarea { height: auto; min-height: 96px; padding: var(--space-2) var(--space-3); resize: vertical; }
 .input::placeholder, .textarea::placeholder { color: var(--placeholder); }
 .input:hover, .select:hover, .textarea:hover { border-color: var(--ink-500); }
-.input:focus-visible, .select:focus-visible, .textarea:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.input:focus, .select:focus, .textarea:focus { border-color: var(--text-muted); box-shadow: none; }
+.input:focus-visible, .select:focus-visible, .textarea:focus-visible { outline: 1px solid var(--text-muted); outline-offset: 1px; }
 .input.is-invalid, .select.is-invalid, .textarea.is-invalid { border-color: var(--danger); }
 .input:disabled, .input[readonly], .select:disabled { background-color: var(--surface-subtle); color: var(--text-muted); cursor: default; }
 

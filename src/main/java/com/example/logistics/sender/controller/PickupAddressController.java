@@ -41,7 +41,7 @@ public class PickupAddressController {
         model.addAttribute("editing", editing);
         model.addAttribute("wards", editing == null ? List.of()
                 : wardsOf(editing.getWard().getProvince().getId()));
-        return "sender/addresses";
+        return "sender/pages/addresses";
     }
 
     @GetMapping("/wards")

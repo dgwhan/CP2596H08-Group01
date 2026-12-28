@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<!-- SND-3: so sánh thông tin và phí trước khi Sender xác nhận thay đổi. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Review changes', 'snd-orders', ~{::section})}">
+<body>
+<section>
+  <div class="page-header">
+    <div>
+      <h1>Review changes</h1>
+      <p class="page-header__meta code" th:text="${order.waybillNo}"></p>
+    </div>
+  </div>
+  <div th:replace="~{fragments/flash :: flash}"></div>
+
+  <div class="card">
+    <div class="card__header"><h2>What changes</h2></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead>
+        <tbody>
+          <tr th:each="f : ${preview.fields}">
+            <td th:text="${f.field}"></td><td th:text="${f.before} ?: '-'"></td><td th:text="${f.after} ?: '-'"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div th:replace="~{sender/components/fee-comparison :: card(${preview}, ${order.priceTable})}"></div>
+
+  <form class="card" method="post" th:object="${form}" th:action="@{/orders/{no}/change/confirm(no=${order.waybillNo})}">
+    <div class="card__body">
+      <input type="hidden" th:each="n : ${ {'pickupContact', 'pickupPhone', 'pickupWardCode', 'pickupAddressLine', 'pickupDate', 'pickupSlot',
+             'recipientName', 'recipientPhone', 'deliveryWardCode', 'deliveryAddressLine', 'goodsType', 'description', 'quantity',
+             'weightKg', 'lengthCm', 'widthCm', 'heightCm', 'declaredValue', 'fragile', 'serviceType', 'codAmount'} }" th:field="*{__${n}__}">
+      <div class="field">
+        <label class="field__label" for="reason">Reason for the change<span class="field__required" aria-hidden="true">*</span></label>
+        <input class="input" id="reason" name="reason" th:value="${param.reason}" required maxlength="255">
+      </div>
+      <div class="btn-group">
+        <button class="btn btn--primary" type="submit">Confirm changes</button>
+        <button class="btn btn--secondary" type="submit" name="edit" value="true" formnovalidate
+                th:formaction="@{/orders/{no}/change(no=${order.waybillNo})}">Continue editing</button>
+        <a class="btn btn--ghost" th:href="@{/orders/{no}(no=${order.waybillNo})}">Discard changes</a>
+      </div>
+    </div>
+  </form>
+</section>
+</body>
+</html>

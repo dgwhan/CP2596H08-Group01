@@ -48,27 +48,37 @@ public class PricingService {
             table = contract.getPriceTable();
         } else if (activeContract) {
             throw error("NO_EFFECTIVE_PRICE_TABLE", "Your contract has no price table yet.",
-                    HttpStatus.UNPROCESSABLE_ENTITY);
+                    HttpStatus.UNPROCESSABLE_CONTENT);
         } else {
             table = senders.priceTable(sender, pricingDate).orElseThrow(() -> error(
-                    "NO_EFFECTIVE_PRICE_TABLE", "No price table is in effect on the pickup date.", HttpStatus.UNPROCESSABLE_ENTITY));
+                    "NO_EFFECTIVE_PRICE_TABLE", "No price table is in effect on the pickup date.", HttpStatus.UNPROCESSABLE_CONTENT));
         }
         if (table.getStatus() != PriceStatus.ACTIVE || pricingDate.isBefore(table.getEffectiveFrom())
                 || (table.getEffectiveTo() != null && pricingDate.isAfter(table.getEffectiveTo()))) {
-            throw error("NO_EFFECTIVE_PRICE_TABLE", "Your price table is not in effect on the pickup date.", HttpStatus.UNPROCESSABLE_ENTITY);
+            throw error("NO_EFFECTIVE_PRICE_TABLE", "Your price table is not in effect on the pickup date.", HttpStatus.UNPROCESSABLE_CONTENT);
         }
+        return price(table, contract, activeContract, request);
+    }
 
+    /** SND-3: tính lại theo bảng giá và hợp đồng đã chốt trên đơn, kể cả khi bảng giá đó đã hết hiệu lực. */
+    @Transactional(readOnly = true)
+    public QuoteResponse requote(ShipmentOrder order, QuoteRequest request) {
+        return price(order.getPriceTable(), order.getContract(), order.getContract() != null, request);
+    }
+
+    private QuoteResponse price(PriceTable table, Contract contract, boolean activeContract, QuoteRequest request) {
+        LocalDate pricingDate = request.pickupDate();
         WardCatalog pickup = wards.findByCodeIgnoreCaseAndIsActiveTrue(request.pickupWardCode())
                 .orElseThrow(() -> error("WARD_NOT_FOUND", "The pickup ward was not found.", HttpStatus.NOT_FOUND));
         WardCatalog delivery = wards.findByCodeIgnoreCaseAndIsActiveTrue(request.deliveryWardCode())
                 .orElseThrow(() -> error("WARD_NOT_FOUND", "The delivery ward was not found.", HttpStatus.NOT_FOUND));
         if (pickup.getZone() == null || delivery.getZone() == null) {
-            throw error("WARD_ZONE_NOT_CONFIGURED", "This ward has no pricing zone yet.", HttpStatus.UNPROCESSABLE_ENTITY);
+            throw error("WARD_ZONE_NOT_CONFIGURED", "This ward has no pricing zone yet.", HttpStatus.UNPROCESSABLE_CONTENT);
         }
         if (request.requirements() != null && request.requirements().stream()
                 .anyMatch(code -> !SurchargeCondition.FRAGILE.name().equalsIgnoreCase(code))) {
             throw error("UNSUPPORTED_REQUIREMENT", "This transport requirement is not supported yet.",
-                    HttpStatus.UNPROCESSABLE_ENTITY);
+                    HttpStatus.UNPROCESSABLE_CONTENT);
         }
         validateScope(contract, activeContract, request.serviceType(), delivery);
         validateServiceArea(pickup, delivery, pricingDate);
@@ -91,7 +101,7 @@ public class PricingService {
                         && rate.getServiceType() == request.serviceType())
                 .sorted(Comparator.comparing(PriceRate::getWeightFromKg)).toList();
         if (candidates.isEmpty()) {
-            throw error("NO_MATCHING_RATE", "There is no rate for this route and service.", HttpStatus.UNPROCESSABLE_ENTITY);
+            throw error("NO_MATCHING_RATE", "There is no rate for this route and service.", HttpStatus.UNPROCESSABLE_CONTENT);
         }
         PriceRate matched = candidates.stream()
                 .filter(rate -> chargeableKg.compareTo(rate.getWeightFromKg()) >= 0
@@ -104,7 +114,7 @@ public class PricingService {
                 matched = last;
                 excessKg = chargeableKg.subtract(last.getWeightToKg()).max(BigDecimal.ZERO);
             } else {
-                throw error("NO_MATCHING_RATE", "There is no rate for this billable weight.", HttpStatus.UNPROCESSABLE_ENTITY);
+                throw error("NO_MATCHING_RATE", "There is no rate for this billable weight.", HttpStatus.UNPROCESSABLE_CONTENT);
             }
         }
 
@@ -146,7 +156,7 @@ public class PricingService {
         if (discountPct != null && discountPct.signum() > 0) {
             throw error("DISCOUNT_RULE_UNCONFIRMED",
                     "Your contract discount is not set up for pricing yet. Please contact KARGO.",
-                    HttpStatus.UNPROCESSABLE_ENTITY);
+                    HttpStatus.UNPROCESSABLE_CONTENT);
         }
         long surchargeTotal = lines.stream().filter(line -> "SURCHARGE".equals(line.lineType()))
                 .mapToLong(QuoteResponse.FeeLine::amountVnd).sum();
@@ -169,15 +179,15 @@ public class PricingService {
         if (contractScopes.isEmpty()) return;
         boolean matches = contractScopes.stream().anyMatch(scope -> scope.getServiceType() == service
                 && (scope.getProvince() == null || scope.getProvince().getId().equals(delivery.getProvince().getId())));
-        if (!matches) throw error("CONTRACT_OUT_OF_SCOPE", "Your contract does not cover this service or delivery province.", HttpStatus.UNPROCESSABLE_ENTITY);
+        if (!matches) throw error("CONTRACT_OUT_OF_SCOPE", "Your contract does not cover this service or delivery province.", HttpStatus.UNPROCESSABLE_CONTENT);
     }
 
     private void validateServiceArea(WardCatalog pickup, WardCatalog delivery, LocalDate date) {
         NetworkVersion network = networks.findFirstByStatusAndEffectiveFromLessThanEqualOrderByEffectiveFromDescVersionNoDesc(
                 NetworkStatus.PUBLISHED, date).orElseThrow(() -> error("SERVICE_NETWORK_NOT_CONFIGURED",
-                "No service network is in effect on the pickup date.", HttpStatus.UNPROCESSABLE_ENTITY));
+                "No service network is in effect on the pickup date.", HttpStatus.UNPROCESSABLE_CONTENT));
         if (serviceAreas.findFirstByNetworkVersionIdAndWardId(network.getId(), delivery.getId()).isEmpty()) {
-            throw error("WARD_NOT_SERVICEABLE", "The delivery ward is outside the service area.", HttpStatus.UNPROCESSABLE_ENTITY);
+            throw error("WARD_NOT_SERVICEABLE", "The delivery ward is outside the service area.", HttpStatus.UNPROCESSABLE_CONTENT);
         }
     }
 
@@ -185,7 +195,7 @@ public class PricingService {
         if (cod.signum() == 0 || !activeContract) return;
         BigDecimal limit = contract.getCodLimitPerOrder();
         if (limit != null && cod.compareTo(limit) > 0) {
-            throw error("COD_LIMIT_EXCEEDED", "The COD amount is over the per-order limit in your contract.", HttpStatus.UNPROCESSABLE_ENTITY);
+            throw error("COD_LIMIT_EXCEEDED", "The COD amount is over the per-order limit in your contract.", HttpStatus.UNPROCESSABLE_CONTENT);
         }
     }
 

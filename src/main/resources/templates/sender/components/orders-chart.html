@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<!-- SND-D: số đơn theo ngày hoặc tháng. style chỉ mang số liệu (biến value), kiểu dáng nằm ở dashboard.css. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div class="card" th:fragment="card(d)">
+  <div class="card__header"><h2>Orders over time</h2></div>
+  <div class="card__body">
+    <p th:if="${d.total == 0}">No orders were created in this period.</p>
+    <th:block th:if="${d.total > 0}">
+      <div class="col-chart" role="img" th:aria-label="|Orders created from ${d.points[0].label} to ${d.points[d.points.size() - 1].label}, highest ${d.max()}. The table below has every value.|">
+        <span class="col-chart__max" th:text="${d.max()}"></span>
+        <div class="col-chart__plot">
+          <div class="col-chart__slot" th:each="p : ${d.points}">
+            <span class="col-chart__bar" th:if="${p.count > 0}" th:style="|--value: ${p.count * 100.0 / d.max()}%|"></span>
+            <span class="col-chart__tip"><strong th:text="${p.count}"></strong> <th:block th:text="|${p.count == 1 ? 'order' : 'orders'}, ${p.label}|"/></span>
+          </div>
+        </div>
+        <div class="col-chart__axis"><span th:text="${d.points[0].label}"></span><span th:text="${d.points[d.points.size() - 1].label}"></span></div>
+      </div>
+      <details class="dash-table"><summary>Show as table</summary>
+        <table class="table">
+          <thead><tr><th>Date</th><th class="num">Orders</th></tr></thead>
+          <tbody><tr th:each="p : ${d.points}"><td th:text="${p.label}"></td><td class="num" th:text="${p.count}"></td></tr></tbody>
+        </table>
+      </details>
+    </th:block>
+  </div>
+</div>
+</body>
+</html>

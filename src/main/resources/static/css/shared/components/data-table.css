@@ -1,0 +1,85 @@
+/* Shared table presentation for workspace lists and detail tables. */
+.shared-data-table,
+.table-wrap:has(> table) {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface-card);
+}
+
+.shared-data-table > table,
+.table-wrap:has(> table) > table {
+  background: var(--surface-card);
+}
+
+:is(.shared-data-table__table, .table, .data-table, .payslip-table, .policy-detail-table,
+    .shared-data-table > table) {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+:is(.shared-data-table__table, .table, .data-table, .payslip-table, .policy-detail-table,
+    .shared-data-table > table) thead th {
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--mist-deep);
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 1.25;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+:is(.shared-data-table__table, .table, .data-table, .payslip-table, .policy-detail-table,
+    .shared-data-table > table) tbody :is(th, td) {
+  padding: var(--space-4);
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+:is(.shared-data-table__table, .table, .data-table, .payslip-table, .policy-detail-table,
+    .shared-data-table > table) tbody tr:last-child :is(th, td) { border-bottom: 0; }
+
+:is(.shared-data-table__table, .table, .data-table, .payslip-table, .policy-detail-table,
+    .shared-data-table > table) tbody tr:hover { background: var(--surface-hover); }
+
+:is(.shared-data-table__table, .table, .data-table, .payslip-table, .policy-detail-table,
+    .shared-data-table > table) :is(th, td):is(.num, .table-action-col, .report-action) {
+  text-align: right;
+  white-space: nowrap;
+}
+
+:is(.shared-data-table__table, .table, .data-table, .payslip-table, .policy-detail-table,
+    .shared-data-table > table) .badge {
+  height: auto;
+  padding: 3px var(--space-2);
+  border-radius: var(--radius-control);
+}
+
+:is(.shared-data-table__table, .table, .data-table, .payslip-table, .policy-detail-table,
+    .shared-data-table > table) .badge::before { display: none; }
+
+:is(.shared-data-table__table, .table, .data-table, .payslip-table, .policy-detail-table,
+    .shared-data-table > table) tfoot :is(th, td) {
+  padding: var(--space-3);
+  border-top: 1px solid var(--border-strong);
+  font-weight: 700;
+}
+
+@media (max-width: 1100px) {
+  :is(.shared-data-table__table, .table, .data-table, .payslip-table, .policy-detail-table,
+      .shared-data-table > table) :is(th, td) {
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
+  }
+}

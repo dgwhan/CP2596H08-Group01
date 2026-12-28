@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Complaint', 'snd-complaints', ~{::section})}">
+<body>
+<section th:with="c=${view.complaint}">
+  <div class="page-header">
+    <div>
+      <h1 class="code" th:text="${c.complaintNo}"></h1>
+      <span th:replace="~{fragments/status-badge :: status(${c.status}, ${c.status.label})}"></span>
+    </div>
+    <a class="btn btn--secondary" th:href="@{/orders/{no}(no=${c.order.waybillNo})}">View order</a>
+  </div>
+  <div th:replace="~{fragments/flash :: flash}"></div>
+
+  <div th:replace="~{shared/components/complaint-summary :: card(${view}, |/complaints/${c.complaintNo}|)}"></div>
+  <p class="field__help" th:if="${c.status.name() == 'OPEN'}">KARGO is reviewing this complaint. The result will appear here and is sent to your contact email.</p>
+  <p class="field__help" th:unless="${c.status.name() == 'OPEN'}">This result is final. If you disagree, file a new complaint from the order.</p>
+</section>
+</body>
+</html>

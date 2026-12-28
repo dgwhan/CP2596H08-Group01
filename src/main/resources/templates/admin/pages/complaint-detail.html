@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Complaint', 'adm-complaints', ~{::section})}">
+<body>
+<section th:with="c=${view.complaint}">
+  <div class="page-header">
+    <div>
+      <h1 class="code" th:text="${c.complaintNo}"></h1>
+      <p class="page-header__meta" th:text="${order.customer.name}"></p>
+      <span th:replace="~{fragments/status-badge :: status(${c.status}, ${c.status.label})}"></span>
+    </div>
+    <a class="btn btn--secondary" th:href="@{/admin/complaints}">All complaints</a>
+  </div>
+  <div th:replace="~{fragments/flash :: flash}"></div>
+
+  <div th:replace="~{shared/components/complaint-summary :: card(${view}, |/admin/complaints/${c.complaintNo}|)}"></div>
+
+  <div th:replace="~{admin/components/complaint-decision :: card(${c})}"></div>
+
+  <div th:replace="~{shared/components/order-shipment :: card(${order}, ${item}, ${goodsLabel})}"></div>
+
+  <div th:replace="~{shared/components/order-fee :: card(${order}, ${fees})}"></div>
+
+  <div th:replace="~{shared/components/order-journey :: card(${steps})}"></div>
+</section>
+</body>
+</html>

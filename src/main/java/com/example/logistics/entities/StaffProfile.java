@@ -47,6 +47,9 @@ public class StaffProfile extends BaseEntity {
     private Short dailyCapacity;
     private String vehicleType;
 
+    @Column(name = "employment_start_date")
+    private LocalDate employmentStartDate;
+
     public boolean isLicenseExpired() {
         return licenseExpiry != null && licenseExpiry.isBefore(LocalDate.now());
     }

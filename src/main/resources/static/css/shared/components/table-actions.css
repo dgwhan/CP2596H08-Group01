@@ -1,0 +1,34 @@
+.table-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.table-actions form {
+  display: inline-flex;
+  margin: 0;
+}
+
+.workspace-page :is(.table-action-col, .report-action) .btn {
+  display: inline-flex;
+  min-width: 64px;
+  vertical-align: middle;
+  text-decoration: none;
+}
+
+.workspace-page :is(.table-action-col, .report-action) {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.btn--danger-ghost {
+  background: transparent;
+  color: var(--danger);
+  padding: 0 var(--space-2);
+}
+
+.btn--danger-ghost:hover {
+  background: var(--danger-soft);
+  color: var(--danger-hover);
+}

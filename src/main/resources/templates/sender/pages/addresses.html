@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Pickup addresses', 'snd-addresses', ~{::section})}">
+<body>
+<section>
+  <div class="page-header"><h1>Pickup addresses</h1></div>
+  <div th:replace="~{fragments/flash :: flash}"></div>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Contact</th><th>Address</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+          <tr th:each="a : ${addresses}">
+            <td th:text="|${a.contactName} - ${a.contactPhone}|"></td>
+            <td th:text="|${a.addressLine}, ${a.ward.name}, ${a.ward.province.name}|"></td>
+            <td>
+              <span th:text="${a.default} ? 'Default' : (${a.active} ? 'In use' : 'Stopped')"></span>
+              <div class="field__help" th:if="${#lists.contains(outside, a.id)}">Outside the service area</div>
+            </td>
+            <td>
+              <div class="btn-group">
+                <a class="btn btn--ghost btn--sm" th:href="@{/sender/addresses(edit=${a.id})}">Edit</a>
+                <form th:if="${a.active and not a.default and not #lists.contains(outside, a.id)}" th:action="@{/sender/addresses/{id}/default(id=${a.id})}" method="post">
+                  <button class="btn btn--secondary btn--sm" type="submit">Set default</button>
+                </form>
+                <form th:action="@{/sender/addresses/{id}/active(id=${a.id})}" method="post">
+                  <input type="hidden" name="value" th:value="${!a.active}">
+                  <button class="btn btn--ghost btn--sm" type="submit" th:text="${a.active} ? 'Stop using' : 'Use again'"></button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(addresses)}"><td colspan="4">No pickup addresses yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div th:replace="~{sender/components/pickup-address-form :: card(${editing}, ${provinces}, ${wards})}"></div>
+  <script th:src="@{/sender/scripts/ward-select.js}" defer></script>
+</section>
+</body>
+</html>

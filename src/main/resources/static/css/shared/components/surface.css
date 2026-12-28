@@ -1,0 +1,7 @@
+/* ---------- Surface ---------- */
+.surface {
+  background: var(--surface-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}

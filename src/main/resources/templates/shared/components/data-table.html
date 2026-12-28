@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="table(header, body, tableClass)" class="shared-data-table">
+  <table class="shared-data-table__table" th:classappend="${tableClass}">
+    <th:block th:replace="${header}"></th:block>
+    <th:block th:replace="${body}"></th:block>
+  </table>
+</div>
+</body>
+</html>

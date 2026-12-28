@@ -1,0 +1,33 @@
+.receivables-page .ar-preview-date-error { color: var(--danger); }
+
+.receivables-page .ar-preview-table { min-width: 700px; }
+
+.receivables-page .ar-preview-summary {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+}
+
+.receivables-page .ar-preview-issue {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  padding: var(--space-3) var(--space-4);
+  border-left: 1px solid var(--border);
+}
+
+.receivables-page .ar-preview-checkbox {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: var(--height-control-compact);
+  gap: var(--space-2);
+}
+
+@media (max-width: 800px) {
+  .receivables-page .ar-preview-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .receivables-page .ar-preview-issue { border-top: 1px solid var(--border); }
+}
+
+@media (max-width: 460px) {
+  .receivables-page .ar-preview-summary { grid-template-columns: 1fr; }
+  .receivables-page .ar-preview-issue { justify-content: start; border-left: 0; }
+}

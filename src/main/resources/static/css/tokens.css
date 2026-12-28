@@ -52,6 +52,7 @@
   /* chữ: serif cho tiêu đề lớn, sans tiếng Việt cho nội dung */
   --font-display: "Newsreader", "Be Vietnam Pro", Georgia, serif;
   --font-body: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-accounting: "Inter", var(--font-body);
   --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
   --fs-display: clamp(2.75rem, 6.2vw, 5.25rem);
   --fs-title: clamp(2rem, 3.6vw, 3rem);
@@ -66,11 +67,15 @@
   /* khoảng cách: bậc 4px */
   --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
   --space-5: 24px; --space-6: 32px; --space-7: 48px; --space-8: 64px; --space-9: 112px;
+  --height-control-compact: 36px;
+  --size-period-sidebar: 260px;
+  --width-search-compact: 320px;
 
   /* hình khối: góc nhỏ, bóng rất nhẹ; góc vát 45° (từ nét chéo chữ K) chỉ dùng cho "thẻ" */
   --radius-control: 6px;
   --radius-card: 10px;
   --radius-pill: 999px;
+  --radius-flat: 0px;
   --chamfer: 22px;
   --shadow-card: 0 1px 2px rgba(20, 33, 58, 0.04), 0 8px 24px -12px rgba(20, 33, 58, 0.12);
   --shadow-pop: 0 12px 32px -8px rgba(20, 33, 58, 0.2);

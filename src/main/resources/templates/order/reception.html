@@ -60,7 +60,7 @@
       <svg class="icon" aria-hidden="true"><use href="#i-inbox"/></svg>
       <p>No orders are waiting for confirmation.</p>
     </div>
-    <nav th:replace="~{order/pager :: pager(${orders}, '/dispatch/orders', null)}"></nav>
+    <nav th:replace="~{shared/components/pager :: pager(${orders}, '/dispatch/orders', null)}"></nav>
   </div>
 </section>
 </body>

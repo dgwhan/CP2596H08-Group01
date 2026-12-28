@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Receivables', 'acc-receivables-invoices', ~{::section})}">
+<body>
+<section class="pricing-page payroll-ui receivables-page">
+  <link rel="stylesheet" th:href="@{/accountant/styles/receivables-invoices.css}">
+
+  <div class="page-header">
+    <div>
+      <h1>Invoices</h1>
+      <p class="page-header__meta">Track issued, partially paid, and settled invoices. Overdue and due-soon states are derived from due date.</p>
+    </div>
+  </div>
+
+  <div th:replace="~{shared/components/toast-region :: toastRegion}"></div>
+  <p role="status" th:if="${message}" th:text="${message}"></p>
+
+  <div class="summary-strip" aria-label="Receivables summary">
+    <article class="summary-strip__item summary-strip__item--accent">
+      <span>Total outstanding</span>
+      <strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(summary.totalOutstanding)}">0 ₫</strong>
+    </article>
+    <article class="summary-strip__item">
+      <span>Overdue</span>
+      <strong th:text="|${T(com.example.logistics.common.ui.MoneyDisplay).vnd(summary.overdueAmount)} (${summary.overdueCount})|">0 ₫ (0)</strong>
+    </article>
+    <article class="summary-strip__item">
+      <span>Due soon (≤ 7 days)</span>
+      <strong th:text="${summary.dueSoonCount}">0</strong>
+    </article>
+    <article class="summary-strip__item">
+      <span>Unbilled orders</span>
+      <strong th:text="|${summary.unbilledOrderCount} (${T(com.example.logistics.common.ui.MoneyDisplay).vnd(summary.unbilledAmount)})|">0 (0 ₫)</strong>
+    </article>
+  </div>
+
+  <div class="surface workspace-section">
+    <form class="filter-bar" th:action="@{/receivables/invoices}" method="get">
+      <label>Search
+        <input class="input" type="search" name="q" th:value="${query}"
+               placeholder="Customer, code, or invoice no.">
+      </label>
+
+      <input type="hidden" name="status" th:if="${selectedStatus != null}" th:value="${selectedStatus}">
+      <input type="hidden" name="due" th:if="${selectedDue != 'ALL'}" th:value="${selectedDue}">
+
+      <button class="btn btn--secondary" type="submit">Filter</button>
+      <a class="btn btn--ghost" th:href="@{/receivables/invoices}">Clear</a>
+    </form>
+
+    <nav class="tab-strip tab-strip--flush" aria-label="Invoice status">
+      <a class="tab-strip__item" th:classappend="${selectedTab == 'ALL'} ? 'is-active'"
+         th:attr="aria-current=${selectedTab == 'ALL' ? 'page' : null}"
+         th:href="@{/receivables/invoices(q=${query})}">All</a>
+      <a class="tab-strip__item" th:classappend="${selectedTab == 'ISSUED'} ? 'is-active'"
+         th:attr="aria-current=${selectedTab == 'ISSUED' ? 'page' : null}"
+         th:href="@{/receivables/invoices(q=${query},status='ISSUED')}">Issued</a>
+      <a class="tab-strip__item" th:classappend="${selectedTab == 'PARTIALLY_PAID'} ? 'is-active'"
+         th:attr="aria-current=${selectedTab == 'PARTIALLY_PAID' ? 'page' : null}"
+         th:href="@{/receivables/invoices(q=${query},status='PARTIALLY_PAID')}">Partially paid</a>
+      <a class="tab-strip__item" th:classappend="${selectedTab == 'OVERDUE'} ? 'is-active'"
+         th:attr="aria-current=${selectedTab == 'OVERDUE' ? 'page' : null}"
+         th:href="@{/receivables/invoices(q=${query},due='OVERDUE')}">Overdue</a>
+      <a class="tab-strip__item" th:classappend="${selectedTab == 'PAID'} ? 'is-active'"
+         th:attr="aria-current=${selectedTab == 'PAID' ? 'page' : null}"
+         th:href="@{/receivables/invoices(q=${query},status='PAID')}">Paid</a>
+    </nav>
+
+    <div th:replace="~{shared/components/data-table :: table(~{::#ar-invoices-head}, ~{::#ar-invoices-body}, 'ar-invoices-table')}">
+      <table>
+        <thead id="ar-invoices-head">
+        <tr>
+          <th>Invoice no.</th>
+          <th>Customer</th>
+          <th>Due date</th>
+          <th class="num">Total</th>
+          <th class="num">Balance</th>
+          <th>Status</th>
+          <th class="table-action-col">Action</th>
+        </tr>
+        </thead>
+        <tbody id="ar-invoices-body">
+        <tr th:if="${#lists.isEmpty(invoices) and !hasAnyInvoices}">
+          <td colspan="7" class="table-empty-state">
+            <strong>No invoices issued yet</strong>
+            <span>Check Unbilled orders to review eligible contract orders ready for billing.</span>
+            <a class="btn btn--secondary" th:href="@{/receivables/unbilled}">View unbilled orders</a>
+          </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(invoices) and hasAnyInvoices}">
+          <td colspan="7" class="table-empty-state">
+            <strong>No invoices match these filters.</strong>
+            <a class="btn btn--ghost" th:href="@{/receivables/invoices}">Clear filters</a>
+          </td>
+        </tr>
+        <tr th:each="item : ${invoices}">
+          <td class="identifier-cell" th:text="${item.invoice.invoiceNo}">INV-202612-0001</td>
+          <td class="entity-cell">
+            <strong th:text="${item.invoice.customer.name}" th:title="${item.invoice.customer.name}">Customer</strong>
+            <span class="subtext" th:text="${item.invoice.contract.contractNo}">HD-2026-001</span>
+          </td>
+          <td class="date-cell">
+            <span th:text="${#temporals.format(item.invoice.dueDate, 'dd/MM/yyyy')}"></span>
+            <span class="subtext status-note status-note--overdue" th:if="${item.overdue}">Overdue</span>
+          </td>
+          <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(item.effectiveTotal)}">0 đ</td>
+          <td class="num amount-emphasis" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(item.balance)}">0 đ</td>
+          <td>
+            <span th:replace="~{fragments/status-badge :: status(${item.invoice.status.name()}, ${item.invoice.status.name() == 'PARTIALLY_PAID' ? 'Partially paid' : #strings.capitalize(#strings.toLowerCase(item.invoice.status.name()))})}"></span>
+          </td>
+          <td class="table-action-col">
+            <a class="table-action__link"
+               th:href="@{/receivables/invoices/{id}(id=${item.invoice.id})}">Detail</a>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+</body>
+</html>

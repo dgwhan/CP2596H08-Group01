@@ -1,0 +1,34 @@
+/* Accounting workspace: typography, tabular numerals, tab strip, toolbar, table & toast */
+.workspace-page [hidden] {
+  display: none !important;
+}
+
+.workspace-page h1,
+.workspace-page h2,
+.workspace-page h3 {
+  font-family: var(--font-body);
+  letter-spacing: -0.015em;
+}
+
+.workspace-page h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.workspace-page h2 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.tabular,
+.workspace-page .num,
+.workspace-page .code,
+.workspace-page .date-col {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.workspace-page .date-col {
+  text-align: right;
+  white-space: nowrap;
+}

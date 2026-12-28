@@ -1,0 +1,265 @@
+.pay-policy-detail-page {
+    font-family: var(--font-accounting);
+    color: var(--text);
+}
+
+.pay-policy-detail-page .breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+    font-size: var(--fs-small);
+    color: var(--text-muted);
+}
+
+.pay-policy-detail-page .breadcrumb a {
+    color: var(--text-muted);
+    text-decoration: none;
+}
+
+.pay-policy-detail-page .breadcrumb a:hover {
+    color: var(--accent-active);
+    text-decoration: underline;
+}
+
+.pay-policy-detail-page .detail-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    padding-bottom: var(--space-4);
+    border-bottom: 1px solid var(--border);
+}
+
+.pay-policy-detail-page .detail-title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.pay-policy-detail-page .detail-title-row h1 {
+    margin: 0;
+    font-size: var(--fs-h2);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.pay-policy-detail-page .detail-meta {
+    margin: var(--space-1) 0 0;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+}
+
+.pay-policy-detail-page .detail-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.pay-policy-detail-page .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid color-mix(in srgb, currentColor 20%, var(--border));
+    border-radius: var(--radius-control);
+    font-size: var(--fs-caption);
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.pay-policy-detail-page .badge::before { display: none; }
+.pay-policy-detail-page .badge--current { color: var(--success); background: var(--success-soft); }
+.pay-policy-detail-page .badge--upcoming { color: var(--accent-active); background: var(--info-soft); }
+.pay-policy-detail-page .badge--expired { color: var(--neutral); background: var(--neutral-soft); }
+
+.pay-policy-detail-page .policy-summary-strip {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));
+    gap: 0;
+    margin: 0;
+    padding: var(--space-4) 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.pay-policy-detail-page .policy-summary-item {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+    padding: 0 var(--space-4);
+}
+
+.pay-policy-detail-page .policy-summary-item:first-child {
+    padding-left: 0;
+}
+
+.pay-policy-detail-page .policy-summary-item + .policy-summary-item {
+    border-left: 1px solid var(--border);
+}
+
+.pay-policy-detail-page .policy-summary-item dt {
+    color: var(--text-muted);
+    font-size: var(--fs-caption);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.pay-policy-detail-page .policy-summary-item dd {
+    margin: 0;
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums lining-nums;
+}
+
+.pay-policy-detail-page .policy-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+    padding: var(--space-5) 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.pay-policy-detail-page .policy-detail-grid > .policy-detail-section {
+    padding-right: var(--space-6);
+}
+
+.pay-policy-detail-page .policy-detail-grid > .policy-detail-section + .policy-detail-section {
+    padding-right: 0;
+    padding-left: var(--space-6);
+    border-left: 1px solid var(--border);
+}
+
+.pay-policy-detail-page .policy-detail-section h2 {
+    margin: 0 0 var(--space-4);
+    font-size: var(--fs-body);
+    font-weight: 600;
+    color: var(--text);
+}
+
+.pay-policy-detail-page .policy-detail-section--table {
+    padding-top: var(--space-5);
+}
+
+.pay-policy-detail-page .policy-detail-kv {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    margin: 0;
+}
+
+.pay-policy-detail-page .policy-detail-kv__row {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    align-items: baseline;
+    gap: var(--space-3);
+}
+
+.pay-policy-detail-page .policy-detail-kv dt {
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+    font-weight: 500;
+}
+
+.pay-policy-detail-page .policy-detail-kv dd {
+    margin: 0;
+    font-size: var(--fs-small);
+    font-weight: 500;
+    line-height: 1.5;
+    color: var(--text);
+}
+
+.pay-policy-detail-page .policy-detail-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: var(--space-1);
+}
+
+.pay-policy-detail-page .policy-detail-money {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums lining-nums;
+    font-weight: 600;
+}
+
+.pay-policy-detail-page .policy-detail-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: var(--surface-card);
+}
+
+.pay-policy-detail-page .policy-detail-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.pay-policy-detail-page .policy-detail-table th,
+.pay-policy-detail-page .policy-detail-table td {
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    font-size: var(--fs-small);
+    vertical-align: middle;
+}
+
+.pay-policy-detail-page .policy-detail-table th {
+    color: var(--text-muted);
+    background: var(--surface-subtle);
+    font-size: var(--fs-caption);
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+}
+
+.pay-policy-detail-page .policy-detail-table th:first-child { width: 52%; }
+.pay-policy-detail-page .policy-detail-table th:nth-child(2) { width: 22%; }
+.pay-policy-detail-page .policy-detail-table th.num,
+.pay-policy-detail-page .policy-detail-table td.num {
+    width: 26%;
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums lining-nums;
+}
+
+.pay-policy-detail-page .policy-detail-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.pay-policy-detail-page .policy-detail-empty {
+    color: var(--text-muted);
+    text-align: center;
+    padding: var(--space-4);
+}
+
+@media (max-width: 760px) {
+    .pay-policy-detail-page .policy-summary-strip,
+    .pay-policy-detail-page .policy-detail-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-4);
+    }
+
+    .pay-policy-detail-page .policy-summary-item,
+    .pay-policy-detail-page .policy-detail-grid > .policy-detail-section {
+        padding: 0;
+    }
+
+    .pay-policy-detail-page .policy-summary-item + .policy-summary-item,
+    .pay-policy-detail-page .policy-detail-grid > .policy-detail-section + .policy-detail-section {
+        padding-left: 0;
+        padding-top: var(--space-4);
+        border-left: 0;
+        border-top: 1px solid var(--border);
+    }
+
+    .pay-policy-detail-page .policy-detail-kv__row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-1);
+    }
+}

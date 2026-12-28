@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<!-- Phí đã chốt trên đơn và tiền COD. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div class="card" th:fragment="card(order, fees)">
+  <div class="card__header"><h2>Estimated fee</h2></div>
+  <div th:if="${order.priceTable != null}">
+    <table class="table">
+      <thead><tr><th>Fee</th><th class="num">Amount</th></tr></thead>
+      <tbody>
+        <tr th:each="f : ${fees}">
+          <td th:text="${f.description}"></td>
+          <td class="num" th:text="|${#numbers.formatDecimal(f.amount, 1, 'COMMA', 0, 'POINT')} ₫|"></td>
+        </tr>
+      </tbody>
+      <tfoot><tr><td>Total</td><td class="num" th:text="|${#numbers.formatDecimal(order.totalFee, 1, 'COMMA', 0, 'POINT')} ₫|"></td></tr></tfoot>
+    </table>
+  </div>
+  <div class="card__body">
+    <p th:if="${order.priceTable != null}" th:text="|Billable weight ${order.chargeableWeightKg.stripTrailingZeros().toPlainString()} kg, price table ${order.priceTable?.code}.|"></p>
+    <p th:if="${order.priceTable == null}">The fee has not been calculated yet.</p>
+    <p>COD to collect: <strong th:text="|${#numbers.formatDecimal(order.codAmount, 1, 'COMMA', 0, 'POINT')} ₫|"></strong></p>
+  </div>
+</div>
+</body>
+</html>

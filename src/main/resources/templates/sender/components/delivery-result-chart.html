@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<!-- SND-D: tỷ lệ giao thành công và thất bại, chỉ tính đơn đã có kết quả. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div class="card" th:fragment="card(d)">
+  <div class="card__header"><h2>Delivery results</h2></div>
+  <div class="card__body">
+    <p th:if="${d.finished() == 0}">No order from this period has a delivery result yet.</p>
+    <th:block th:if="${d.finished() > 0}">
+      <div class="split-bar" role="img" th:aria-label="|Delivered ${d.successPct()}%, failed or returned ${100 - d.successPct()}%|">
+        <span class="split-bar__part split-bar__part--good" th:if="${d.delivered > 0}" th:style="|--value: ${d.delivered}|"></span>
+        <span class="split-bar__part split-bar__part--bad" th:if="${d.failed > 0}" th:style="|--value: ${d.failed}|"></span>
+      </div>
+      <table class="table">
+        <thead><tr><th>Result</th><th class="num">Orders</th><th class="num">Share</th></tr></thead>
+        <tbody>
+          <tr><td><span class="split-bar__key split-bar__part--good" aria-hidden="true"></span>Delivered</td>
+            <td class="num" th:text="${d.delivered}"></td><td class="num" th:text="|${d.successPct()}%|"></td></tr>
+          <tr><td><span class="split-bar__key split-bar__part--bad" aria-hidden="true"></span>Failed or returned</td>
+            <td class="num" th:text="${d.failed}"></td><td class="num" th:text="|${100 - d.successPct()}%|"></td></tr>
+        </tbody>
+      </table>
+    </th:block>
+  </div>
+</div>
+</body>
+</html>

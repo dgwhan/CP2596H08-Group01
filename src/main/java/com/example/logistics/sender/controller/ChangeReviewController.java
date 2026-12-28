@@ -8,9 +8,6 @@ import com.example.logistics.sender.service.ChangeRequestService;
 import com.example.logistics.sender.service.DocumentStore;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.MediaTypeFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -97,12 +94,6 @@ public class ChangeReviewController {
     private ResponseEntity<Resource> document(String type, Long id) {
         String file = requests.findById(id).filter(r -> r.getEntityType().equals(type))
                 .map(r -> service.read(r).file()).orElse(null);
-        if (file == null) return ResponseEntity.notFound().build();
-        Resource res = documents.load(file);
-        if (!res.exists()) return ResponseEntity.notFound().build();
-        return ResponseEntity.ok()
-                .contentType(MediaTypeFactory.getMediaType(file).orElse(MediaType.APPLICATION_OCTET_STREAM))
-                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + file + "\"")
-                .body(res);
+        return file == null ? ResponseEntity.notFound().build() : documents.open(file);
     }
 }

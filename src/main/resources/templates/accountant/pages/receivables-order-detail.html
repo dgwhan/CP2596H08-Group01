@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{shared/layout/base :: page('Order details', 'acc-receivables-unbilled', ~{::section})}">
+
+<body>
+  <section class="pricing-page payroll-ui receivables-page">
+
+    <a class="back-link" th:if="${invoiceId != null}"
+      th:href="@{/receivables/invoices/{id}(id=${invoiceId},tab='lines')}">Back to Invoice order lines</a>
+    <a class="back-link" th:if="${invoiceId == null}"
+      th:href="@{/receivables/invoices/preview(customerId=${customerId},contractId=${contractId},ref=${ref})}">Back to
+      Invoice preview</a>
+    <div class="page-header">
+      <div>
+        <h1 th:text="${order.waybillNo}">Order details</h1>
+        <p class="page-header__meta">Order details</p>
+      </div>
+    </div>
+
+    <div class="order-doc" th:fragment="content" th:attr="data-waybill=${order.waybillNo}">
+      <div class="order-doc__parties">
+        <div class="order-doc__party">
+          <span class="order-doc__label">Billed to</span>
+          <strong class="order-doc__name" th:text="${order.customerName}">Customer</strong>
+          <p class="order-doc__line" th:text="|Contract: ${order.contractNo}|">Contract</p>
+          <p class="order-doc__line" th:text="|Service: ${order.serviceType} · ${order.status}|">Service · Status</p>
+          <p class="order-doc__line" th:text="|Pickup: ${order.pickupAddress}|">Pickup address</p>
+        </div>
+
+        <div class="order-doc__party">
+          <span class="order-doc__label">Ship to</span>
+          <strong class="order-doc__name" th:text="${order.recipientName}">Recipient</strong>
+          <p class="order-doc__line" th:text="${order.deliveryAddress}">Delivery address</p>
+          <p class="order-doc__line" th:if="${order.item != null}"
+            th:text="|${order.item.type}${order.item.description != null and !order.item.description.isBlank() ? ' · ' + order.item.description : ''}|">
+            Goods</p>
+          <p class="order-doc__line" th:if="${order.item != null}"
+            th:text="|Qty: ${order.item.quantity} · Weight: ${order.item.weightLabel()}|">Qty · Weight</p>
+        </div>
+      </div>
+
+      <div class="order-doc__meta-bar">
+        <span class="order-doc__meta-date"
+          th:text="|PICKUP DATE: ${order.pickupDate != null ? #temporals.format(order.pickupDate, 'dd/MM/yyyy') : '—'}|">PICKUP
+          DATE: —</span>
+        <span class="order-doc__meta-ref">
+          <span class="order-doc__meta-caption">Order charges ·</span>
+          <strong th:text="|WAYBILL NO: ${order.waybillNo}|">WAYBILL NO: KG0000000001</strong>
+        </span>
+      </div>
+
+      <div class="order-doc__table-wrap">
+        <table class="order-doc__table">
+          <thead>
+            <tr>
+              <th class="order-doc__no">No.</th>
+              <th>Item description</th>
+              <th class="num">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="line, rowStat : ${order.feeLines}">
+              <td class="order-doc__no" th:text="|${rowStat.count}.|">1.</td>
+              <td th:text="${line.description}">Base rate</td>
+              <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(line.amount)}">0 ₫</td>
+            </tr>
+            <th:block th:if="${#lists.isEmpty(order.feeLines)}">
+              <tr>
+                <td class="order-doc__no">1.</td>
+                <td>Shipping fee</td>
+                <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(order.fee)}">0 ₫</td>
+              </tr>
+              <tr th:if="${order.surcharge != null and order.surcharge.signum() != 0}">
+                <td class="order-doc__no">2.</td>
+                <td>Surcharge</td>
+                <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(order.surcharge)}">0 ₫
+                </td>
+              </tr>
+            </th:block>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="order-doc__summary">
+        <div class="order-doc__due">
+          <span class="order-doc__label">Total due</span>
+          <div class="order-doc__due-box" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(order.total)}">
+            0 ₫</div>
+          <p class="order-doc__note">Charges reflect the amounts saved on the order.</p>
+        </div>
+
+        <dl class="order-doc__totals">
+          <div>
+            <dt>Subtotal:</dt>
+            <dd th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(order.fee.add(order.surcharge))}">0 ₫
+            </dd>
+          </div>
+          <div>
+            <dt>Discount:</dt>
+            <dd
+              th:text="${order.discount != null and order.discount.signum() > 0 ? '− ' + T(com.example.logistics.common.ui.MoneyDisplay).vnd(order.discount) : T(com.example.logistics.common.ui.MoneyDisplay).vnd(order.discount)}">
+              0 ₫</dd>
+          </div>
+          <div class="order-doc__grand-total">
+            <dt>Grand total:</dt>
+            <dd th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(order.total)}">0 ₫</dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  </section>
+</body>
+
+</html>
