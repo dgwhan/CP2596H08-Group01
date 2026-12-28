@@ -20,10 +20,7 @@ public class ArSenderLookupService {
 
     /** Returns at most twenty senders matching a code or name. */
     public List<Sender> search(String query) {
-        if (query == null || query.isBlank()) {
-            return List.of();
-        }
-        String term = query.strip();
+        String term = query == null ? "" : query.strip();
         if (term.length() > 100) {
             term = term.substring(0, 100);
         }

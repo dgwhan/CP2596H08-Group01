@@ -65,7 +65,30 @@
       <ul class="sidebar__list" aria-labelledby="nav-finance">
         <li th:replace="~{shared/layout/sidebar :: item('acc-dashboard', '/finance', 'i-grid', 'Overview')}"></li>
         <li th:replace="~{shared/layout/sidebar :: item('acc-pricing', '/price-table-list', 'i-tag', 'Price tables and surcharges')}"></li>
-        <li th:replace="~{shared/layout/sidebar :: item('acc-cod', '/cod', 'i-wallet', 'COD and settlement')}"></li>
+        <li class="sidebar__tree" th:classappend="${active != null and (active.startsWith('acc-cod-') or active == 'acc-settlements')} ? 'is-expanded'">
+          <button class="sidebar__link sidebar__tree-toggle" type="button" data-sidebar-tree-toggle
+                  aria-controls="finance-cod-links"
+                  th:attr="aria-expanded=${active != null and (active.startsWith('acc-cod-') or active == 'acc-settlements')}">
+            <svg class="icon" aria-hidden="true"><use href="#i-wallet"/></svg>
+            <span>COD</span>
+            <svg class="icon sidebar__tree-chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+          </button>
+          <ul class="sidebar__tree-children" id="finance-cod-links"
+              th:hidden="${active == null or (!active.startsWith('acc-cod-') and active != 'acc-settlements')}">
+            <li><a class="sidebar__link sidebar__tree-child" th:href="@{/accountant/settlements}"
+                   th:classappend="${active == 'acc-settlements'} ? 'is-active'"
+                   th:aria-current="${active == 'acc-settlements'} ? 'page'">Sender reconciliation</a></li>
+            <li><a class="sidebar__link sidebar__tree-child" th:href="@{/accountant/cod/staff}"
+                   th:classappend="${active == 'acc-cod-staff'} ? 'is-active'"
+                   th:aria-current="${active == 'acc-cod-staff'} ? 'page'">Staff holding COD</a></li>
+            <li><a class="sidebar__link sidebar__tree-child" th:href="@{/accountant/cod/remittances}"
+                   th:classappend="${active == 'acc-cod-remittances'} ? 'is-active'"
+                   th:aria-current="${active == 'acc-cod-remittances'} ? 'page'">COD remittances</a></li>
+            <li><a class="sidebar__link sidebar__tree-child" th:href="@{/accountant/cod/debts}"
+                   th:classappend="${active == 'acc-cod-debts'} ? 'is-active'"
+                   th:aria-current="${active == 'acc-cod-debts'} ? 'page'">Staff debts</a></li>
+          </ul>
+        </li>
         <li class="sidebar__tree" th:classappend="${active != null and active.startsWith('acc-receivables-')} ? 'is-expanded'">
           <button class="sidebar__link sidebar__tree-toggle" type="button" data-sidebar-tree-toggle
                   aria-controls="finance-receivables-links"

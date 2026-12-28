@@ -8,12 +8,15 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 
 @Getter
 @Setter
 @Entity
 public class StaffCodDebt {
     @Id
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "app_id")
+    @SequenceGenerator(name = "app_id", sequenceName = "app_id_seq", allocationSize = 1)
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -35,4 +38,9 @@ public class StaffCodDebt {
 
     @Column(nullable = false)
     private Instant createdAt;
+
+    @Column(length = 50)
+    private String decisionNo;
+
+    private LocalDate decisionDate;
 }

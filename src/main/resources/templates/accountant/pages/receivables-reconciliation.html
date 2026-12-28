@@ -18,7 +18,7 @@
     </div>
   </div>
   <form class="filter-bar" method="get" th:action="@{/receivables/reconciliation}">
-    <div th:replace="~{shared/components/sender-search :: picker(${selectedSender})}"></div>
+    <div th:replace="~{shared/components/sender-search :: picker(${selectedSender}, '/receivables/senders/search')}"></div>
     <label>From<input class="input" name="from" required placeholder="dd/MM/yyyy"
                      th:value="${#temporals.format(from, 'dd/MM/yyyy')}"></label>
     <label>To<input class="input" name="to" required placeholder="dd/MM/yyyy"

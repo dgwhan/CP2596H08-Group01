@@ -1,0 +1,23 @@
+.statement-detail-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.statement-detail-actions > form {
+  display: flex;
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+@media (max-width: 1100px) {
+  .statement-detail-actions {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+}

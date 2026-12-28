@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('COD remittances', 'acc-cod-remittances', ~{::section})}">
+<body><section class="pricing-page payroll-ui cod-workflow">
+  <div class="page-header"><div><h1>COD remittances</h1><p>Recorded staff handovers.</p></div></div>
+  <div class="surface workspace-section">
+    <form class="filter-bar" method="get" th:action="@{/accountant/cod/remittances}">
+      <label>Search<input class="input" type="search" name="keyword" th:value="${keyword}" placeholder="Voucher, employee code or name"></label>
+      <button class="btn btn--secondary" type="submit">Search</button>
+      <a class="btn btn--ghost" th:if="${!#strings.isEmpty(keyword)}" th:href="@{/accountant/cod/remittances}">Clear</a>
+    </form>
+    <div th:replace="~{shared/components/data-table :: table(~{::#remittances-head}, ~{::#remittances-body}, 'cod-remittances-table')}">
+      <table><thead id="remittances-head"><tr><th>Voucher</th><th>Staff</th><th>Business date</th><th>Received at</th><th class="num">Expected</th><th class="num">Received</th><th class="num">Shortage</th><th class="table-action-col">Action</th></tr></thead>
+        <tbody id="remittances-body"><tr th:if="${remittances.isEmpty()}"><td colspan="8" class="table-empty-state">No COD remittances found.</td></tr>
+        <tr th:each="row : ${remittances}"><td class="identifier-cell" th:text="${row.remittanceNo}">COD-000</td>
+          <td><strong th:text="${row.staff.employeeCode}">NV-012</strong><span class="subtext cod-remittance-list__staff-name" th:text="${row.staff.fullName}">Staff</span></td>
+          <td th:text="${row.businessDate}">Date</td><td th:text="${#temporals.format(row.receivedAt, 'yyyy-MM-dd HH:mm')}">Timestamp</td>
+          <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(row.expectedTotal)}">0 đ</td>
+          <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(row.receivedTotal)}">0 đ</td>
+          <td class="num amount-emphasis" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(row.diffAmount)}">0 đ</td>
+          <td class="table-action-col"><a th:replace="~{shared/components/table-action :: link(@{/accountant/cod/remittances/{id}(id=${row.id})}, 'View details')}"></a></td></tr></tbody></table>
+    </div>
+    <footer class="pagination-bar" th:if="${remittances.totalPages > 0}"><span th:text="|Showing ${pagination.first}–${pagination.last} of ${pagination.total} remittances|"></span>
+      <nav class="pagination-pages" aria-label="Pagination"><a class="pagination-link" th:if="${pagination.number > 0}" th:href="@{${pagination.url(pagination.number - 1, 20)}}">← Prev</a>
+        <th:block th:each="n, stat : ${pagination.numbers}"><span class="pagination-gap" th:if="${!stat.first and n - pagination.numbers[stat.index - 1] > 1}">…</span>
+          <span class="pagination-current" th:if="${n == pagination.number}" aria-current="page" th:text="${n + 1}">1</span>
+          <a class="pagination-link" th:unless="${n == pagination.number}" th:text="${n + 1}" th:href="@{${pagination.url(n, 20)}}">2</a></th:block>
+        <a class="pagination-link" th:if="${pagination.number + 1 < remittances.totalPages}" th:href="@{${pagination.url(pagination.number + 1, 20)}}">Next →</a></nav></footer>
+  </div>
+</section></body></html>

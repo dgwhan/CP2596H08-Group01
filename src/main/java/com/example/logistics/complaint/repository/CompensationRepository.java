@@ -15,6 +15,17 @@ import java.util.Optional;
 public interface CompensationRepository extends JpaRepository<Compensation, Long> {
     Optional<Compensation> findByComplaintId(Long complaintId);
 
+    List<Compensation> findByStatementId(Long statementId);
+
+    @Query("""
+            select c from Compensation c join fetch c.complaint complaint join fetch complaint.order o
+            where o.customer.id = :customerId and c.status = :status
+              and c.statement is null and c.invoice is null
+            order by c.id
+            """)
+    List<Compensation> findAvailableForStatement(@Param("customerId") Long customerId,
+                                                  @Param("status") CompensationStatus status);
+
     @EntityGraph(attributePaths = "complaint.order.customer")
     List<Compensation> findByStatusOrderById(CompensationStatus status);
 

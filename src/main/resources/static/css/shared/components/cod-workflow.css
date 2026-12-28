@@ -1,0 +1,61 @@
+.cod-workflow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.cod-workflow .page-header { margin-bottom: 0; }
+.cod-workflow .cod-inline-badge { margin-left: var(--space-2); vertical-align: middle; }
+.cod-workflow__section {
+  padding: 0 0 var(--space-5);
+  border-bottom: 1px solid var(--border);
+}
+.cod-workflow__section + .cod-workflow__section { padding-top: var(--space-4); }
+.cod-workflow__section > :first-child { margin-top: 0; }
+.cod-workflow__section > :last-child { margin-bottom: 0; }
+.cod-workflow__section h2 { margin-bottom: var(--space-3); }
+.cod-workflow .filter-bar { padding-top: var(--space-2); padding-bottom: var(--space-3); }
+.cod-workflow .shared-data-table,
+.cod-workflow .table-wrap:has(> table) { border-radius: var(--radius-control); }
+.cod-workflow__total { margin: var(--space-3) 0 0; }
+.cod-workflow__date {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
+}
+.cod-workflow__date label,
+.cod-workflow__payment label {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+.cod-workflow__date .input { min-width: 240px; }
+.cod-workflow__payment {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  margin: 0;
+}
+.cod-workflow__payment label .field__help { display: inline; font-weight: 400; }
+.cod-workflow__payment input[name="receivedTotal"] { width: min(100%, 280px); }
+.cod-workflow__shortage { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); margin: 0; font-weight: 600; }
+.cod-workflow__shortage [data-shortage-note] { color: var(--text-muted); font-size: var(--fs-small); font-weight: 400; }
+.cod-workflow__actions { display: flex; justify-content: flex-start; }
+.cod-remittance-detail__facts,
+.cod-remittance-detail__totals { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cod-remittance-detail__totals { margin-top: 0; }
+.cod-remittance-list__staff-name { display: block; margin-top: 2px; }
+
+@media (max-width: 640px) {
+  .cod-workflow .page-header__actions { width: 100%; }
+  .cod-workflow .pagination-bar { align-items: flex-start; flex-direction: column; }
+  .cod-workflow .pagination-pages { justify-content: flex-start; }
+  .cod-workflow__date, .cod-workflow__date label, .cod-workflow__date .input { width: 100%; }
+  .cod-remittance-detail__facts, .cod-remittance-detail__totals { grid-template-columns: 1fr; }
+  .cod-remittance-detail__facts .summary-strip__item + .summary-strip__item,
+  .cod-remittance-detail__totals .summary-strip__item + .summary-strip__item { border-top: 1px solid var(--border); border-left: 0; }
+}

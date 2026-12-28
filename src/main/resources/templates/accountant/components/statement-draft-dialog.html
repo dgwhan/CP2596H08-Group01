@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<dialog class="modal statement-draft-dialog" th:fragment="dialog" id="statement-draft-dialog"
+        aria-labelledby="statement-draft-dialog-title"
+        th:attr="data-dialog-open-on-load=${draftError != null}">
+  <form method="post" th:action="@{/accountant/settlements/drafts}" novalidate>
+    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+    <div>
+      <h2 id="statement-draft-dialog-title">Create a missing draft</h2>
+      <p>Choose a month to recreate a missing monthly reconciliation draft.</p>
+    </div>
+    <div class="statement-draft-validation" th:if="${draftError}" th:text="${draftError}" role="alert"></div>
+    <div data-sender-picker>
+      <div th:replace="~{shared/components/sender-search :: picker(null, '/accountant/settlements/senders/search')}"></div>
+    </div>
+    <div class="sender-search" data-contract-search th:attr="data-search-url=@{/accountant/settlements/contracts/search}">
+      <label for="statement-contract-search">Contract
+        <input id="statement-contract-search" class="input" type="search" placeholder="Type or select a contract"
+               autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false"
+               aria-controls="statement-contract-options">
+      </label>
+      <input type="hidden" name="contractId">
+      <ul id="statement-contract-options" class="sender-search__results" role="listbox" hidden></ul>
+      <span class="visually-hidden" role="status" aria-live="polite" data-search-status></span>
+    </div>
+    <label for="statement-period-month">Month (monthly contracts)
+      <input id="statement-period-month" class="input" type="month" name="periodMonth">
+    </label>
+    <p class="subtext">For monthly contracts, select an ended month within the contract. Weekly contracts use the latest ended week. Period dates are calculated by the system.</p>
+    <div class="btn-group">
+      <button class="btn btn--primary" type="submit">Create missing draft</button>
+      <button class="btn btn--secondary" type="button" data-dialog-close>Cancel</button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>

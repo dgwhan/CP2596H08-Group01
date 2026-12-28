@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <body>
-<div th:fragment="picker(selected)" class="sender-search" data-sender-search
-     th:attr="data-search-url=@{/receivables/senders/search}">
+<div th:fragment="picker(selected, searchUrl)" class="sender-search" data-sender-search
+     th:attr="data-search-url=${searchUrl}">
   <label for="sender-search-input">Sender
     <input id="sender-search-input" class="input" type="search" placeholder="Search sender name or code..."
            autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false"
