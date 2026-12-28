@@ -20,4 +20,18 @@ public enum OrderStatus {
     REJECTED("Rejected");
 
     private final String label;
+
+    /** Vòng đời đơn: chỉ được đi theo các bước này. */
+    public boolean canMoveTo(OrderStatus to) {
+        return switch (this) {
+            case DRAFT -> to == PENDING || to == CANCELLED;
+            case PENDING -> to == CONFIRMED || to == REJECTED || to == CANCELLED;
+            case CONFIRMED -> to == PICKED_UP || to == CANCELLED;
+            case PICKED_UP -> to == IN_TRANSIT;
+            case IN_TRANSIT, DELIVERY_FAILED -> to == OUT_FOR_DELIVERY;
+            case OUT_FOR_DELIVERY -> to == DELIVERED || to == DELIVERY_FAILED || to == RETURNING;
+            case RETURNING -> to == RETURNED;
+            case DELIVERED, RETURNED, CANCELLED, REJECTED -> false;
+        };
+    }
 }

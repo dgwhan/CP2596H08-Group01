@@ -1,19 +1,19 @@
 # Quy trình nghiệp vụ Actor: FIELD / EXECUTION (Driver, Shipper & Tra cứu công khai)
 
 **Vai trò hệ thống:** `DRIVER`, `SHIPPER` (và nhân viên bưu cục qua `DISPATCHER`, cùng trang công khai không cần đăng nhập cho `Người nhận`).
-**Quy tắc cốt lõi:** Mọi bước chuyển trạng thái đơn hàng phải tuân thủ đúng vòng đời 13 trạng thái; cấm nhảy bước hoặc đổi trạng thái khi đơn đã ở `DELIVERED`, `RETURNED`, `CANCELLED`, `REJECTED`. Mỗi thao tác đều ghi lịch sử `order_status_history` / `scan_event`.
+**Quy tắc cốt lõi:** Mọi bước chuyển trạng thái đơn hàng phải tuân thủ đúng vòng đời 12 trạng thái (`OrderStatus.canMoveTo`); cấm nhảy bước hoặc đổi trạng thái khi đơn đã ở `DELIVERED`, `RETURNED`, `CANCELLED`, `REJECTED`. Mỗi thao tác đều ghi lịch sử `order_status_history` / `scan_event`.
 
 ---
 
 ## 1. EXE-1: Lấy hàng tại Sender
 - Driver/Shipper xem danh sách chuyến Lấy hàng (`PICKUP`) được phân công ở DSP-3 theo thứ tự điểm dừng.
-- Tại điểm lấy: kiểm tra kiện, xác nhận lấy hàng / quét mã vận đơn → đơn chuyển từ `ASSIGNED_TO_TRIP` sang **`PICKED_UP`** (từ đây Sender không tự hủy được).
-- Nếu Sender vắng/không có hàng: ghi nhận thất bại lấy hàng + lý do.
+- Tại điểm lấy: kiểm tra kiện, xác nhận lấy hàng / quét mã vận đơn → đơn chuyển từ `CONFIRMED` sang **`PICKED_UP`** (từ đây Sender không tự hủy được).
+- Nếu Sender vắng/không có hàng: ghi nhận thất bại lấy hàng + lý do (`scan_event` `PICKUP`/`FAILED`). Lần 1 & 2 đơn quay lại danh sách cần lấy; **lần 3 đơn chuyển `CANCELLED`**.
 
 ## 2. EXE-2: Quét nhập và xuất bưu cục
 - Nhân viên bưu cục chọn chế độ **Nhập (`HUB_IN`)** hoặc **Xuất (`HUB_OUT`)** và quét QR / nhập tay mã vận đơn.
-- **Nhập:** Ghi `scan_event`, chuyển đơn sang **`AT_HUB`**.
-- **Xuất:** Ghi `scan_event` rời bưu cục, gắn vào chuyến trung chuyển hoặc chuyến giao.
+- **Nhập:** Ghi `scan_event`, đơn `PICKED_UP` chuyển sang **`IN_TRANSIT`**. Kiện đang ở bưu cục khi lần quét cuối là `HUB_IN`.
+- **Xuất:** Ghi `scan_event` rời bưu cục. Dùng khi chuyển sang bưu cục khác; chuyến giao tự ghi xuất lúc bắt đầu.
 - Chặn quét sai: mã không tồn tại, đơn đã hủy, quét nhập trùng hoặc quét xuất khi chưa nhập.
 
 ## 3. EXE-3: Giao hàng thành công và thu COD
@@ -24,7 +24,7 @@
 
 ## 4. EXE-4: Giao thất bại, Giao lại và Hoàn hàng
 - Tại điểm giao chọn **Giao thất bại** kèm lý do (`CUSTOMER_UNAVAILABLE`, `WRONG_ADDRESS`, `CUSTOMER_REFUSED`, `DAMAGED`, `OTHER`) và tăng `delivery_attempt`.
-- **Lần 1 & 2:** Đơn chuyển sang **`AWAITING_REDELIVERY`** để Dispatcher xếp vào chuyến giao mới (DSP-3).
+- **Lần 1 & 2:** Đơn chuyển sang **`DELIVERY_FAILED`**; quét nhập lại bưu cục để Dispatcher xếp vào chuyến giao mới (DSP-3).
 - **Lần 3:** Đơn chuyển **`RETURNING`** (hoàn về địa chỉ lấy hàng); khi hoàn tất trả hàng cho Sender → chuyển **`RETURNED`** (không phát sinh COD).
 
 ## 5. EXE-5: Tra cứu công khai & Thông báo

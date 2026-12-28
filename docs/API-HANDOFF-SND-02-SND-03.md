@@ -121,11 +121,11 @@ Quy tắc tính hiện tại:
 4. Phần trăm condition COD lấy COD làm cơ sở; phần trăm condition khác lấy cước vận chuyển trước phụ phí. Dòng tiền làm tròn VND nguyên HALF_UP.
 5. Condition rỗng/`ALL` quy về `ALWAYS`; `REMOTE` quy về `REMOTE_AREA`.
 
-Mã lỗi chính: `SENDER_NOT_ACTIVE`, `WARD_NOT_FOUND`, `WARD_ZONE_NOT_CONFIGURED`, `WARD_NOT_SERVICEABLE`, `SERVICE_NETWORK_NOT_CONFIGURED`, `CONTRACT_OUT_OF_SCOPE`, `COD_LIMIT_EXCEEDED`, `UNSUPPORTED_REQUIREMENT`, `NO_EFFECTIVE_PRICE_TABLE`, `NO_MATCHING_RATE`, `DISCOUNT_RULE_UNCONFIRMED`.
+Mã lỗi chính: `SENDER_NOT_ACTIVE`, `WARD_NOT_FOUND`, `WARD_ZONE_NOT_CONFIGURED`, `WARD_NOT_SERVICEABLE`, `PICKUP_WARD_NOT_SERVICEABLE`, `SERVICE_NETWORK_NOT_CONFIGURED`, `CONTRACT_OUT_OF_SCOPE`, `COD_LIMIT_EXCEEDED`, `UNSUPPORTED_REQUIREMENT`, `NO_EFFECTIVE_PRICE_TABLE`, `NO_MATCHING_RATE`, `DISCOUNT_RULE_UNCONFIRMED`.
 
 ## 4. SND-03 — Sender đổi hoặc hủy đơn
 
-Chỉ áp dụng cho đơn `CONFIRMED` chưa thuộc chuyến (không có `trip_shipment` nào trỏ tới chuyến khác `CANCELLED`). Không có bước duyệt.
+Chỉ áp dụng cho đơn `CONFIRMED` không chờ trong chuyến (không có `trip_shipment` `PENDING` hoặc `ARRIVED` thuộc chuyến khác `CANCELLED`). Không có bước duyệt.
 
 | Đường dẫn | Tác dụng |
 |---|---|

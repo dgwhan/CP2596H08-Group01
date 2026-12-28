@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<!-- DSP-3: chuyến của bưu cục. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Trips', 'dsp-trips', ~{::section})}">
+<body>
+<section>
+  <div class="page-header">
+    <div>
+      <h1>Trips</h1>
+      <p class="page-header__meta" th:text="${hub.name}"></p>
+    </div>
+    <div class="btn-group">
+      <a class="btn btn--primary" th:href="@{/trips/new(type='PICKUP')}">New pickup trip</a>
+      <a class="btn btn--secondary" th:href="@{/trips/new(type='DELIVERY')}">New delivery trip</a>
+    </div>
+  </div>
+  <div th:replace="~{fragments/flash :: flash}"></div>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Trip</th><th>Type</th><th>Date</th><th>Shift</th><th>Staff</th><th>Vehicle</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr th:each="t : ${trips}">
+            <td><a class="code" th:href="@{/trips/{id}(id=${t.id})}" th:text="${t.tripCode}"></a></td>
+            <td th:text="${t.tripType.label}"></td>
+            <td th:text="${#temporals.format(t.tripDate, 'dd/MM/yyyy')}"></td>
+            <td th:text="${#strings.capitalize(#strings.toLowerCase(t.shiftCode))}"></td>
+            <td th:text="${t.primaryStaff.fullName}"></td>
+            <td th:text="${t.vehicle.plateNo}"></td>
+            <td><span class="badge" th:classappend="${t.status.name() == 'COMPLETED'} ? 'badge--delivered' : (${t.status.name() == 'CANCELLED'} ? 'badge--cancelled' : 'badge--pending')" th:text="${t.status.label}"></span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="empty-state" th:if="${trips.empty}">
+      <svg class="icon" aria-hidden="true"><use href="#i-route"/></svg>
+      <p>No trips yet.</p>
+    </div>
+    <nav th:replace="~{shared/components/pager :: pager(${trips}, '/trips', null)}"></nav>
+  </div>
+</section>
+</body>
+</html>

@@ -246,8 +246,17 @@ public class OrderService {
 
     /** Đổi trạng thái và ghi hành trình. Gọi trong transaction của nghiệp vụ đổi trạng thái. */
     public void move(ShipmentOrder o, OrderStatus to, UserAccount actor, String note) {
+        if (!o.getStatus().canMoveTo(to)) {
+            throw new IllegalStateException("Order " + o.getWaybillNo() + " is " + o.getStatus().getLabel().toLowerCase()
+                    + " and cannot become " + to.getLabel().toLowerCase() + ".");
+        }
         record(o, o.getStatus(), to, actor, note);
         o.setStatus(to);
+    }
+
+    /** Ghi một sự kiện vào hành trình mà không đổi trạng thái. */
+    public void addNote(ShipmentOrder o, UserAccount actor, String note) {
+        record(o, o.getStatus(), o.getStatus(), actor, note);
     }
 
     private Saved store(String email, Customer sender, ShipmentOrder o, OrderItem item, boolean send) {
@@ -391,7 +400,7 @@ public class OrderService {
         return o.getStatus() == OrderStatus.DRAFT || o.getStatus() == OrderStatus.PENDING;
     }
 
-    /** SND-3: Đã xác nhận và chưa thuộc chuyến nào còn hiệu lực. */
+    /** SND-3: Đã xác nhận và không có điểm dừng nào đang chờ trong chuyến. Lấy hụt thì được đổi hoặc hủy lại. */
     public boolean isChangeable(ShipmentOrder o) {
         return o.getStatus() == OrderStatus.CONFIRMED && !orders.isInTrip(o.getId());
     }

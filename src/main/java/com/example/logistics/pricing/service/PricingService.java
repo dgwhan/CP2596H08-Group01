@@ -3,6 +3,7 @@ package com.example.logistics.pricing.service;
 import com.example.logistics.entities.*;
 import com.example.logistics.entities.enums.*;
 import com.example.logistics.common.exception.ApiException;
+import com.example.logistics.fleet.repository.FleetHubRepository;
 import com.example.logistics.location.WardCatalogRepository;
 import com.example.logistics.pricing.dto.QuoteRequest;
 import com.example.logistics.pricing.dto.QuoteResponse;
@@ -18,6 +19,8 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.*;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
@@ -31,6 +34,7 @@ public class PricingService {
     private final ContractScopeRepository scopes;
     private final NetworkVersionRepository networks;
     private final ServiceAreaRepository serviceAreas;
+    private final FleetHubRepository hubs;
 
     // noRollbackFor: lưu đơn Nháp vẫn chạy tiếp khi chưa tính được phí
     @Transactional(readOnly = true, noRollbackFor = ApiException.class)
@@ -186,9 +190,22 @@ public class PricingService {
         NetworkVersion network = networks.findFirstByStatusAndEffectiveFromLessThanEqualOrderByEffectiveFromDescVersionNoDesc(
                 NetworkStatus.PUBLISHED, date).orElseThrow(() -> error("SERVICE_NETWORK_NOT_CONFIGURED",
                 "No service network is in effect on the pickup date.", HttpStatus.UNPROCESSABLE_CONTENT));
+        if (serviceAreas.findFirstByNetworkVersionIdAndWardId(network.getId(), pickup.getId()).isEmpty()) {
+            throw error("PICKUP_WARD_NOT_SERVICEABLE", "KARGO does not pick up in " + pickup.getName() + ". "
+                    + hubs.findNearestSortingCenter(network.getId(), pickup.getProvince().getId(), pickup.getZone().getId())
+                    .map(PricingService::dropOff).orElse("Please contact KARGO to arrange a drop-off."),
+                    HttpStatus.UNPROCESSABLE_CONTENT);
+        }
         if (serviceAreas.findFirstByNetworkVersionIdAndWardId(network.getId(), delivery.getId()).isEmpty()) {
             throw error("WARD_NOT_SERVICEABLE", "The delivery ward is outside the service area.", HttpStatus.UNPROCESSABLE_CONTENT);
         }
+    }
+
+    private static String dropOff(Hub hub) {
+        String contact = Stream.of(hub.getWorkingHours(), hub.getPhone()).filter(Objects::nonNull)
+                .collect(Collectors.joining(", "));
+        return "Please bring your parcel to the nearest sorting center: " + hub.getName() + ", " + hub.getAddressLine()
+                + (contact.isEmpty() ? "." : " (" + contact + ").");
     }
 
     private void validateCod(Contract contract, boolean activeContract, BigDecimal cod) {
