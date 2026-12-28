@@ -91,7 +91,7 @@ public interface SenderCodRepository extends Repository<ReconciliationStatement,
                          case when o.status <> 'DELIVERED' or o.cod_amount = 0 then null
                               when s.status = 'PAID' then 'PAID_OUT'
                               when s.id is not null then 'IN_STATEMENT'
-                              when o.hold_from_recon or c.status = 'DISPUTED' then 'ON_HOLD'
+                              when o.held_from_recon or c.status = 'DISPUTED' then 'ON_HOLD'
                               when c.status = 'REMITTED' then 'RECEIVED'
                               else 'WITH_COURIER' end as stage,
                          c.collected_amount

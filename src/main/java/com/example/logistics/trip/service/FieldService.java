@@ -113,7 +113,7 @@ public class FieldService {
             c.setExpectedAmount(o.getCodAmount());
             c.setCollectedAmount(collected);
             c.setDiffAmount(collected.subtract(o.getCodAmount()));
-            c.setStatus(CodStatus.COLLECTED);
+            c.setStatus(CodStatus.PENDING);
             c.setCollectedAt(now);
             cods.save(c);
         }

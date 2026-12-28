@@ -12,6 +12,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -19,6 +20,7 @@ import java.util.List;
 import jakarta.persistence.LockModeType;
 import java.util.Optional;
 
+@Repository("accountantCodCollectionRepository")
 public interface CodCollectionRepository extends JpaRepository<CodCollection, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select c from CodCollection c where c.order.id = :orderId")
