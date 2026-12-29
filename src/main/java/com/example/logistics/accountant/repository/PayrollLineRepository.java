@@ -7,8 +7,22 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface PayrollLineRepository extends JpaRepository<PayrollLine, Long> {
+    @Query("""
+            select line
+            from PayrollLine line
+            join fetch line.period period
+            left join fetch period.createdBy
+            join fetch line.staff staff
+            join fetch staff.user
+            left join fetch staff.hub
+            join fetch line.payPolicy
+            where line.id = :lineId and period.id = :periodId
+            """)
+    Optional<PayrollLine> findDetailByIdAndPeriodId(@Param("lineId") Long lineId,
+                                                    @Param("periodId") Long periodId);
     @Query("""
             select line.period.id as periodId,
                    count(line.id) as staffCount,

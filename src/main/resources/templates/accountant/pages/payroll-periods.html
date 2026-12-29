@@ -15,6 +15,17 @@
 
   <div th:replace="~{shared/components/toast-region :: toastRegion}"></div>
 
+  <section class="payroll-calculation-notice" th:if="${latePayrollWork != null and !#lists.isEmpty(latePayrollWork)}">
+    <strong>Work recorded after a payroll period closed</strong>
+    <p>Review these items and add a manual adjustment in a later draft, selecting the source period.</p>
+    <ul>
+      <li th:each="work : ${latePayrollWork}">
+        <span th:text="|${work.staffEmail} · ${work.activityType} #${work.activityId} · work date ${#temporals.format(work.workDate, 'dd/MM/yyyy')}|">driver@example.com · ORDER · work date</span>
+        <a th:href="@{/payroll/periods/{id}(id=${work.sourcePeriodId})}">Source period</a>
+      </li>
+    </ul>
+  </section>
+
   <div class="surface payroll-period-error" th:if="${formError != null and !canOpenPeriod}">
     <p class="toast toast--error" role="alert" th:text="${formError}"></p>
     <a class="btn btn--secondary" th:href="@{/payroll/policies}">Create a pay policy</a>
@@ -137,7 +148,7 @@
           <td>
             <span class="payroll-periods-table__status"
                   th:classappend="${row.period.status.name() == 'DRAFT' ? 'is-draft' : (row.period.status.name() == 'PAID' ? 'is-paid' : (row.period.status.name() == 'CANCELLED' ? 'is-cancelled' : 'is-closed'))}"
-                  th:text="${#strings.capitalize(#strings.toLowerCase(row.period.status.name()))}">Draft</span>
+                  th:text="${row.overdue ? 'Overdue' : #strings.capitalize(#strings.toLowerCase(row.period.status.name()))}">Draft</span>
           </td>
           <td class="payroll-periods-table__action table-action-col">
             <a th:replace="~{shared/components/table-action :: link(@{/payroll/periods/{id}(id=${row.period.id})}, 'View details')}"></a>

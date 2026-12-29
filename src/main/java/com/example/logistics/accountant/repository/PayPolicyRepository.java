@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Set;
 
 public interface PayPolicyRepository extends JpaRepository<PayPolicy, Long> {
+    java.util.Optional<PayPolicy> findFirstByStaffTypeOrderByEffectiveFromDescIdDesc(StaffType staffType);
     List<PayPolicy> findAllByOrderByEffectiveFromDescIdDesc();
 
     @Query("""

@@ -81,7 +81,7 @@
       <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
       <div><h2 id="statement-adjustment-title">Add adjustment</h2><p>Amount must be non-zero. Enter a note for the statement.</p></div>
       <p class="form-error" th:if="${adjustmentError}" th:text="${adjustmentError}" role="alert"></p>
-      <label>Amount<input class="input" type="number" name="amount" step="0.01" required></label>
+      <label>Amount<input class="input" type="number" name="amount" min="-999999999999" max="999999999999" step="0.01" required></label>
       <label>Note<input class="input" name="note" maxlength="255" required></label>
       <label>Approved compensation<select class="input" name="compensationId"><option value="">Manual adjustment</option>
         <option th:each="compensation : ${availableCompensations}" th:value="${compensation.id}"

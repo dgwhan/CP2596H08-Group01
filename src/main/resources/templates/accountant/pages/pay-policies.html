@@ -84,9 +84,9 @@
           <td class="pay-policy-rules-cell">
             <span class="rule-pill" th:if="${item.bonusListValue != null && item.bonusListValue != '—'}">Bonus</span>
             <span class="rule-pill" th:if="${item.allowanceListValue != null && item.allowanceListValue != '—'}">Allowance</span>
-            <span class="rule-pill" th:if="${item.adjustmentCount != null && item.adjustmentCount != '—'}" th:text="${item.adjustmentCount}">3 rules</span>
+            <span class="rule-pill" th:if="${item.penaltyCount != null && item.penaltyCount != '—'}" th:text="${item.penaltyCount}">2 penalties</span>
             <span class="rule-none"
-                  th:if="${(item.bonusListValue == null || item.bonusListValue == '—') && (item.allowanceListValue == null || item.allowanceListValue == '—') && (item.adjustmentCount == null || item.adjustmentCount == '—')}">—</span>
+                  th:if="${(item.bonusListValue == null || item.bonusListValue == '—') && (item.allowanceListValue == null || item.allowanceListValue == '—') && (item.penaltyCount == null || item.penaltyCount == '—')}">—</span>
           </td>
           <td>
             <span class="badge"

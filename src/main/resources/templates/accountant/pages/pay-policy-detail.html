@@ -103,7 +103,7 @@
     </div>
 
     <section class="policy-detail-section policy-detail-section--table">
-        <h2>Event adjustments</h2>
+        <h2>Automatic penalties</h2>
         <div class="policy-detail-table-wrap">
             <table class="policy-detail-table">
                 <thead>
@@ -114,14 +114,14 @@
                 </tr>
                 </thead>
                 <tbody>
-                <tr th:each="adjustment : ${item.adjustments}">
-                    <td th:text="${adjustment.name}">Holiday bonus</td>
-                    <td th:text="${adjustment.type != null && !#strings.isEmpty(adjustment.type) ? adjustment.type : '—'}">BONUS</td>
+                <tr th:each="penalty : ${item.penalties}">
+                    <td th:text="${penalty.name}">Late delivery penalty</td>
+                    <td th:text="${penalty.type != null && !#strings.isEmpty(penalty.type) ? penalty.type : 'Deduction'}">Deduction</td>
                     <td class="policy-detail-money num"
-                        th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(adjustment.amount)}">0 ₫</td>
+                        th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(penalty.amount)}">0 ₫</td>
                 </tr>
-                <tr th:if="${#lists.isEmpty(item.adjustments)}">
-                    <td colspan="3" class="policy-detail-empty">No event adjustments configured.</td>
+                <tr th:if="${#lists.isEmpty(item.penalties)}">
+                    <td colspan="3" class="policy-detail-empty">No automatic penalties configured.</td>
                 </tr>
                 </tbody>
             </table>

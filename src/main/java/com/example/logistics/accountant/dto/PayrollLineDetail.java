@@ -4,6 +4,7 @@ import com.example.logistics.entities.PayrollLine;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.math.BigDecimal;
 
 public record PayrollLineDetail(
         PayrollLine line,
@@ -12,4 +13,11 @@ public record PayrollLineDetail(
         BigDecimal adjustmentTotal,
         List<PayrollAdjustmentView> adjustments
 ) {
+    public BigDecimal grossPay() {
+        return line.getOrderAmount().add(line.getTripAmount()).add(line.getBonusAmount()).add(line.getAllowanceAmount());
+    }
+
+    public BigDecimal netPay() { return line.getNetPay(); }
+
+    public BigDecimal penaltyAmount() { return line.getPenaltyAmount(); }
 }
