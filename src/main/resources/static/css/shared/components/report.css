@@ -1,14 +1,17 @@
 .statement-signatures { display: none; }
 
 .ar-report-list .report-summary {
-  border: 1px solid #cbd5e1;
-  background: #fff;
-  margin: var(--space-3) 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface-card);
+  margin: var(--space-3) 0 var(--space-4);
+  overflow: hidden;
 }
 
 .ar-report-list .report-summary__values {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: 16px 20px;
 }
 
 .ar-report-list .report-summary__values--reconciliation {
@@ -19,35 +22,34 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-3);
+  align-items: flex-start;
+  gap: 4px;
+  padding: 0 16px;
   min-width: 0;
 }
 
-.ar-report-list .report-summary__values > div + div { border-left: 1px solid #e2e8f0; }
-.ar-report-list .report-summary__values span { color: var(--text-muted); font-size: var(--fs-caption); }
+.ar-report-list .report-summary__values > div:first-child { padding-left: 0; }
+.ar-report-list .report-summary__values > div:last-child { padding-right: 0; }
+.ar-report-list .report-summary__values > div + div { border-left: 1px solid var(--border); }
+.ar-report-list .report-summary__values span {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
 .ar-report-list .report-summary__values strong {
-  color: #0f172a;
-  font-size: var(--fs-body);
-  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 .ar-report-list .report-summary__values--aging > div:first-child strong,
-.ar-report-list .report-summary__closing strong { font-weight: 700; }
-
-.ar-report-list .report-summary__values--reconciliation > div + div::before {
-  content: "+";
-  position: absolute;
-  left: 0;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  background: #fff;
-  color: var(--text-muted);
-  padding: 2px;
-  font-size: var(--fs-small);
+.ar-report-list .report-summary__closing strong {
+  color: var(--accent-active);
+  font-weight: 700;
 }
-.ar-report-list .report-summary__values--reconciliation > div:nth-child(3)::before,
-.ar-report-list .report-summary__values--reconciliation > div:nth-child(5)::before { content: "−"; }
-.ar-report-list .report-summary__values--reconciliation > div:nth-child(6)::before { content: "="; }
 
 .ar-report-list .report-risk-bar {
   display: flex;

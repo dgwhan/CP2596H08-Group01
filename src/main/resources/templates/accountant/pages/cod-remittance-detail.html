@@ -1,36 +1,107 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{shared/layout/base :: page('COD remittance', 'acc-cod-remittances', ~{::section})}">
-<body><section class="pricing-page payroll-ui cod-workflow cod-remittance-detail">
-  <div class="page-header"><div>
-    <nav th:replace="~{shared/components/breadcrumb :: trail(${breadcrumbs})}"></nav>
-    <h1>COD remittance details</h1>
-  </div></div>
+<body>
+<section class="pricing-page payroll-ui cod-workflow cod-remittance-detail cod-staff-detail-page">
+  <link rel="stylesheet" th:href="@{/accountant/styles/cod-staff-detail.css}">
 
-  <section class="cod-workflow__section">
-    <div class="summary-strip cod-remittance-detail__facts">
-      <article class="summary-strip__item"><span>Staff</span><strong th:text="|${remittance.staff.employeeCode} · ${remittance.staff.fullName}|">Staff name</strong></article>
-      <article class="summary-strip__item"><span>Business date</span><strong th:text="${remittance.businessDate}">Date</strong></article>
-      <article class="summary-strip__item"><span>Received at</span><strong th:text="${#temporals.format(remittance.receivedAt, 'yyyy-MM-dd HH:mm')}">Timestamp</strong></article>
+  <div class="page-header">
+    <div>
+      <nav th:replace="~{shared/components/breadcrumb :: trail(${breadcrumbs})}"></nav>
+      <h1>COD remittance details</h1>
+      <p class="page-header__meta">
+        <span th:text="|${remittance.staff.employeeCode} · ${remittance.staff.fullName}|">Staff name</span>
+        <span aria-hidden="true">·</span>
+        <span th:text="|Business date: ${remittance.businessDate}|">Business date</span>
+        <span aria-hidden="true">·</span>
+        <span th:text="|Received at: ${#temporals.format(remittance.receivedAt, 'dd/MM/yyyy HH:mm')}|">Received at</span>
+      </p>
     </div>
-    <div class="summary-strip cod-remittance-detail__totals">
-      <article class="summary-strip__item"><span>Expected total</span><strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(remittance.expectedTotal)}">0 đ</strong></article>
-      <article class="summary-strip__item"><span>Received total</span><strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(remittance.receivedTotal)}">0 đ</strong></article>
-      <article class="summary-strip__item summary-strip__item--accent"><span>Shortage</span><strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(remittance.diffAmount)}">0 đ</strong></article>
+  </div>
+
+  <section class="cod-workflow__section" aria-label="Remittance summary">
+    <div class="cod-summary-grid">
+      <div class="cod-summary-card cod-summary-card--primary">
+        <span class="cod-summary-card__label">Expected total</span>
+        <strong class="cod-summary-card__value"
+                th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(remittance.expectedTotal)}">0 đ</strong>
+        <span class="cod-summary-card__hint" th:text="|${orders.totalElements} order(s) included|">0 order(s)</span>
+      </div>
+      <div class="cod-summary-card">
+        <span class="cod-summary-card__label">Received total</span>
+        <strong class="cod-summary-card__value"
+                th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(remittance.receivedTotal)}">0 đ</strong>
+        <span class="cod-summary-card__hint">Amount confirmed received</span>
+      </div>
+      <div class="cod-summary-card"
+           th:classappend="${remittance.diffAmount != null and remittance.diffAmount.signum() > 0 ? 'cod-summary-card--danger' : ''}">
+        <span class="cod-summary-card__label">Shortage</span>
+        <strong class="cod-summary-card__value"
+                th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(remittance.diffAmount)}">0 đ</strong>
+        <span class="cod-summary-card__hint"
+              th:text="${remittance.diffAmount != null and remittance.diffAmount.signum() > 0 ? 'Staff shortage recorded' : 'Balanced remittance'}">Balanced remittance</span>
+      </div>
+      <div class="cod-summary-card">
+        <span class="cod-summary-card__label">Orders</span>
+        <strong class="cod-summary-card__value" th:text="${orders.totalElements}">0</strong>
+        <span class="cod-summary-card__hint" th:text="|Business date ${remittance.businessDate}|">Date</span>
+      </div>
     </div>
   </section>
 
   <section class="cod-workflow__section">
     <h2 th:text="|Orders in this remittance · ${orders.totalElements}|">Orders in this remittance</h2>
     <div th:replace="~{shared/components/data-table :: table(~{::#remittance-orders-head}, ~{::#remittance-orders-body}, 'remittance-orders-table')}">
-      <table><thead id="remittance-orders-head"><tr><th>Waybill</th><th>Collected at</th><th class="num">Collected amount</th><th>Status</th></tr></thead>
+      <table>
+        <thead id="remittance-orders-head">
+        <tr>
+          <th>Waybill</th>
+          <th>Recipient</th>
+          <th>Collected at</th>
+          <th class="num">Collected amount</th>
+          <th>Status</th>
+          <th class="table-action-col">Action</th>
+        </tr>
+        </thead>
         <tbody id="remittance-orders-body">
-        <tr th:if="${orders.isEmpty()}"><td colspan="4" class="table-empty-state">No orders are attached to this remittance.</td></tr>
-        <tr th:each="order : ${orders}"><td class="identifier-cell" th:text="${order.waybillNo}">KG-000123</td>
+        <tr th:if="${orders.isEmpty()}">
+          <td colspan="6" class="table-empty-state">No orders are attached to this remittance.</td>
+        </tr>
+        <tr class="cod-order-row" th:each="order : ${orders}"
+            th:data-order-id="${order.orderId}"
+            th:data-waybill="${order.waybillNo}"
+            th:data-collected-at="${order.collectedAt}"
+            th:data-collected-amount="${order.amount}"
+            th:data-overdue="${order.overdue}"
+            th:data-order-status="${order.orderStatus}"
+            th:data-service-type="${order.serviceType}"
+            th:data-pickup-contact="${order.pickupContact}"
+            th:data-pickup-phone="${order.pickupPhone}"
+            th:data-pickup-address="${order.pickupAddressLine}"
+            th:data-recipient-name="${order.recipientName}"
+            th:data-recipient-phone="${order.recipientPhone}"
+            th:data-delivery-address="${order.deliveryAddressLine}"
+            th:data-cod-amount="${order.codAmount}"
+            th:data-shipping-fee="${order.shippingFee}"
+            th:data-total-fee="${order.totalFee}"
+            th:data-fee-settlement="${order.feeSettlement}">
+          <td class="identifier-cell">
+            <button class="text-action cod-waybill-link" type="button" data-cod-order-open
+                    th:text="${order.waybillNo}">KG-000123</button>
+          </td>
+          <td th:text="${order.recipientName != null ? order.recipientName : '—'}">—</td>
           <td th:text="${order.collectedAt}">2026-12-28 16:20</td>
           <td class="num amount-emphasis" th:text="${order.amountDisplay}">900.000 đ</td>
-          <td><span class="status-note status-note--overdue" th:if="${order.overdue}">OVERDUE</span><span th:unless="${order.overdue}">On time</span></td></tr>
-        </tbody></table>
+          <td>
+            <span class="badge badge--overdue" th:if="${order.overdue}">Overdue</span>
+            <span class="badge" th:unless="${order.overdue}">On time</span>
+          </td>
+          <td class="table-action-col">
+            <button class="table-action__link text-action" type="button" data-cod-order-open>View details</button>
+          </td>
+        </tr>
+        </tbody>
+      </table>
     </div>
     <footer class="pagination-bar" th:if="${orders.totalPages > 0}">
       <span th:text="|Showing ${pagination.first}–${pagination.last} of ${pagination.total} orders|">Showing 1–20 of orders</span>
@@ -45,4 +116,99 @@
       </nav>
     </footer>
   </section>
-</section></body></html>
+
+  <!-- Shared Order detail drawer (unified .order-doc style) -->
+  <div class="drawer-backdrop" data-cod-order-close></div>
+  <aside class="drawer drawer--wide cod-order-drawer" id="cod-order-drawer"
+         aria-hidden="true" aria-labelledby="cod-order-drawer-title" aria-modal="true" role="dialog">
+    <header class="drawer__header">
+      <div class="drawer__header-main">
+        <div class="cod-order-drawer__heading">
+          <h2 class="drawer__title" id="cod-order-drawer-title">Order details</h2>
+          <span class="badge" id="cod-drawer-status">—</span>
+          <span class="badge badge--overdue" id="cod-drawer-overdue" hidden>Overdue</span>
+        </div>
+        <div class="drawer__meta" id="cod-drawer-meta">—</div>
+      </div>
+      <button class="btn btn--ghost btn--sm cod-order-drawer__close" type="button"
+              data-cod-order-close aria-label="Close order details">×</button>
+    </header>
+
+    <div class="drawer__body">
+      <div class="order-doc">
+        <div class="order-doc__parties">
+          <div class="order-doc__party">
+            <span class="order-doc__label">Sender / Pickup</span>
+            <strong class="order-doc__name" id="cod-drawer-pickup-contact">—</strong>
+            <p class="order-doc__line" id="cod-drawer-pickup-phone">—</p>
+            <p class="order-doc__line" id="cod-drawer-pickup-address">—</p>
+          </div>
+          <div class="order-doc__party">
+            <span class="order-doc__label">Ship to</span>
+            <strong class="order-doc__name" id="cod-drawer-recipient">—</strong>
+            <p class="order-doc__line" id="cod-drawer-recipient-phone">—</p>
+            <p class="order-doc__line" id="cod-drawer-delivery-address">—</p>
+          </div>
+        </div>
+
+        <div class="order-doc__meta-bar">
+          <span class="order-doc__meta-date" id="cod-drawer-collected-at">COLLECTED AT: —</span>
+          <span class="order-doc__meta-ref">
+            <span class="order-doc__meta-caption">COD collection ·</span>
+            <strong id="cod-drawer-waybill-ref">WAYBILL NO: —</strong>
+          </span>
+        </div>
+
+        <div class="order-doc__table-wrap">
+          <table class="order-doc__table">
+            <thead>
+            <tr>
+              <th class="order-doc__no">No.</th>
+              <th>Item description</th>
+              <th class="num">Amount</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+              <td class="order-doc__no">1.</td>
+              <td>Order COD amount</td>
+              <td class="num" id="cod-drawer-cod-amount">—</td>
+            </tr>
+            <tr>
+              <td class="order-doc__no">2.</td>
+              <td>Shipping fee</td>
+              <td class="num" id="cod-drawer-shipping-fee">—</td>
+            </tr>
+            <tr>
+              <td class="order-doc__no">3.</td>
+              <td>Total fee</td>
+              <td class="num" id="cod-drawer-total-fee">—</td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="order-doc__summary">
+          <div class="order-doc__due">
+            <span class="order-doc__label">Collected amount</span>
+            <div class="order-doc__due-box" id="cod-drawer-collected-amount">—</div>
+            <p class="order-doc__note">Amount collected by staff for remittance.</p>
+          </div>
+          <dl class="order-doc__totals">
+            <div><dt>Fee settlement</dt><dd id="cod-drawer-fee-settlement">—</dd></div>
+            <div><dt>Service</dt><dd id="cod-drawer-service">—</dd></div>
+            <div class="order-doc__grand-total"><dt>Collected COD</dt><dd id="cod-drawer-collected-total">—</dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+
+    <footer class="drawer__footer">
+      <button class="btn btn--secondary" type="button" data-cod-order-close>Close</button>
+    </footer>
+  </aside>
+
+  <script th:src="@{/accountant/scripts/cod-staff-detail.js}" defer></script>
+</section>
+</body>
+</html>

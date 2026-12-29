@@ -7,7 +7,7 @@
   <p class="form-error" th:if="${error}" th:text="${error}"></p>
   <p class="form-success" th:if="${message}" th:text="${message}"></p>
   <div class="surface workspace-section">
-    <form class="filter-bar" method="get" th:action="@{/accountant/settlements}">
+    <form class="filter-bar statement-filter-bar" method="get" th:action="@{/accountant/settlements}">
       <label>Sender or statement<input class="input" type="search" name="keyword" th:value="${keyword}" placeholder="Sender name, code or statement"></label>
       <label>Status<select class="input" name="status"><option value="">All statuses</option><option th:each="s : ${statuses}" th:value="${s.name()}" th:text="${s}" th:selected="${status == s.name()}"></option></select></label>
       <label>From date<input class="input" type="date" name="fromDate" th:value="${fromDate}"></label>
@@ -23,12 +23,20 @@
           <td><span th:replace="~{fragments/status-badge :: status(${row.status}, ${#strings.capitalize(#strings.toLowerCase(row.status))})}"></span></td>
           <td class="table-action-col"><a class="table-action__link" th:href="@{/accountant/settlements/{id}(id=${row.id})}">Detail</a></td></tr></tbody></table>
     </div>
-    <footer class="pagination-bar" th:if="${statements.totalPages > 0}"><span th:text="|Showing ${pagination.first}–${pagination.last} of ${pagination.total} statements · 20 per page|"></span>
-      <nav class="pagination-pages" aria-label="Pagination"><a class="pagination-link" th:if="${pagination.number > 0}" th:href="@{${pagination.url(pagination.number - 1, 20)}}">← Prev</a>
-        <th:block th:each="n, stat : ${pagination.numbers}"><span class="pagination-gap" th:if="${!stat.first and n - pagination.numbers[stat.index - 1] > 1}">…</span>
+    <footer class="pagination-bar" th:if="${statements.totalPages > 0}">
+      <span th:text="|Showing ${pagination.first}–${pagination.last} of ${pagination.total} statements|">Showing 1–20 of 20 statements</span>
+      <nav class="pagination-pages" aria-label="Pagination">
+        <a class="pagination-link" th:if="${pagination.number > 0}" th:href="@{${pagination.url(pagination.number - 1, 20)}}">← Prev</a>
+        <span class="pagination-link is-disabled" aria-disabled="true" th:unless="${pagination.number > 0}">← Prev</span>
+        <th:block th:each="n, stat : ${pagination.numbers}">
+          <span class="pagination-gap" th:if="${!stat.first and n - pagination.numbers[stat.index - 1] > 1}">…</span>
           <span class="pagination-current" th:if="${n == pagination.number}" aria-current="page" th:text="${n + 1}">1</span>
-          <a class="pagination-link" th:unless="${n == pagination.number}" th:text="${n + 1}" th:href="@{${pagination.url(n, 20)}}">2</a></th:block>
-        <a class="pagination-link" th:if="${pagination.number + 1 < statements.totalPages}" th:href="@{${pagination.url(pagination.number + 1, 20)}}">Next →</a></nav></footer>
+          <a class="pagination-link" th:unless="${n == pagination.number}" th:text="${n + 1}" th:href="@{${pagination.url(n, 20)}}">2</a>
+        </th:block>
+        <a class="pagination-link" th:if="${pagination.number + 1 < statements.totalPages}" th:href="@{${pagination.url(pagination.number + 1, 20)}}">Next →</a>
+        <span class="pagination-link is-disabled" aria-disabled="true" th:unless="${pagination.number + 1 < statements.totalPages}">Next →</span>
+      </nav>
+    </footer>
   </div>
   <dialog th:replace="~{accountant/components/statement-draft-dialog :: dialog}"></dialog>
   <script th:src="@{/js/accountant/contract-search.js}" defer></script>

@@ -6,14 +6,21 @@
   <nav class="pagination-pages" aria-label="Pagination">
     <a class="pagination-link" th:if="${paging.number > 0}"
        th:href="@{${paging.url(paging.number - 1, paging.size)}}">← Prev</a>
+    <span class="pagination-link is-disabled" aria-disabled="true"
+          th:unless="${paging.number > 0}">← Prev</span>
+
     <th:block th:each="n, stat : ${paging.numbers}">
       <span class="pagination-gap" th:if="${!stat.first and n - paging.numbers[stat.index - 1] > 1}">…</span>
       <span class="pagination-current" th:if="${n == paging.number}" aria-current="page" th:text="${n + 1}"></span>
       <a class="pagination-link" th:unless="${n == paging.number}" th:text="${n + 1}"
          th:href="@{${paging.url(n, paging.size)}}"></a>
     </th:block>
+
     <a class="pagination-link" th:if="${paging.last < paging.total}"
        th:href="@{${paging.url(paging.number + 1, paging.size)}}">Next →</a>
+    <span class="pagination-link is-disabled" aria-disabled="true"
+          th:unless="${paging.last < paging.total}">Next →</span>
+
     <a class="pagination-size" th:href="@{${paging.url(0, paging.size == 20 ? 50 : 20)}}"
        th:text="|${paging.size == 20 ? 50 : 20} per page|"></a>
   </nav>

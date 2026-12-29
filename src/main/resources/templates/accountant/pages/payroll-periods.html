@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{shared/layout/base :: page('Payroll', 'acc-payroll-periods', ~{::section})}">
 <body>
@@ -157,6 +157,11 @@
         </tbody>
       </table>
     </div>
+    <footer class="pagination-bar"
+            data-client-paginate="#payroll-periods-table-body"
+            data-page-size="20"
+            data-noun="periods"
+            hidden></footer>
   </div>
 
   <script th:src="@{/accountant/scripts/payroll-periods-page.js}" defer></script>

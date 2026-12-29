@@ -3,7 +3,7 @@
       th:replace="~{shared/layout/base :: page('Price tables', 'acc-pricing', ~{::section})}">
 
 <body>
-<section class="pricing-page">
+<section class="pricing-page payroll-ui">
   <link rel="stylesheet" th:href="@{/accountant/styles/price-table-list.css}">
 
   <div class="page-header">
@@ -23,9 +23,9 @@
 
   <div class="surface">
     <nav class="tab-strip" role="tablist" aria-label="Price table status tabs">
-      <button type="button" class="tab-strip__item" role="tab" aria-selected="false"
-              data-status-filter="ALL">All</button>
       <button type="button" class="tab-strip__item is-active" role="tab" aria-selected="true"
+              data-status-filter="ALL">All</button>
+      <button type="button" class="tab-strip__item" role="tab" aria-selected="false"
               data-status-filter="ACTIVE">Active</button>
       <button type="button" class="tab-strip__item" role="tab" aria-selected="false"
               data-status-filter="DRAFT">Draft</button>
@@ -82,9 +82,9 @@
           <td>
                 <span class="badge"
                       th:classappend="${t.status.name() == 'ACTIVE'} ? 'badge--delivered' : (${t.status.name() == 'DRAFT'} ? 'badge--draft' : 'badge--cancelled')"
-                      th:text="${t.status}">DRAFT</span>
+                      th:text="${#strings.capitalize(#strings.toLowerCase(t.status.name()))}">Draft</span>
           </td>
-          <td data-no-row-click="true">
+          <td class="table-action-col" data-no-row-click="true">
             <div class="table-actions">
               <a class="btn btn--ghost btn--sm" th:href="@{/price-table-list/{id}(id=${t.id})}">Details</a>
               <details class="row-actions-menu">
@@ -142,6 +142,14 @@
         </tbody>
       </table>
     </div>
+    <footer class="pagination-bar" id="price-table-pagination" hidden>
+      <span id="price-table-pagination-info">—</span>
+      <nav class="pagination-pages" aria-label="Price tables pagination">
+        <button type="button" class="pagination-link" id="pt-page-prev">← Prev</button>
+        <span class="pagination-pages" id="pt-page-numbers"></span>
+        <button type="button" class="pagination-link" id="pt-page-next">Next →</button>
+      </nav>
+    </footer>
   </div>
 
   <th:block th:replace="~{accountant/components/price-table-drawer :: drawer}"></th:block>

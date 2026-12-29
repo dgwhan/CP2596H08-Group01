@@ -20,12 +20,15 @@
 
     <div class="drawer__slot" id="rate-drawer-body">
       <div id="rate-detail-view" hidden>
-        <div class="alert alert--warning" id="rate-detail-lock-alert" role="alert" hidden>
-          <svg class="icon icon--sm" aria-hidden="true">
-            <use href="#i-alert"/>
+        <div class="price-lock-notice" id="rate-detail-lock-alert" role="status" hidden>
+          <svg class="icon icon--sm price-lock-notice__icon" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
           </svg>
-          <div>
-            The parent price table is <strong id="rate-detail-lock-status">ACTIVE</strong>. Rates cannot be modified.
+          <div class="price-lock-notice__body">
+            <strong>Read-only</strong>
+            <span>The parent price table is <strong id="rate-detail-lock-status">ACTIVE</strong>. Rates cannot be modified.</span>
           </div>
         </div>
 
@@ -87,12 +90,15 @@
       <form id="rate-form-view" class="form-section" th:action="@{/price-table-list/{id}/rates(id=${table.id})}" method="post" hidden>
         <input type="hidden" id="rate-form-id" name="rateId">
 
-        <div class="alert alert--warning" id="rate-form-lock-alert" role="alert" hidden>
-          <svg class="icon icon--sm" aria-hidden="true">
-            <use href="#i-alert"/>
+        <div class="price-lock-notice" id="rate-form-lock-alert" role="status" hidden>
+          <svg class="icon icon--sm price-lock-notice__icon" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
           </svg>
-          <div>
-            The parent price table is <strong id="rate-form-lock-status">ACTIVE</strong>. Rates are locked.
+          <div class="price-lock-notice__body">
+            <strong>Read-only</strong>
+            <span>The parent price table is <strong id="rate-form-lock-status">ACTIVE</strong>. Rates are locked.</span>
           </div>
         </div>
 
@@ -159,8 +165,8 @@
 
     <div class="drawer__slot" id="rate-drawer-footer">
       <div class="drawer__footer-bar" id="rate-footer-detail" hidden>
-        <button type="button" class="btn btn--secondary" data-rate-drawer-close>Close</button>
         <div class="drawer__footer-right">
+          <button type="button" class="btn btn--secondary" data-rate-drawer-close>Close</button>
           <button type="button" class="btn btn--primary" id="btn-rate-detail-edit">Edit</button>
         </div>
       </div>

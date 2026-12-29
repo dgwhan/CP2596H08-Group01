@@ -29,3 +29,36 @@
   border-color: #d92d20;
   box-shadow: 0 0 0 1px #d92d20;
 }
+
+.statement-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.statement-filter-bar label {
+  display: grid;
+  gap: 6px;
+  font-size: var(--fs-small);
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.statement-filter-bar .input,
+.statement-filter-bar .btn {
+  height: 38px;
+  box-sizing: border-box;
+}
+
+.statement-filter-bar input[type="search"] {
+  min-width: 240px;
+}
+
+.statement-filter-bar select.input {
+  min-width: 160px;
+}
+
+.statement-filter-bar input[type="date"] {
+  min-width: 170px;
+}

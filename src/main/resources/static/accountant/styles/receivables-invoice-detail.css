@@ -267,7 +267,8 @@
 }
 
 .ar-detail-dl__amount {
-  font-size: var(--fs-h3) !important;
+  color: var(--accent-active) !important;
+  font-size: 20px !important;
   font-weight: 700;
   font-variant-numeric: tabular-nums lining-nums;
 }

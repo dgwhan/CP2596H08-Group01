@@ -83,6 +83,7 @@ public class CodStaffController {
         model.addAttribute("staff", detail.staff());
         model.addAttribute("orders", detail.orders());
         model.addAttribute("pendingCount", detail.pendingCount());
+        model.addAttribute("overdueCount", remittances.countOverdue(staffId, selectedDate));
         model.addAttribute("pendingTotal", remittances.sumPending(staffId, selectedDate));
         model.addAttribute("waybill", waybill == null ? "" : waybill.trim());
         model.addAttribute("throughDate", selectedDate);

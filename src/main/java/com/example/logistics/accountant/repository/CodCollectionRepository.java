@@ -131,6 +131,18 @@ public interface CodCollectionRepository extends JpaRepository<CodCollection, Lo
     long countPendingThrough(@Param("staffId") Long staffId, @Param("status") CodStatus status,
                              @Param("before") java.time.Instant before);
 
+    /** Counts pending COD rows collected before today (overdue). */
+    @Query("""
+            select count(c.id) from CodCollection c
+            where c.staff.id = :staffId
+              and c.status = :status
+              and c.collectedAt < :before
+              and c.collectedAt < :overdueCutoff
+            """)
+    long countOverdueThrough(@Param("staffId") Long staffId, @Param("status") CodStatus status,
+                             @Param("before") java.time.Instant before,
+                             @Param("overdueCutoff") java.time.Instant overdueCutoff);
+
     /** Sums all pending COD rows through the selected business date, independent of pagination and search. */
     @Query("""
             select coalesce(sum(c.collectedAmount), 0) from CodCollection c

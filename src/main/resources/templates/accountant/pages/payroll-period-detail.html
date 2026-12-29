@@ -158,6 +158,12 @@
         </tbody>
       </table>
     </div>
+    <footer class="pagination-bar"
+            data-client-paginate="#payroll-staff-table tbody"
+            data-row-selector="tr.payroll-detail-row"
+            data-page-size="20"
+            data-noun="staff members"
+            hidden></footer>
   </div>
 
   <dialog th:replace="~{accountant/components/payroll-payment-dialog :: dialog}"></dialog>

@@ -43,12 +43,14 @@
       <span th:text="|Showing ${pagination.first}–${pagination.last} of ${pagination.total} staff members|">Showing 1–20 of 100 staff members</span>
       <nav class="pagination-pages" aria-label="Pagination">
         <a class="pagination-link" th:if="${pagination.number > 0}" th:href="@{${pagination.url(pagination.number - 1, 20)}}">← Prev</a>
+        <span class="pagination-link is-disabled" aria-disabled="true" th:unless="${pagination.number > 0}">← Prev</span>
         <th:block th:each="n, stat : ${pagination.numbers}">
           <span class="pagination-gap" th:if="${!stat.first and n - pagination.numbers[stat.index - 1] > 1}">…</span>
           <span class="pagination-current" th:if="${n == pagination.number}" aria-current="page" th:text="${n + 1}">1</span>
           <a class="pagination-link" th:unless="${n == pagination.number}" th:text="${n + 1}" th:href="@{${pagination.url(n, 20)}}">2</a>
         </th:block>
         <a class="pagination-link" th:if="${pagination.number + 1 < staffRows.totalPages}" th:href="@{${pagination.url(pagination.number + 1, 20)}}">Next →</a>
+        <span class="pagination-link is-disabled" aria-disabled="true" th:unless="${pagination.number + 1 < staffRows.totalPages}">Next →</span>
       </nav>
     </footer>
   </div>
