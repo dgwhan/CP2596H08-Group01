@@ -113,4 +113,4 @@ public interface PayrollLineItemRepository extends JpaRepository<PayrollLineItem
             where item.payrollLine.id in (select line.id from PayrollLine line where line.period.id = :periodId)
             """)
     void deleteByPeriodId(@Param("periodId") Long periodId);
-}
+}
