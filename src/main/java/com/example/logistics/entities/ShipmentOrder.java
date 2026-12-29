@@ -138,4 +138,5 @@ public class ShipmentOrder extends BaseEntity {
     private boolean holdFromRecon = false;
 
     private boolean isFragile = false;
+   
 }

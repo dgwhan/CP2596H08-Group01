@@ -1,0 +1,86 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Trips', 'dsp-trips', ~{::section})}">
+<body>
+<section>
+    <div class="page-header">
+        <h1>Trips</h1>
+        <a class="btn btn--primary" th:href="@{/trips/new}">
+            Create trip
+        </a>
+    </div>
+
+    <div th:replace="~{fragments/flash :: flash}"></div>
+
+    <div class="card">
+        <div class="card__header">
+            <h2>Trip list</h2>
+        </div>
+
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                <tr>
+                    <th>Trip code</th>
+                    <th>Trip type</th>
+                    <th>Date</th>
+                    <th>Shift</th>
+                    <th>Driver</th>
+                    <th>Delivery</th>
+                    <th>Vehicle</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+                </thead>
+
+                <tbody>
+                <tr th:each="trip : ${trips}">
+                    <td th:text="${trip.tripCode}">TR-001</td>
+
+                    <td th:text="${trip.tripType.label}">Delivery</td>
+
+                    <td th:text="${trip.tripDate != null ? #temporals.format(trip.tripDate, 'dd/MM/yyyy') : '-'}">
+                        27/12/2026
+                    </td>
+
+                    <td th:text="${trip.shiftCode != null ? trip.shiftCode : '-'}">
+                        MORNING
+                    </td>
+
+                    <td th:text="${trip.primaryStaff != null ? trip.primaryStaff.fullName : '-'}">
+                        Driver name
+                    </td>
+
+                    <td th:text="${trip.assistantStaff != null ? trip.assistantStaff.fullName : '-'}">
+                        Delivery name
+                    </td>
+
+                    <td th:text="${trip.vehicle != null ? trip.vehicle.plateNo : '-'}">
+                        65C-12345
+                    </td>
+
+                    <td>
+                        <span th:text="${trip.status.label}">Assigned</span>
+                    </td>
+
+                    <td>
+                        <a class="btn btn--secondary"
+                           th:href="@{/trips/{id}(id=${trip.id})}">
+                            View details
+                        </a>
+                    </td>
+                </tr>
+
+                <tr th:if="${#lists.isEmpty(trips)}">
+                    <td colspan="9">
+                        No trips found.
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+</body>
+</html>

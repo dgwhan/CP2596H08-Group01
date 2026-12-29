@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Trip details', 'dsp-trips', ~{::section})}">
+<body>
+<section>
+    <div class="page-header">
+        <div>
+            <h1>Trip details</h1>
+            <p th:text="${trip.tripCode}"></p>
+        </div>
+        <a class="btn btn--secondary" th:href="@{/trips/new}">Create another trip</a>
+    </div>
+
+    <div th:replace="~{fragments/flash :: flash}"></div>
+
+    <div class="card">
+        <div class="card__header">
+            <h2>Trip information</h2>
+        </div>
+        <div class="card__body">
+            <div class="field">
+                <label class="field__label">Trip code</label>
+                <p th:text="${trip.tripCode}">TR-00000000</p>
+            </div>
+
+            <div class="field">
+                <label class="field__label">Trip type</label>
+                <p th:text="${trip.tripType != null ? trip.tripType.label : '-'}"></p>
+            </div>
+
+            <div class="field">
+                <label class="field__label">Trip date</label>
+                <p th:text="${trip.tripDate != null ? #temporals.format(trip.tripDate, 'dd/MM/yyyy') : '-'}"></p>
+            </div>
+
+            <div class="field">
+                <label class="field__label">Shift</label>
+                <p th:text="${trip.shiftCode != null ? trip.shiftCode : '-'}"></p>
+            </div>
+
+            <div class="field">
+                <label class="field__label">Hub</label>
+                <p th:text="${trip.hub != null ? trip.hub.name : '-'}"></p>
+            </div>
+
+            <div class="field">
+                <label class="field__label">Status</label>
+                <p th:text="${trip.status != null ? trip.status.label : '-'}"></p>
+            </div>
+
+            <div class="field">
+                <label class="field__label">Note</label>
+                <p th:text="${trip.note != null and !trip.note.isEmpty() ? trip.note : '-'}"></p>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card__header">
+            <h2>Assigned staff</h2>
+        </div>
+        <div class="card__body">
+            <div class="field">
+                <label class="field__label">Driver</label>
+                <p th:text="${trip.primaryStaff != null ? trip.primaryStaff.fullName : '-'}"></p>
+            </div>
+
+            <div class="field">
+                <label class="field__label">Driver code</label>
+                <p th:text="${trip.primaryStaff != null ? trip.primaryStaff.employeeCode : '-'}"></p>
+            </div>
+
+            <div class="field">
+                <label class="field__label">Delivery</label>
+                <p th:text="${trip.assistantStaff != null ? trip.assistantStaff.fullName : '-'}"></p>
+            </div>
+
+            <div class="field">
+                <label class="field__label">Delivery code</label>
+                <p th:text="${trip.assistantStaff != null ? trip.assistantStaff.employeeCode : '-'}"></p>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card__header">
+            <h2>Assigned vehicle</h2>
+        </div>
+        <div class="card__body">
+            <div class="field">
+                <label class="field__label">Plate number</label>
+                <p th:text="${trip.vehicle != null ? trip.vehicle.plateNo : '-'}"></p>
+            </div>
+
+            <div class="field">
+                <label class="field__label">Vehicle type</label>
+                <p th:text="${trip.vehicle != null ? trip.vehicle.vehicleType : '-'}"></p>
+            </div>
+
+            <div class="field">
+                <label class="field__label">Payload capacity (kg)</label>
+                <p th:text="${trip.vehicle != null ? trip.vehicle.payloadKg : '-'}"></p>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card__header">
+            <h2>Shipments</h2>
+            <p th:text="${#lists.size(shipments)} + ' shipments'"></p>
+        </div>
+
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Stop</th>
+                        <th>Waybill number</th>
+                        <th>Pickup date</th>
+                        <th>Pickup ward</th>
+                        <th>Packages</th>
+                        <th>Weight (kg)</th>
+                        <th>Stop status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="ts : ${shipments}">
+                        <td th:text="${ts.stopSeq}"></td>
+                        <td th:text="${ts.order != null ? ts.order.waybillNo : '-'}"></td>
+                        <td th:text="${ts.order != null and ts.order.pickupDate != null ? #temporals.format(ts.order.pickupDate, 'dd/MM/yyyy') : '-'}"></td>
+                        <td th:text="${ts.order != null and ts.order.pickupWard != null ? ts.order.pickupWard.name : '-'}"></td>
+                        <td th:text="${ts.order != null ? ts.order.packageCount : '-'}"></td>
+                        <td th:text="${ts.order != null ? ts.order.actualWeightKg : '-'}"></td>
+                        <td th:text="${ts.stopStatus != null ? ts.stopStatus : '-'}"></td>
+                    </tr>
+
+                    <tr th:if="${#lists.isEmpty(shipments)}">
+                        <td colspan="7">No shipments assigned to this trip.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="page-header">
+       <a class="btn btn--secondary" th:href="@{/trips}">
+    Back to trips
+</a>
+    </div>
+</section>
+</body>
+</html>

@@ -158,4 +158,54 @@ public class ShiftController {
 
         return "redirect:/dispatch/schedules/" + scheduleId + "/shifts";
     }
+
+    @PostMapping("/{scheduleId}/shifts/auto-generate")
+    public String autoGenerateShifts(
+            @PathVariable Long scheduleId,
+            Principal principal,
+            @RequestParam String shiftCode,
+            @RequestParam
+            @DateTimeFormat(iso = DateTimeFormat.ISO.TIME)
+            LocalTime startTime,
+            @RequestParam
+            @DateTimeFormat(iso = DateTimeFormat.ISO.TIME)
+            LocalTime endTime,
+            RedirectAttributes ra
+    ) {
+        var dispatcher = dispatcherStaffRepository
+                .findByLoginEmail(principal.getName()).orElse(null);
+
+        var schedule = scheduleRepository.findById(scheduleId).orElse(null);
+
+        if (dispatcher == null || dispatcher.getHub() == null
+                || schedule == null
+                || !schedule.getHub().getId().equals(dispatcher.getHub().getId())) {
+            ra.addFlashAttribute("error", "Schedule not found or access denied.");
+            return "redirect:/dispatch/schedules";
+        }
+
+        try {
+            var result = scheduleService.autoGenerateShifts(
+                    scheduleId,
+                    dispatcher.getHub().getId(),
+                    shiftCode,
+                    startTime,
+                    endTime
+            );
+
+            ra.addFlashAttribute(
+                    "success",
+                    "Generated " + result.createdCount() + " shift(s)."
+            );
+
+            if (!result.warnings().isEmpty()) {
+                ra.addFlashAttribute("autoWarnings", result.warnings());
+            }
+
+        } catch (Exception e) {
+            ra.addFlashAttribute("error", e.getMessage());
+        }
+
+        return "redirect:/dispatch/schedules/" + scheduleId + "/shifts";
+    }
 }

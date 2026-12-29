@@ -11,8 +11,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -33,39 +35,67 @@ public class ShipperService {
         return jdbc.queryForList("SELECT ward_id FROM staff_ward_assignment WHERE staff_id = ?", Long.class, staffId);
     }
 
+    public Map<Long, String> wardNamesByStaff() {
+        Map<Long, String> result = new LinkedHashMap<>();
+        jdbc.query("""
+                SELECT swa.staff_id, string_agg(w.name, ', ' ORDER BY w.name) AS ward_names
+                FROM staff_ward_assignment swa
+                JOIN ward_catalog w ON w.id = swa.ward_id
+                GROUP BY swa.staff_id""",
+                rs -> {
+                    result.put(rs.getLong("staff_id"), rs.getString("ward_names"));
+                });
+        return result;
+    }
+
     @Transactional
     public void save(Long id, Long hubId, String employeeCode, String fullName, String phone,
-                     String vehicleType, int dailyCapacity, List<Long> wardIds,
+                     String vehicleType, Integer dailyCapacity, List<Long> wardIds,
                      StaffStatus status, String statusNote) {
+        if (hubId == null) throw new IllegalArgumentException("Choose a valid hub.");
+        if (status == null) throw new IllegalArgumentException("Status is required.");
         String code = Forms.required(employeeCode, 30, "Employee code").toUpperCase();
         if (id == null ? staff.existsByEmployeeCode(code) : staff.existsByEmployeeCodeAndIdNot(code, id))
             throw new IllegalArgumentException("This employee code already exists.");
-        if (dailyCapacity < 1 || dailyCapacity > 500)
+        if (dailyCapacity == null || dailyCapacity < 1 || dailyCapacity > 500)
             throw new IllegalArgumentException("Daily capacity must be from 1 to 500.");
-        if (wardIds == null || wardIds.isEmpty())
+        List<Long> uniqueWards = wardIds == null ? List.of()
+                : wardIds.stream().filter(Objects::nonNull).distinct().toList();
+        if (uniqueWards.isEmpty())
             throw new IllegalArgumentException("Choose at least one ward.");
-        List<Long> allowed = wardsOfHub(hubId).stream()
-                .map(w -> ((Number) w.get("id")).longValue()).toList();
-        if (!allowed.containsAll(wardIds))
-            throw new IllegalArgumentException("A ward is outside the hub's area.");
+
+        String validName = Forms.required(fullName, 150, "Full name");
+        String validPhone = Forms.phone(phone);
+        String validVehicleType = Forms.required(vehicleType, 50, "Vehicle type");
+        String validNote = status == StaffStatus.ACTIVE ? null : Forms.required(statusNote, 255, "Reason");
 
         StaffProfile s = id == null ? new StaffProfile() : staff.findOne(id, StaffType.DELIVERY)
                 .orElseThrow(() -> new IllegalArgumentException("Shipper not found."));
-        String oldStatus = s.getStatus() == null ? null : s.getStatus().name();
+        var hub = hubs.findById(hubId).orElseThrow(() -> new IllegalArgumentException("Choose a valid hub."));
+        if (!hub.isActive() && (s.getHub() == null || !hub.getId().equals(s.getHub().getId()))) {
+            throw new IllegalArgumentException("Choose an active hub.");
+        }
 
-        s.setHub(hubs.findById(hubId).orElseThrow(() -> new IllegalArgumentException("Choose a valid hub.")));
+        List<Long> allowed = wardsOfHub(hubId).stream()
+                .map(w -> ((Number) w.get("id")).longValue()).toList();
+        if (!allowed.containsAll(uniqueWards))
+            throw new IllegalArgumentException("A ward is outside the hub's area.");
+
+        String oldStatus = id == null || s.getStatus() == null ? null : s.getStatus().name();
+
+        s.setHub(hub);
         s.setStaffType(StaffType.DELIVERY);
         s.setEmployeeCode(code);
-        s.setFullName(Forms.required(fullName, 150, "Full name"));
-        s.setPhone(Forms.phone(phone));
-        s.setVehicleType(Forms.required(vehicleType, 50, "Vehicle type"));
-        s.setDailyCapacity((short) dailyCapacity);
+        s.setFullName(validName);
+        s.setPhone(validPhone);
+        s.setVehicleType(validVehicleType);
+        s.setDailyCapacity(dailyCapacity.shortValue());
         s.setStatus(status);
-        s.setStatusNote(status == StaffStatus.ACTIVE ? null : Forms.required(statusNote, 255, "Reason"));
+        s.setStatusNote(validNote);
         staff.saveAndFlush(s);
 
         jdbc.update("DELETE FROM staff_ward_assignment WHERE staff_id = ?", s.getId());
-        for (Long wardId : wardIds)
+        for (Long wardId : uniqueWards)
             jdbc.update("INSERT INTO staff_ward_assignment (staff_id, ward_id) VALUES (?, ?)", s.getId(), wardId);
 
         if (!status.name().equals(oldStatus)) {

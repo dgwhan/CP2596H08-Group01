@@ -1,0 +1,72 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Transport demand', 'dsp-trips', ~{::section})}">
+<body>
+<section class="fleet-page">
+    <div class="page-header">
+        <div>
+            <h1>Transport demand</h1>
+            <p class="fleet-page__intro"
+               th:text="${hub != null} ? |Confirmed shipment demand for ${hub.name}.| : 'No hub is assigned to your account.'">
+                Confirmed shipment demand by pickup area.
+            </p>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card__header">
+            <div>
+                <h2>Confirmed shipment demand</h2>
+                <p class="page-header__meta">
+                    Aggregated by pickup hub, ward and pickup date.
+                </p>
+            </div>
+            <span class="badge"
+                  th:text="${#lists.size(demands)} + ' records'">0 records</span>
+        </div>
+
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                <tr>
+                    <th>Pickup date</th>
+                    <th>Ward</th>
+                    <th>Province</th>
+                    <th>Shipments</th>
+                    <th>Packages</th>
+                    <th>Total weight (kg)</th>
+                    <th>COD (VND)</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="d : ${demands}">
+                    <td class="code"
+                        th:text="${#temporals.format(d.pickupDate, 'dd/MM/yyyy')}">
+                    </td>
+                    <td th:text="${d.pickupWardName}"></td>
+                    <td th:text="${d.pickupProvinceName}"></td>
+                    <td class="num" th:text="${d.totalShipments}"></td>
+                    <td class="num" th:text="${d.totalPackages}"></td>
+                    <td class="num" th:text="${d.totalWeightKg}"></td>
+                    <td class="num" th:text="${#numbers.formatDecimal(d.totalCod, 1, 'COMMA', 0, 'POINT')}">
+</td>
+                </tr>
+
+                <tr th:if="${#lists.isEmpty(demands)}">
+                    <td colspan="7" class="fleet-empty">
+                        No confirmed shipment demand found for this hub.
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <p class="fleet-note">
+        Only confirmed shipments are included. Demand is grouped using the
+        published network version effective on each pickup date.
+    </p>
+</section>
+</body>
+</html>

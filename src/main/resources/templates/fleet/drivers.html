@@ -1,24 +1,27 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org"
-  th:replace="~{shared/layout/base :: page('Drivers', 'dsp-staff', ~{::section})}">
+  th:replace="~{shared/layout/base :: page('Drivers', 'dsp-drivers', ~{::section})}">
 
 <body>
   <section>
     <div class="page-header">
       <h1>Drivers</h1>
       <div>
-        <a class="btn btn--secondary" th:href="@{/staff/shippers}">Couriers</a>
+        <a class="btn btn--secondary" th:href="@{/staff/delivery}">Delivery</a>
         <a class="btn btn--secondary" th:href="@{/dispatch/history}">Status history</a>
       </div>
     </div>
+
     <div th:replace="~{fragments/flash :: flash}"></div>
+
     <script>
       (function () {
         var alertBox = document.querySelector('.alert');
         if (alertBox) alertBox.scrollIntoView({ block: 'center' });
       })();
     </script>
-    <form class="btn-group" th:action="@{/staff}" method="get">
+
+    <form class="btn-group" th:action="@{/staff/drivers}" method="get">
       <input class="input" name="q" th:value="${q}" placeholder="Search by name or code"
         aria-label="Search by name or code">
       <button class="btn btn--secondary" type="submit">Search</button>
@@ -44,20 +47,20 @@
               <td th:text="${d.employeeCode}"></td>
               <td th:text="${d.fullName}"></td>
               <td th:text="${d.phone}"></td>
-              <td th:text="${d.licenseClass + ' - ' + d.licenseNo}"></td>
+              <td th:text="${d.licenseNo != null ? (d.licenseClass + ' - ' + d.licenseNo) : '-'}"></td>
               <td th:text="${d.hub.name}"></td>
-              <td th:text="${d.status.label}"></td>
+              <td th:text="${d.status != null ? d.status.label : '-'}"></td>
               <td
-                th:text="${d.licenseExpired} ? 'Expired - not eligible' : (${d.licenseExpiringSoon} ? 'Expiring soon' : 'Valid')">
+                th:text="${d.licenseExpiry == null} ? 'Missing' : (${d.licenseExpired} ? 'Expired - not eligible' : (${d.isLicenseExpiringSoon(warningDays ?: 30)} ? 'Expiring soon' : 'Valid'))">
               </td>
               <td>
-                <a class="btn btn--ghost btn--sm" th:href="@{/staff(edit=${d.id})}">Edit</a>
+                <a class="btn btn--ghost btn--sm" th:href="@{/staff/drivers(edit=${d.id})}">Edit</a>
                 <span th:if="${d.user != null}">Has account</span>
                 <span th:if="${d.user == null and #sets.contains(requested, d.id)}">Account requested</span>
-                <form th:if="${d.user == null and !#sets.contains(requested, d.id)}"
+                <form th:if="${d.user == null and !#sets.contains(requested, d.id) and d.status != null and d.status.name() != 'INACTIVE'}"
                   th:action="@{/staff/request-account}" method="post" style="display:inline">
                   <input type="hidden" name="id" th:value="${d.id}">
-                  <input type="hidden" name="back" value="/staff">
+                  <input type="hidden" name="back" value="/staff/drivers">
                   <button class="btn btn--ghost btn--sm" type="submit">Request account</button>
                 </form>
               </td>
@@ -75,8 +78,9 @@
         <h2 th:text="${editing == null} ? 'Add driver' : 'Edit driver'"></h2>
       </div>
       <div class="card__body">
-        <form th:action="@{/staff}" method="post">
+        <form th:action="@{/staff/drivers}" method="post">
           <input type="hidden" name="id" th:if="${editing != null}" th:value="${editing?.id}">
+
           <div class="field">
             <label class="field__label" for="hubId">Hub</label>
             <select class="input" id="hubId" name="hubId" required>
@@ -85,24 +89,31 @@
                 th:selected="${editing != null and editing.hub.id == h.id}"></option>
             </select>
           </div>
+
           <div class="field">
             <label class="field__label" for="employeeCode">Employee code</label>
             <input class="input" id="employeeCode" name="employeeCode" required maxlength="30"
               th:value="${editing?.employeeCode}">
           </div>
+
           <div class="field">
             <label class="field__label" for="fullName">Full name</label>
-            <input class="input" id="fullName" name="fullName" required maxlength="150" th:value="${editing?.fullName}">
+            <input class="input" id="fullName" name="fullName" required maxlength="150"
+              th:value="${editing?.fullName}">
           </div>
+
           <div class="field">
             <label class="field__label" for="phone">Phone</label>
-            <input class="input" id="phone" name="phone" required maxlength="20" th:value="${editing?.phone}">
+            <input class="input" id="phone" name="phone" required maxlength="20"
+              th:value="${editing?.phone}">
           </div>
+
           <div class="field">
             <label class="field__label" for="licenseNo">License number</label>
             <input class="input" id="licenseNo" name="licenseNo" required maxlength="30"
               th:value="${editing?.licenseNo}">
           </div>
+
           <div class="field">
             <label class="field__label" for="licenseClass">License class</label>
             <select class="input" id="licenseClass" name="licenseClass" required>
@@ -110,11 +121,13 @@
                 th:selected="${editing != null and editing.licenseClass == c}"></option>
             </select>
           </div>
+
           <div class="field">
             <label class="field__label" for="licenseExpiry">License expiry</label>
             <input class="input" id="licenseExpiry" name="licenseExpiry" type="date" required
               th:value="${editing?.licenseExpiry}">
           </div>
+
           <div class="field">
             <label class="field__label" for="status">Status</label>
             <select class="input" id="status" name="status">
@@ -122,15 +135,17 @@
                 th:selected="${editing != null and editing.status == s}"></option>
             </select>
           </div>
+
           <div class="field">
             <label class="field__label" for="statusNote">Reason (on leave or inactive)</label>
-            <input class="input" id="statusNote" name="statusNote" maxlength="255" th:value="${editing?.statusNote}">
+            <input class="input" id="statusNote" name="statusNote" maxlength="255"
+              th:value="${editing?.statusNote}">
           </div>
+
           <button class="btn btn--primary" type="submit">Save driver</button>
         </form>
       </div>
     </div>
   </section>
 </body>
-
 </html>

@@ -43,7 +43,8 @@ public class DocumentExpiryJob {
                              || to_char(expiry, 'YYYY-MM-DD') AS message
                 FROM docs
                 WHERE expiry <= current_date + COALESCE(
-                    (SELECT value::int FROM system_setting WHERE key = 'DOC_WARNING_DAYS'), 30)
+                    (SELECT CASE WHEN value ~ '^[0-9]+$' THEN value::int ELSE 30 END
+                     FROM system_setting WHERE key = 'DOC_WARNING_DAYS'), 30)
             )
             """;
 
@@ -97,7 +98,30 @@ public class DocumentExpiryJob {
         });
     }
 
+    public int warningDays() {
+        List<Integer> vals = jdbc.query(
+                "SELECT CASE WHEN value ~ '^[0-9]+$' THEN value::int ELSE 30 END FROM system_setting WHERE key = 'DOC_WARNING_DAYS'",
+                (rs, i) -> rs.getInt(1));
+        return vals.isEmpty() ? 30 : Math.max(0, vals.get(0));
+    }
+
     public List<Map<String, Object>> alertsForHub(Long hubId) {
         return jdbc.queryForList(ALERTS + "SELECT message, expired FROM alerts WHERE hub_id = ? ORDER BY expiry", hubId);
+    }
+
+    /** Chuyến chưa chạy (DRAFT/ASSIGNED) có xe hoặc tài xế đã hết hạn giấy tờ: cảnh báo tái phân công. */
+    public List<Map<String, Object>> tripReassignmentWarningsForHub(Long hubId) {
+        return jdbc.queryForList("""
+                SELECT DISTINCT t.trip_code, t.trip_date, t.status::text AS trip_status,
+                       COALESCE(v.plate_no, sp.employee_code) AS resource_code
+                FROM trip t
+                LEFT JOIN vehicle v ON v.id = t.vehicle_id AND v.status <> 'RETIRED'
+                  AND (v.inspection_expiry < current_date OR v.insurance_expiry < current_date)
+                LEFT JOIN staff_profile sp ON (sp.id = t.primary_staff_id OR sp.id = t.assistant_staff_id)
+                  AND sp.staff_type = 'DRIVER' AND sp.status <> 'INACTIVE'
+                  AND sp.license_expiry < current_date
+                WHERE t.hub_id = ? AND t.status IN ('DRAFT', 'ASSIGNED')
+                  AND (v.id IS NOT NULL OR sp.id IS NOT NULL)
+                ORDER BY t.trip_date NULLS LAST, t.trip_code""", hubId);
     }
 }

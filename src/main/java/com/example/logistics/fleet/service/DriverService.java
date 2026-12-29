@@ -24,6 +24,10 @@ public class DriverService {
     public void save(Long id, Long hubId, String employeeCode, String fullName, String phone,
                      String licenseNo, String licenseClass, LocalDate licenseExpiry,
                      StaffStatus status, String statusNote) {
+        if (hubId == null) throw new IllegalArgumentException("Choose a valid hub.");
+        if (licenseExpiry == null) throw new IllegalArgumentException("License expiry is required.");
+        if (status == null) throw new IllegalArgumentException("Status is required.");
+
         String code = Forms.required(employeeCode, 30, "Employee code").toUpperCase();
         String license = Forms.required(licenseNo, 30, "License number").toUpperCase();
 
@@ -32,20 +36,30 @@ public class DriverService {
         if (id == null ? drivers.existsByLicenseNo(license) : drivers.existsByLicenseNoAndIdNot(license, id))
             throw new IllegalArgumentException("This license number already exists.");
 
+        String validName = Forms.required(fullName, 150, "Full name");
+        String validPhone = Forms.phone(phone);
+        String validLicenseClass = Forms.required(licenseClass, 10, "License class");
+        String validNote = status == StaffStatus.ACTIVE ? null : Forms.required(statusNote, 255, "Reason");
+
         StaffProfile s = id == null ? new StaffProfile() : drivers.findOne(id, StaffType.DRIVER)
                 .orElseThrow(() -> new IllegalArgumentException("Driver not found."));
-        String oldStatus = s.getStatus() == null ? null : s.getStatus().name();
+        String oldStatus = id == null || s.getStatus() == null ? null : s.getStatus().name();
 
-        s.setHub(hubs.findById(hubId).orElseThrow(() -> new IllegalArgumentException("Choose a valid hub.")));
+        var hub = hubs.findById(hubId).orElseThrow(() -> new IllegalArgumentException("Choose a valid hub."));
+        if (!hub.isActive() && (s.getHub() == null || !hub.getId().equals(s.getHub().getId()))) {
+            throw new IllegalArgumentException("Choose an active hub.");
+        }
+
+        s.setHub(hub);
         s.setStaffType(StaffType.DRIVER);
         s.setEmployeeCode(code);
-        s.setFullName(Forms.required(fullName, 150, "Full name"));
-        s.setPhone(Forms.phone(phone));
+        s.setFullName(validName);
+        s.setPhone(validPhone);
         s.setLicenseNo(license);
-        s.setLicenseClass(Forms.required(licenseClass, 10, "License class"));
+        s.setLicenseClass(validLicenseClass);
         s.setLicenseExpiry(licenseExpiry);
         s.setStatus(status);
-        s.setStatusNote(status == StaffStatus.ACTIVE ? null : Forms.required(statusNote, 255, "Reason"));
+        s.setStatusNote(validNote);
         StaffProfile saved = drivers.save(s);
 
         if (!status.name().equals(oldStatus)) {

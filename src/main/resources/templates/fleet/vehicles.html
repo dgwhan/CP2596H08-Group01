@@ -36,11 +36,11 @@
               <td th:text="${v.plateNo}"></td>
               <td th:text="${v.vehicleType}"></td>
               <td th:text="${v.requiredLicenseClass}"></td>
-              <td th:text="${v.hub.name}"></td>
+              <td th:text="${v.hub != null ? v.hub.name : '-'}"></td>
               <td th:text="${v.payloadKg}"></td>
-              <td th:text="${v.status.label}"></td>
+              <td th:text="${v.status != null ? v.status.label : '-'}"></td>
               <td
-                th:text="${v.documentExpired} ? 'Expired - not eligible' : (${v.documentExpiringSoon} ? 'Expiring soon' : 'Valid')">
+                th:text="${v.inspectionExpiry == null or v.insuranceExpiry == null} ? 'Missing' : (${v.documentExpired} ? 'Expired - not eligible' : (${v.isDocumentExpiringSoon(warningDays ?: 30)} ? 'Expiring soon' : 'Valid'))">
               </td>
               <td><a class="btn btn--ghost btn--sm" th:href="@{/vehicles(edit=${v.id})}">Edit</a></td>
             </tr>
@@ -112,7 +112,7 @@
           </div>
           <div class="field">
             <label class="field__label" for="insuranceExpiry">Insurance expiry</label>
-            <input class="input" id="insuranceExpiry" name="insuranceExpiry" type="date"
+            <input class="input" id="insuranceExpiry" name="insuranceExpiry" type="date" required
               th:value="${editing?.insuranceExpiry}">
           </div>
           <button class="btn btn--primary" type="submit">Save vehicle</button>
