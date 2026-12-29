@@ -2,13 +2,46 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{shared/layout/base :: page('Overview', 'acc-dashboard', ~{::section})}">
 <body>
-<section>
-  <div class="page-header">
+<section class="finance-overview">
+  <link rel="stylesheet" th:href="@{/css/accountant/finance-overview.css}">
+
+  <div class="page-header finance-overview__heading">
     <div>
-      <h1>Finance overview</h1>
-      <p class="page-header__meta">Summary of pricing, COD settlements, receivables, and payroll.</p>
+      <h1>Finance dashboard and reports</h1>
+      <p class="page-header__meta" th:text="|${#temporals.format(dashboard.from, 'dd/MM/yyyy')} – ${#temporals.format(dashboard.to, 'dd/MM/yyyy')}|">Selected period</p>
     </div>
+    <form class="finance-overview__filters" method="get" th:action="@{/finance}">
+      <label class="field">
+        <span class="field__label">From date</span>
+        <input class="input" type="date" name="from" th:value="${dashboard.from}">
+      </label>
+      <label class="field">
+        <span class="field__label">To date</span>
+        <input class="input" type="date" name="to" th:value="${dashboard.to}">
+      </label>
+      <label class="field">
+        <span class="field__label">Region</span>
+        <select class="select" name="region">
+          <option value="">All regions</option>
+          <option th:each="zone : ${dashboard.zones}" th:value="${zone.id}"
+                  th:selected="${dashboard.regionId == zone.id}" th:text="${zone.name}">Zone</option>
+        </select>
+      </label>
+      <label class="field">
+        <span class="field__label">Service type</span>
+        <select class="select" name="service">
+          <option value="" th:selected="${dashboard.service == ''}">All services</option>
+          <option value="STANDARD" th:selected="${dashboard.service == 'STANDARD'}">Standard</option>
+          <option value="EXPRESS" th:selected="${dashboard.service == 'EXPRESS'}">Express</option>
+        </select>
+      </label>
+      <div class="finance-overview__filter-actions">
+        <a class="btn btn--secondary" th:href="@{/finance}">Reset</a>
+        <button class="btn btn--primary" type="submit">Apply</button>
+      </div>
+    </form>
   </div>
+
   <div class="alert alert--warning" th:unless="${#lists.isEmpty(priceAlerts)}" role="alert">
     <div>
       <div class="alert__title">Customers who could not send orders because no price table is in effect</div>
@@ -17,12 +50,142 @@
       <a th:href="@{/price-table-list}">Check price tables</a>
     </div>
   </div>
-  <div class="card">
-    <div class="empty-state">
-      <svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg>
-      <p>Finance overview metrics will appear here once this module is built.</p>
+
+  <section class="finance-overview__kpis" aria-label="Financial summary">
+    <article class="card finance-kpi">
+      <h2>Delivered order fees</h2>
+      <strong class="finance-kpi__amount"><span class="finance-kpi__value" th:text="${#numbers.formatDecimal(dashboard.revenue, 1, 'COMMA', 2, 'POINT')}">0.00</span><span class="finance-kpi__unit">million ₫</span></strong>
+      <p>Delivered orders in the selected period</p>
+    </article>
+    <article class="card finance-kpi finance-kpi--expense">
+      <h2>Expenses</h2>
+      <strong class="finance-kpi__amount"><span class="finance-kpi__value" th:text="${#numbers.formatDecimal(dashboard.expenses, 1, 'COMMA', 2, 'POINT')}">0.00</span><span class="finance-kpi__unit">million ₫</span></strong>
+      <p>Finalized payroll and approved compensation</p>
+    </article>
+    <article class="card finance-kpi">
+      <h2>Net operating amount</h2>
+      <strong class="finance-kpi__amount"><span class="finance-kpi__value" th:text="${#numbers.formatDecimal(dashboard.net, 1, 'COMMA', 2, 'POINT')}">0.00</span><span class="finance-kpi__unit">million ₫</span></strong>
+      <p>Delivered order fees less expenses</p>
+    </article>
+    <article class="card finance-kpi">
+      <h2>Outstanding receivables</h2>
+      <strong class="finance-kpi__amount"><span class="finance-kpi__value" th:text="${#numbers.formatDecimal(dashboard.receivables, 1, 'COMMA', 2, 'POINT')}">0.00</span><span class="finance-kpi__unit">million ₫</span></strong>
+      <p>Invoice balances after payments and adjustments</p>
+    </article>
+    <article class="card finance-kpi finance-kpi--overdue">
+      <h2>Receivables aged over 30 days</h2>
+      <strong class="finance-kpi__amount"><span class="finance-kpi__value" th:text="${#numbers.formatDecimal(dashboard.agedReceivables, 1, 'COMMA', 2, 'POINT')}">0.00</span><span class="finance-kpi__unit">million ₫</span></strong>
+      <p>Based on invoice issue date</p>
+    </article>
+  </section>
+
+  <section class="finance-overview__analytics" aria-label="Revenue and service breakdown">
+    <article class="card finance-panel">
+      <div class="card__header"><h2>Delivered fees and expenses by month</h2></div>
+      <div class="card__body">
+        <ul class="finance-legend" aria-label="Chart legend">
+          <li><span class="finance-legend__swatch finance-legend__swatch--revenue"></span>Delivered order fees</li>
+          <li><span class="finance-legend__swatch finance-legend__swatch--labor"></span>Finalized payroll</li>
+          <li><span class="finance-legend__swatch finance-legend__swatch--compensation"></span>Approved compensation</li>
+        </ul>
+        <div class="finance-month-chart" th:if="${!#lists.isEmpty(dashboard.months)}">
+          <div class="finance-month-chart__month" th:each="month : ${dashboard.months}">
+            <div class="finance-month-chart__bars">
+              <div class="finance-month-chart__bar finance-month-chart__bar--revenue" th:style="|--bar-height: ${month.revenueHeight()}%|"><span th:text="${#numbers.formatDecimal(month.revenue(), 1, 'COMMA', 1, 'POINT')}">0</span></div>
+              <div class="finance-month-chart__bar finance-month-chart__bar--labor" th:style="|--bar-height: ${month.laborHeight()}%|"><span th:text="${#numbers.formatDecimal(month.labor(), 1, 'COMMA', 1, 'POINT')}">0</span></div>
+              <div class="finance-month-chart__bar finance-month-chart__bar--compensation" th:style="|--bar-height: ${month.compensationHeight()}%|"><span th:text="${#numbers.formatDecimal(month.compensation(), 1, 'COMMA', 1, 'POINT')}">0</span></div>
+            </div>
+            <b th:text="${month.label()}">Dec 26</b>
+          </div>
+        </div>
+        <div class="empty-state" th:if="${#lists.isEmpty(dashboard.months)}"><p>No monthly data is available for this period.</p></div>
+        <p class="finance-panel__note">Amounts are shown in millions of VND. Payroll and compensation use their recorded period/date.</p>
+      </div>
+    </article>
+
+    <article class="card finance-panel finance-breakdown">
+      <div class="card__header"><h2>Delivered fees by region</h2></div>
+      <div class="card__body">
+        <ol class="finance-region-list" th:if="${!#lists.isEmpty(dashboard.regions)}">
+          <li th:each="row : ${dashboard.regions}">
+            <span th:text="${row.label()}">Region</span>
+            <strong th:text="${#numbers.formatDecimal(row.amount(), 1, 'COMMA', 2, 'POINT')}">0</strong>
+            <span class="finance-region-list__track"><i th:style="|--bar-width: ${row.width()}%|"></i></span>
+          </li>
+        </ol>
+        <p class="finance-panel__note" th:if="${#lists.isEmpty(dashboard.regions)}">No delivered orders match these filters.</p>
+        <h3>By service type</h3>
+        <div class="finance-service-list" th:if="${!#lists.isEmpty(dashboard.services)}">
+          <div th:each="row : ${dashboard.services}">
+            <span th:text="${row.label()}">Service</span>
+            <strong th:text="|${#numbers.formatDecimal(row.amount(), 1, 'COMMA', 2, 'POINT')} million ₫|">0</strong>
+          </div>
+        </div>
+        <p class="finance-panel__note" th:if="${#lists.isEmpty(dashboard.services)}">No service totals for this period.</p>
+      </div>
+    </article>
+  </section>
+
+  <section class="card finance-cod-flow">
+    <div class="card__header"><h2>COD cash flow</h2><a th:href="@{/accountant/cod/staff}">View COD operations</a></div>
+    <div class="finance-cod-flow__grid">
+      <a class="finance-cod-stage" th:href="@{/accountant/cod/staff}">
+        <span class="finance-cod-stage__rule finance-cod-stage__rule--collected"></span><span>Collected</span>
+        <strong th:text="|${#numbers.formatDecimal(dashboard.cod().collected(), 1, 'COMMA', 2, 'POINT')} million ₫|">0 million ₫</strong>
+        <small th:text="|Not yet handed in: ${#numbers.formatDecimal(dashboard.cod().pending(), 1, 'COMMA', 2, 'POINT')} million ₫|">Not yet handed in</small>
+      </a>
+      <a class="finance-cod-stage" th:href="@{/accountant/cod/remittances}">
+        <span class="finance-cod-stage__rule finance-cod-stage__rule--remitted"></span><span>Handed in</span>
+        <strong th:text="|${#numbers.formatDecimal(dashboard.cod().handedIn(), 1, 'COMMA', 2, 'POINT')} million ₫|">0 million ₫</strong><small>Based on remitted COD records</small>
+      </a>
+      <a class="finance-cod-stage" th:href="@{/accountant/settlements}">
+        <span class="finance-cod-stage__rule finance-cod-stage__rule--reconciling"></span><span>Awaiting reconciliation</span>
+        <strong th:text="|${#numbers.formatDecimal(dashboard.cod().awaitingReconciliation(), 1, 'COMMA', 2, 'POINT')} million ₫|">0 million ₫</strong><small>Handed in, not reconciled</small>
+      </a>
+      <a class="finance-cod-stage" th:href="@{/accountant/settlements}">
+        <span class="finance-cod-stage__rule finance-cod-stage__rule--payable"></span><span>Awaiting payment</span>
+        <strong th:text="|${#numbers.formatDecimal(dashboard.cod().awaitingPayment(), 1, 'COMMA', 2, 'POINT')} million ₫|">0 million ₫</strong><small>Closed statements awaiting transfer</small>
+      </a>
     </div>
-  </div>
+  </section>
+
+  <section class="finance-overview__bottom" aria-label="Receivables and labor costs">
+    <article class="card finance-panel">
+      <div class="card__header"><h2>Receivables by invoice age</h2><a th:href="@{/receivables/aging}">Open aging report</a></div>
+      <div class="card__body">
+        <div class="finance-bar-chart finance-aging-chart" role="img" aria-label="Outstanding receivables grouped by invoice age">
+          <div class="finance-bar-chart__row" th:each="row : ${dashboard.aging}">
+            <div class="finance-bar-chart__labels">
+              <span th:text="${row.label()}">0–30 days</span>
+              <strong th:text="|${#numbers.formatDecimal(row.amount(), 1, 'COMMA', 2, 'POINT')} million ₫ · ${#numbers.formatDecimal(row.share(), 1, 'COMMA', 1, 'POINT')}%|">0 million ₫ · 0%</strong>
+            </div>
+            <div class="finance-bar-chart__track"><span th:style="|--bar-width: ${row.share()}%|"></span></div>
+          </div>
+          <div class="finance-bar-chart__total"><span>Total receivables</span><strong th:text="|${#numbers.formatDecimal(dashboard.receivables, 1, 'COMMA', 2, 'POINT')} million ₫|">0 million ₫</strong></div>
+        </div>
+        <p class="finance-panel__note">Outstanding invoice balances as of the selected end date; age is measured from invoice issue date.</p>
+      </div>
+    </article>
+
+    <article class="card finance-panel">
+      <div class="card__header"><h2>Labor costs by employee</h2><a th:href="@{/payroll/periods}">Open payroll</a></div>
+      <div class="card__body">
+        <div class="finance-bar-chart finance-payroll-chart" th:if="${!#lists.isEmpty(dashboard.payroll)}" role="img" aria-label="Finalized payroll cost by employee">
+          <div class="finance-bar-chart__row" th:each="row : ${dashboard.payroll}">
+            <div class="finance-bar-chart__labels">
+              <span><strong th:text="${row.employee()}">Employee</strong><small th:text="|${row.period()} · ${row.orders()} orders|">Period · 0 orders</small></span>
+              <strong th:text="|${#numbers.formatDecimal(row.amount(), 1, 'COMMA', 2, 'POINT')} million ₫|">0 million ₫</strong>
+            </div>
+            <div class="finance-bar-chart__track"><span class="finance-bar-chart__track--labor" th:style="|--bar-width: ${row.width()}%|"></span></div>
+          </div>
+        </div>
+        <div class="empty-state" th:if="${#lists.isEmpty(dashboard.payroll)}"><p>No finalized payroll lines for this period.</p></div>
+        <p class="finance-panel__note">Top five finalized payroll lines in the selected date range.</p>
+      </div>
+    </article>
+  </section>
+
+  <p class="finance-overview__source">Revenue uses delivered shipment fees. Receivables use invoice, payment, and approved adjustment records. COD uses collection and statement records. Expenses use finalized payroll and approved compensation.</p>
 </section>
 </body>
 </html>

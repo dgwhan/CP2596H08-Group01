@@ -7,10 +7,12 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
 
+@Repository("senderOrderChangeRequestRepository")
 public interface OrderChangeRequestRepository extends JpaRepository<OrderChangeRequest, Long> {
     List<OrderChangeRequest> findByOrderIdAndStatusOrderByIdDesc(Long orderId, RequestStatus status);
 
