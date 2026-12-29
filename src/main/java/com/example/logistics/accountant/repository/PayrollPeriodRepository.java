@@ -1,7 +1,6 @@
 package com.example.logistics.accountant.repository;
 
 import com.example.logistics.entities.PayrollPeriod;
-import com.example.logistics.entities.PayrollLine;
 import com.example.logistics.entities.enums.PayrollStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;

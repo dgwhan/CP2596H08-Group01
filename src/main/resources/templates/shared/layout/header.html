@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <body>
 <!--
   Header trang làm việc. Đọc các model attribute sau (đặt chung bằng @ControllerAdvice), thiếu thì hiện giá trị mặc định:
     currentUser.fullName, currentUser.initials, currentUser.roleLabel
     currentHubName            bưu cục đang làm việc (Dispatcher, nhân viên bưu cục)
-    unreadNotificationCount   số thông báo chưa đọc
+    unreadNotificationCount   số thông báo chưa đọc; chưa đặt thì ẩn chuông (chưa có trang /notifications)
 -->
 <header th:fragment="header(title)" class="app-header" th:classappend="${title == 'Payroll'} ? ' app-header--payroll'">
   <button type="button" class="btn btn--icon app-header__menu" data-nav-toggle
@@ -26,10 +26,10 @@
   </form>
 
   <div class="app-header__actions">
-    <a class="btn btn--icon notify" th:href="@{/notifications}"
-       th:aria-label="${unreadNotificationCount != null and unreadNotificationCount > 0} ? |Notifications, ${unreadNotificationCount} unread| : 'Notifications'">
+    <a class="btn btn--icon notify" th:if="${unreadNotificationCount != null}" th:href="@{/notifications}"
+       th:aria-label="${unreadNotificationCount > 0} ? |Notifications, ${unreadNotificationCount} unread| : 'Notifications'">
       <svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg>
-      <span class="notify__dot" th:if="${unreadNotificationCount != null and unreadNotificationCount > 0}"></span>
+      <span class="notify__dot" th:if="${unreadNotificationCount > 0}"></span>
     </a>
 
     <details class="dropdown">
@@ -43,8 +43,8 @@
         <svg class="icon icon--sm" aria-hidden="true"><use href="#i-chevron-down"/></svg>
       </summary>
       <div class="dropdown__menu">
-        <a class="dropdown__item" th:href="@{/account}"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-user"/></svg>Account details</a>
-        <a class="dropdown__item" th:href="@{/account/password}"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-key"/></svg>Change password</a>
+        <a class="dropdown__item" sec:authorize="hasRole('SENDER')" th:href="@{/sender/profile}"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-user"/></svg>Account details</a>
+        <a class="dropdown__item" th:href="@{/password/change}"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-key"/></svg>Change password</a>
         <hr class="dropdown__divider">
         <form th:action="@{/logout}" method="post">
           <button class="dropdown__item" type="submit"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-logout"/></svg>Sign out</button>

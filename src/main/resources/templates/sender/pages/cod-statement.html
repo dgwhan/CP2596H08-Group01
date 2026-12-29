@@ -21,6 +21,7 @@
           <dl class="order-doc__totals">
             <div><dt>COD collected</dt><dd th:text="|${#numbers.formatDecimal(s.totalCod, 1, 'COMMA', 0, 'POINT')} ₫|"></dd></div>
             <div><dt>Fees</dt><dd th:text="|${#numbers.formatDecimal(s.totalFee, 1, 'COMMA', 0, 'POINT')} ₫|"></dd></div>
+            <div th:with="other=${s.netPayable - s.totalCod + s.totalFee}" th:if="${s.netPayable - s.totalCod + s.totalFee != 0}"><dt>Adjustments</dt><dd th:text="|${#numbers.formatDecimal(other, 1, 'COMMA', 0, 'POINT')} ₫|"></dd></div>
             <div class="order-doc__grand-total"><dt>Net payout</dt><dd th:text="|${#numbers.formatDecimal(s.netPayable, 1, 'COMMA', 0, 'POINT')} ₫|"></dd></div>
           </dl>
           <p class="field__help" th:if="${s.bankAccount != null}"
@@ -51,8 +52,10 @@
           <thead><tr><th>Waybill</th><th>Item</th><th class="num">Amount</th></tr></thead>
           <tbody>
             <tr th:each="l : ${lines}">
-              <td><a class="code" th:href="@{/orders/{no}(no=${l.order.waybillNo})}" th:text="${l.order.waybillNo}"></a></td>
-              <td th:text="${l.lineType.label}"></td>
+              <td><a class="code" th:if="${l.order != null}" th:href="@{/orders/{no}(no=${l.order.waybillNo})}" th:text="${l.order.waybillNo}"></a>
+                <th:block th:if="${l.order == null}">-</th:block></td>
+              <td><th:block th:text="${l.lineType.label}"/>
+                <div class="field__help" th:if="${l.order == null and l.note != null}" th:text="${l.note}"></div></td>
               <td class="num" th:text="|${#numbers.formatDecimal(l.amount, 1, 'COMMA', 0, 'POINT')} ₫|"></td>
             </tr>
           </tbody>

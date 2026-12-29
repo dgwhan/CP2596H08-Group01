@@ -6,11 +6,14 @@ import com.example.logistics.entities.Customer;
 import com.example.logistics.sender.repository.BankAccountRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /** Tài khoản nhận tiền COD. Dữ liệu tài chính: chỉ thay đổi qua yêu cầu đã được Accountant duyệt. */
 @Service
@@ -35,6 +38,18 @@ public class BankAccountService {
         fields.put("accountNumber", b.getAccountNumber());
         fields.put("accountHolder", b.getAccountHolder());
         return fields;
+    }
+
+    /**
+     * Tài khoản nhận tiền của kỳ đối soát: tài khoản mới nhất đã có hiệu lực khi kỳ bắt đầu.
+     * Lúc đó chưa có tài khoản nào thì lấy tài khoản đầu tiên khách khai báo.
+     */
+    @Transactional(readOnly = true)
+    public Optional<BankAccount> payoutAccount(Long customerId, LocalDate periodFrom) {
+        List<BankAccount> oldestFirst = bankAccounts.findByCustomerId(customerId).stream().filter(BankAccount::isActive)
+                .sorted(Comparator.comparing(BankAccount::getEffectiveFrom).thenComparing(BankAccount::getId)).toList();
+        return oldestFirst.stream().filter(b -> !b.getEffectiveFrom().isAfter(periodFrom)).reduce((older, newer) -> newer)
+                .or(() -> oldestFirst.stream().findFirst());
     }
 
     /** Áp dụng yêu cầu đã duyệt. Tài khoản cũ giữ nguyên để kỳ đang chạy và kỳ đã chốt vẫn trả vào đó. */

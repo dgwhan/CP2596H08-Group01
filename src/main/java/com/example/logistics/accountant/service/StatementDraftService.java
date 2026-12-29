@@ -26,6 +26,7 @@ import com.example.logistics.entities.enums.FeeSettlement;
 import com.example.logistics.entities.enums.OrderStatus;
 import com.example.logistics.entities.enums.StatementLineType;
 import com.example.logistics.entities.enums.StatementStatus;
+import com.example.logistics.sender.service.BankAccountService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -58,6 +59,7 @@ public class StatementDraftService {
     private final ContractRepository contracts;
     private final ArCustomerRepository customers;
     private final CompensationRepository compensations;
+    private final BankAccountService bankAccounts;
 
     public record SuggestedPeriod(Contract contract, LocalDate periodFrom, LocalDate periodTo) {
         public boolean endedBefore(LocalDate today) { return periodTo.isBefore(today); }
@@ -157,7 +159,7 @@ public class StatementDraftService {
         ReconciliationStatement statement = new ReconciliationStatement();
         statement.setCustomer(customer);
         statement.setContract(contract);
-        statement.setBankAccount(customer.getBankAccount());
+        statement.setBankAccount(bankAccounts.payoutAccount(customer.getId(), suggested.periodFrom()).orElse(null));
         statement.setPeriodFrom(suggested.periodFrom());
         statement.setPeriodTo(suggested.periodTo());
         statement.setTotalCod(BigDecimal.ZERO);

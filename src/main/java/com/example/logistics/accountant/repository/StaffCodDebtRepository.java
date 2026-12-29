@@ -10,7 +10,6 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import jakarta.persistence.LockModeType;
 import java.util.Optional;
-import com.example.logistics.entities.enums.DebtStatus;
 
 public interface StaffCodDebtRepository extends JpaRepository<StaffCodDebt, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)

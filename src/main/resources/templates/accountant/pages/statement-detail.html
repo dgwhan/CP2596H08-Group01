@@ -96,7 +96,7 @@
           th:if="${entity.status.name() == 'CLOSED'}" th:attr="data-dialog-open-on-load=${transferError != null}">
     <form method="post" th:action="@{/accountant/settlements/{id}/transfer(id=${entity.id})}">
       <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-      <div><h2 id="statement-transfer-title">Record bank transfer</h2><p>Records the transfer to the sender’s active default bank account.</p></div>
+      <div><h2 id="statement-transfer-title">Record bank transfer</h2><p>Pay to the account on this statement: <strong th:text="${bankAccountDisplay}">—</strong>. A bank change after the period started applies from the next period.</p></div>
       <p class="form-error" th:if="${transferError}" th:text="${transferError}" role="alert"></p>
       <label>Transfer reference<input class="input" name="transferRef" maxlength="50" required></label>
       <label>Paid date<input class="input" type="date" name="paidDate" required></label>

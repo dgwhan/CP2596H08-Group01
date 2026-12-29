@@ -21,7 +21,8 @@ import com.example.logistics.entities.enums.OrderStatus;
 import com.example.logistics.entities.enums.StatementLineType;
 import com.example.logistics.entities.enums.StatementStatus;
 import com.example.logistics.accountant.dto.TransferCommand;
-import com.example.logistics.sender.repository.BankAccountRepository;
+import com.example.logistics.sender.service.BankAccountService;
+import com.example.logistics.sender.service.ChangeRequestService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,7 +51,8 @@ public class StatementCloseService {
     private final CodCollectionRepository codCollections;
     private final StatementSourceRepository sourceOrders;
     private final com.example.logistics.order.repository.OrderFeeLineRepository orderFees;
-    private final BankAccountRepository bankAccounts;
+    private final BankAccountService bankAccounts;
+    private final ChangeRequestService changeRequests;
     private final UserAccountRepository users;
     private final AuditService audit;
 
@@ -143,24 +145,29 @@ public class StatementCloseService {
         if (statement.getStatus() != StatementStatus.CLOSED) {
             throw new StatementDraftException("Only a closed positive statement can be transferred.");
         }
+        if (changeRequests.isPayoutOnHold(statement.getCustomer().getId())) {
+            throw new StatementDraftException("COD payouts to this sender are on hold until their pending bank or legal change is reviewed.");
+        }
         String transferRef = command.transferRef() == null ? "" : command.transferRef().trim();
         if (transferRef.isEmpty() || transferRef.length() > 50) {
             throw new StatementDraftException("Enter a transfer reference of 50 characters or fewer.");
         }
         LocalDate paidDate = command.paidDate();
         if (paidDate == null) throw new StatementDraftException("Enter the transfer date.");
-        List<BankAccount> activeDefaults = bankAccounts.findActiveDefaultByCustomerId(statement.getCustomer().getId());
-        if (activeDefaults.isEmpty()) throw new StatementDraftException("The sender has no active default bank account.");
-        if (activeDefaults.size() > 1) throw new StatementDraftException("The sender has multiple active default bank accounts.");
-
-        statement.setBankAccount(activeDefaults.getFirst());
+        // trả đúng tài khoản ghi trên bảng kê; chỉ tìm lại khi lúc lập bảng kê khách chưa có tài khoản
+        BankAccount bank = statement.getBankAccount();
+        if (bank == null) {
+            bank = bankAccounts.payoutAccount(statement.getCustomer().getId(), statement.getPeriodFrom())
+                    .orElseThrow(() -> new StatementDraftException("The sender has no bank account yet."));
+            statement.setBankAccount(bank);
+        }
         statement.setPaidAt(paidDate.atStartOfDay(BUSINESS_ZONE).toInstant());
         statement.setTransferRef(transferRef);
         statement.setStatus(StatementStatus.PAID);
         UserAccount actor = actor(actorEmail);
         audit.record(actor, "RECONCILIATION_STATEMENT", statement.getId(), "TRANSFER", null,
                 Map.of("transferRef", transferRef, "paidDate", paidDate.toString(),
-                        "bankAccountId", activeDefaults.getFirst().getId()));
+                        "bankAccountId", bank.getId()));
         return statement;
     }
 

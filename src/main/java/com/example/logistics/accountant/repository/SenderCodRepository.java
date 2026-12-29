@@ -150,17 +150,18 @@ public interface SenderCodRepository extends Repository<ReconciliationStatement,
             """ + ORDERS + MATCHING)
     CashFlowTotal cashFlowTotal(@Param("customerId") Long customerId, @Param("f") CashFlowFilter.Bound filter);
 
+    // dòng điều chỉnh và chuyển kỳ không gắn đơn nên phải left join, thiếu thì cộng không ra số thực trả
     // dòng bảng kê là tiền vào/ra số dư, bảng kê đã chuyển khoản sinh thêm một giao dịch trả tiền
     String TRANSACTIONS = """
             from (select l.id, cast(coalesce(s.sent_at, s.closed_at, s.paid_at) at time zone 'Asia/Ho_Chi_Minh' as date) as occurred_on,
                          case when l.line_type = 'COD' then 'COD'
-                              when l.line_type in ('SHIPPING_FEE', 'SURCHARGE', 'DISCOUNT') then 'FEE'
+                              when l.line_type in ('DELIVERY_FEE', 'RETURN_FEE', 'SHIPPING_FEE', 'SURCHARGE', 'DISCOUNT') then 'FEE'
                               else 'ADJUSTMENT' end as kind,
                          cast(l.line_type as text) as item, l.amount, o.waybill_no, s.transfer_ref, s.id as statement_id,
                          cast(s.status as text) as status
                   from statement_line l
                   join reconciliation_statement s on s.id = l.statement_id
-                  join shipment_order o on o.id = l.order_id
+                  left join shipment_order o on o.id = l.order_id
                   where s.customer_id = :customerId and s.status <> 'DRAFT'
                   union all
                   select s.id, cast(s.paid_at at time zone 'Asia/Ho_Chi_Minh' as date), 'PAYOUT', 'PAYOUT', -s.net_payable,
@@ -196,7 +197,7 @@ public interface SenderCodRepository extends Repository<ReconciliationStatement,
     @EntityGraph(attributePaths = {"bankAccount", "contract"})
     Optional<ReconciliationStatement> findByIdAndCustomerIdAndStatusNot(Long id, Long customerId, StatementStatus draft);
 
-    @Query(value = "select l from StatementLine l join fetch l.order where l.statement.id = :statementId order by l.order.id, l.id",
+    @Query(value = "select l from StatementLine l left join fetch l.order o where l.statement.id = :statementId order by o.id nulls last, l.id",
             countQuery = "select count(l) from StatementLine l where l.statement.id = :statementId")
     Page<StatementLine> lines(@Param("statementId") Long statementId, Pageable page);
 }

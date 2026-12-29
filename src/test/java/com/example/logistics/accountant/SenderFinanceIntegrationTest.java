@@ -128,7 +128,7 @@ class SenderFinanceIntegrationTest {
         Long courier = order("DELIVERED", 110000), received = order("DELIVERED", 120000), held = order("DELIVERED", 130000),
                 draft = order("DELIVERED", 140000), closed = order("DELIVERED", 150000), paid = order("DELIVERED", 160000);
         order("IN_TRANSIT", 170000);
-        jdbc.update("update shipment_order set hold_from_recon = true where id = ?", held);
+        jdbc.update("update shipment_order set held_from_recon = true where id = ?", held);
         for (Long id : new Long[]{received, held, draft, closed, paid}) collected(id);
         Long draftStatement = statement("DRAFT", draft), closedStatement = statement("CLOSED", closed), paidStatement = statement("PAID", paid);
 
@@ -151,6 +151,43 @@ class SenderFinanceIntegrationTest {
         mvc.perform(get("/sender/cod/statements/" + paidStatement).with(other)).andExpect(status().isNotFound());
         page("/sender/cod", other).andExpect(content().string(not(containsString(waybill(paid)))));
         page("/sender/cash-flow?waybill=" + waybill(paid), other).andExpect(content().string(containsString("No orders match")));
+    }
+
+    @Test
+    void adjustmentWithoutAnOrderIsShownSoTheLinesAddUp() throws Exception {
+        Long order = order("DELIVERED", 150000);
+        collected(order);
+        Long id = statement("CLOSED", order);
+        jdbc.update("insert into statement_line (id, statement_id, line_type, amount, note) values (nextval('app_id_seq'), ?, 'ADJUSTMENT', 10000, 'Late pickup credit')", id);
+        jdbc.update("update reconciliation_statement set net_payable = net_payable + 10000 where id = ?", id);
+
+        page("/sender/cod/statements/" + id, me).andExpect(content().string(allOf(containsString("Late pickup credit"),
+                containsString("<dt>Adjustments</dt><dd>10,000 ₫"), containsString("140,000 ₫"), containsString(waybill(order)))));
+        page("/sender/cod?kind=ADJUSTMENT", me).andExpect(content().string(allOf(containsString("+10,000 ₫"), not(containsString("Delivery fee")))));
+        page("/sender/cod?kind=FEE", me).andExpect(content().string(allOf(containsString("Delivery fee"), containsString("-20,000 ₫"))));
+    }
+
+    @Test
+    void codIsNotTransferredOnHoldAndGoesToTheAccountOfThePeriod() throws Exception {
+        jdbc.update("update bank_account set is_default = true where id = ?", bank);
+        Long order = order("DELIVERED", 150000);
+        collected(order);
+        Long id = statement("CLOSED", order);
+        bankRequest("VCB", "5554443210", me).andExpect(flash().attributeExists("ok"));
+        transfer(id).andExpect(flash().attribute("transferError", containsString("on hold")));
+        assertThat(jdbc.queryForObject("select status from reconciliation_statement where id = ?", String.class, id)).isEqualTo("CLOSED");
+
+        String review = "/bank-verifications/" + one("select max(id) from change_request where customer_id = ?", customer);
+        mvc.perform(post(review + "/approve").with(ACC).with(csrf())).andExpect(flash().attributeExists("ok"));
+        transfer(id).andExpect(flash().attribute("message", "Transfer recorded."));
+        assertThat(one("select bank_account_id from reconciliation_statement where id = ? and status = 'PAID'", id)).isEqualTo(bank);
+    }
+
+    @Test
+    void headerLinksOnlyToPagesThatExist() throws Exception {
+        page("/sender", me).andExpect(content().string(allOf(containsString("href=\"/password/change\""),
+                not(containsString("href=\"/account")), not(containsString("href=\"/notifications")))));
+        page("/password/change", me);
     }
 
     @Test
@@ -293,6 +330,11 @@ class SenderFinanceIntegrationTest {
                 from shipment_order where id = ?""", remittance, order);
     }
 
+    private ResultActions transfer(Long statement) throws Exception {
+        return mvc.perform(post("/accountant/settlements/" + statement + "/transfer").param("transferRef", "FT1")
+                .param("paidDate", LocalDate.now().toString()).with(ACC).with(csrf()));
+    }
+
     private Long statement(String status, Long order) {
         boolean paid = status.equals("PAID");
         Long id = one("""
@@ -305,7 +347,7 @@ class SenderFinanceIntegrationTest {
         jdbc.update("""
                 insert into statement_line (id, statement_id, order_id, line_type, amount)
                 select nextval('app_id_seq'), ?, id, t.k::statement_line_type, case t.k when 'COD' then cod_amount else -20000 end
-                from shipment_order, (values ('COD'), ('SHIPPING_FEE')) t(k) where id = ?""", id, order);
+                from shipment_order, (values ('COD'), ('DELIVERY_FEE')) t(k) where id = ?""", id, order);
         return id;
     }
 
