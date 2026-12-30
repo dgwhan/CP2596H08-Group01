@@ -31,7 +31,7 @@ public class PasswordController {
             model.addAttribute("error", e.getMessage());
             return "auth/change-password";
         }
-        request.logout(); // đăng nhập lại để nhận role thật
+        request.logout(); // đăng nhập lại bằng mật khẩu mới
         return "redirect:/login?logout";
     }
 }

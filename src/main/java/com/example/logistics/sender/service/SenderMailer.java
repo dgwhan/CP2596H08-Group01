@@ -16,15 +16,6 @@ public class SenderMailer {
     private boolean logSecrets;
 
     // mặc định chạy sau khi commit: giao dịch lỗi thì không gửi mail
-    // shortcut: gửi lỗi chỉ ghi log, cần nút "gửi lại mật khẩu tạm" trước khi chạy thật
-    @TransactionalEventListener
-    public void on(SenderCreated e) {
-        if (logSecrets) log.warn("DEV ONLY - temp password for {}: {}", e.email(), e.tempPassword());
-        mailer.send(e.email(), "Your KARGO sender account",
-                "Sign in with this email and the temporary password: " + e.tempPassword()
-                        + "\nYou will be asked to change it.");
-    }
-
     // gửi lỗi thì khách tự bấm "gửi lại link" ở trang đăng ký
     @TransactionalEventListener
     public void on(VerifyEmail e) {

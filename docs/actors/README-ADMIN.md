@@ -15,14 +15,14 @@
 - **Tuyến trung chuyển (`transit_route`):** Khai báo các tuyến giữa các bưu cục.
 
 ## 2. ADM-2: Quản lý khách hàng doanh nghiệp & Hợp đồng 
-- **Hồ sơ khách hàng (`customer`):** Tạo khách hàng doanh nghiệp (`name`, `tax_code` duy nhất, `representative_name`, `contact_name`, `phone`, `email`, `address_line`).
+- **Hồ sơ khách hàng (`customer`):** Không tạo khách mới ở đây: khách tự đăng ký là `INDIVIDUAL`, gửi yêu cầu nâng cấp ở SND-1, Admin duyệt thì thành `BUSINESS`. Thông tin gồm (`name`, `tax_code` duy nhất, `representative_name`, `contact_name`, `phone`, `email`, `address_line`).
 - **Hợp đồng (`contract`):** Số hợp đồng, ngày bắt đầu/kết thúc, bảng giá áp dụng cho `STANDARD` / `EXPRESS`, chiết khấu `%`, hạn thanh toán (`payment_term_days`), chu kỳ chốt cước (`billing_cycle`), chu kỳ đối soát COD (`recon_cycle`), hạn mức COD mỗi đơn (`cod_limit_per_order`), thời hạn khiếu nại (`complaint_deadline_days`).
-- **Kích hoạt hợp đồng (`DRAFT` → `ACTIVE`):** Tự động sinh tài khoản `SENDER` (`user_account`), hiển thị mật khẩu tạm cho Admin (không cần gửi email khi demo), bắt buộc Sender đổi mật khẩu lần đầu.
+- **Kích hoạt hợp đồng (`DRAFT` → `ACTIVE`):** Gắn hợp đồng vào khách hàng đã có tài khoản (`customer.contract_id`). Không sinh tài khoản, không cấp mật khẩu tạm.
 - **Vòng đời & Duyệt thay đổi:** Tạm ngưng / tiếp tục / chấm dứt hợp đồng (chỉ chấm dứt khi hết đơn đang chạy, hết dư nợ ACC-3 và hết COD chưa đối soát ACC-4); thêm phụ lục giá; duyệt yêu cầu đổi thông tin pháp lý từ SND-1.
 
 ## 3. ADM-3: Quản lý nhân viên & Phân quyền toàn hệ thống 
 - Tạo/cập nhật tài khoản `user_account` cho `ADMIN`, `ACCOUNTANT`, `DISPATCHER`, `DRIVER`, `SHIPPER` (gắn `staff_profile` & `hub_id`).
-- Khóa / mở khóa tài khoản (bắt buộc có lý do), đặt lại mật khẩu tạm, vô hiệu hóa tài khoản nghỉ việc.
+- Khóa / mở khóa tài khoản (bắt buộc có lý do), gửi link đặt lại mật khẩu, vô hiệu hóa tài khoản nghỉ việc.
 - Ràng buộc an toàn: Luôn còn ít nhất 1 `ADMIN` đang hoạt động; không tự khóa chính mình.
 - Nền tảng chung: Spring Security (`BCrypt`), phân quyền theo URL/role, trang lỗi `403`, ghi nhận `audit_log` cho mọi thay đổi nhạy cảm.
 

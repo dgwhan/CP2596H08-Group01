@@ -7,7 +7,7 @@
 
 ## 1. SND-1: Hồ sơ tài khoản & Địa chỉ lấy hàng
 - **Tự đăng ký:** Nhập họ tên, email, số điện thoại, mật khẩu → xác thực email bằng link có hạn 24 giờ → đăng nhập và tạo đơn được ngay.
-- **Tài khoản được cấp mật khẩu tạm:** Bắt buộc đổi mật khẩu ở lần đăng nhập đầu.
+- **Nâng cấp doanh nghiệp:** Khách cá nhân điền form nâng cấp ở `/sender/account-changes` (mở từ trang hồ sơ), kèm giấy đăng ký kinh doanh → Admin duyệt → tài khoản chuyển sang `BUSINESS`. Vẫn dùng tài khoản và mật khẩu cũ.
 - **Tự cập nhật (có hiệu lực ngay + ghi `audit_log`):**
   - Người liên hệ, số điện thoại, email liên hệ.
 - **Địa chỉ lấy hàng (`pickup_address`):** Thêm, sửa, ngừng sử dụng, đặt mặc định. Chọn tỉnh & xã/phường 2 cấp. Cảnh báo & chặn đặt mặc định nếu xã/phường ngoài vùng phục vụ.

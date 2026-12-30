@@ -22,7 +22,6 @@ public class PasswordService {
         checkNew(next, confirm);
         if (next.equals(current)) throw new IllegalArgumentException("Choose a different password.");
         user.setPasswordHash(encoder.encode(next));
-        user.setMustChangePassword(false);
     }
 
     public static void checkNew(String next, String confirm) {

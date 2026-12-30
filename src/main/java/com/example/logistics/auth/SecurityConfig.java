@@ -44,7 +44,6 @@ public class SecurityConfig {
                                 //sua dong de test thu
                              //   case "ROLE_DRIVER", "ROLE_DELIVERYPERSON" -> "/my/trips";
                              case "ROLE_DRIVER", "ROLE_DELIVERYPERSON" -> "/my/leave-requests";
-                                case "ROLE_PASSWORD_CHANGE" -> "/password/change";
                                 default -> "/home";
                         });
                         })
