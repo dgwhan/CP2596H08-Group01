@@ -1,6 +1,7 @@
 package com.example.logistics.accountant.controller;
 
 import com.example.logistics.auth.SecurityConfig;
+import com.example.logistics.accountant.service.FinanceOverviewService;
 import com.example.logistics.order.service.PriceTableAlert;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class AccountantControllerTest {
 
     @MockitoBean PriceTableAlert priceAlerts;
+    @MockitoBean FinanceOverviewService financeOverview;
     @Autowired
     private MockMvc mvc;
 

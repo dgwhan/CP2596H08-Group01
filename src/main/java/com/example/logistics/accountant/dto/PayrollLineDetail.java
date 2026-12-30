@@ -10,6 +10,17 @@ public record PayrollLineDetail(
         long orderCount,
         long tripCount,
         BigDecimal adjustmentTotal,
-        List<PayrollAdjustmentView> adjustments
-) {
+        List<PayrollAdjustmentView> adjustments) {
+    public BigDecimal grossPay() {
+        return line.getOrderAmount().add(line.getTripAmount()).add(line.getBonusAmount())
+                .add(line.getAllowanceAmount());
+    }
+
+    public BigDecimal netPay() {
+        return line.getNetPay();
+    }
+
+    public BigDecimal penaltyAmount() {
+        return line.getPenaltyAmount();
+    }
 }

@@ -239,7 +239,6 @@ public class PayPolicyController {
             case String value when value.startsWith("Bonus amount") -> "bonusAmount";
             case String value when value.startsWith("Allowance amount") -> "allowanceAmount";
             case String value when value.contains("allowance") || value.contains("Allowance") -> "allowanceMode";
-            case String value when value.contains("adjustment") || value.contains("Adjustment") -> "eventAdjustments";
             default -> null;
         };
         if (field == null) binding.reject("payPolicy.invalid", message);

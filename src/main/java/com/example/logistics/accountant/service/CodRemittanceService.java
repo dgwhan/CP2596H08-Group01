@@ -71,6 +71,13 @@ public class CodRemittanceService {
         return codCollections.sumPending(staffId, CodStatus.PENDING, cutoff(throughDate));
     }
 
+    /** Returns the count of overdue pending COD rows through the selected date. */
+    @Transactional(readOnly = true)
+    public long countOverdue(Long staffId, LocalDate throughDate) {
+        Instant overdueCutoff = LocalDate.now(BUSINESS_ZONE).atStartOfDay(BUSINESS_ZONE).toInstant();
+        return codCollections.countOverdueThrough(staffId, CodStatus.PENDING, cutoff(throughDate), overdueCutoff);
+    }
+
     /** Creates a remittance atomically for all pending COD through the selected business date. */
     @Transactional
     public CodRemittance create(RemittanceCommand cmd) {

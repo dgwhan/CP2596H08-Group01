@@ -2,10 +2,15 @@ package com.example.logistics.accountant.controller;
 
 import com.example.logistics.accountant.dto.PayrollPeriodForm;
 import com.example.logistics.accountant.dto.PayrollPeriodDetail;
+import com.example.logistics.accountant.dto.PayrollLineItemPage;
+import com.example.logistics.accountant.dto.PayrollStaffDetail;
 import com.example.logistics.accountant.dto.PayrollPeriodListView;
+import com.example.logistics.accountant.dto.PayLineRequest;
 import com.example.logistics.accountant.service.PayrollAdjustmentService;
-import com.example.logistics.accountant.service.PayrollPeriodService;
+import com.example.logistics.accountant.service.PayrollPeriodQueryService;
 import com.example.logistics.accountant.service.PayrollCalculationService;
+import com.example.logistics.accountant.service.PayrollPaymentService;
+import com.example.logistics.accountant.service.PayrollLifecycleService;
 import com.example.logistics.common.ui.BreadcrumbItem;
 import com.example.logistics.entities.enums.PayrollStatus;
 import jakarta.validation.Valid;
@@ -19,6 +24,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.security.Principal;
@@ -28,14 +34,18 @@ import jakarta.servlet.http.HttpServletResponse;
 @RequestMapping("/payroll/periods")
 @RequiredArgsConstructor
 public class PayrollPeriodController {
-    private final PayrollPeriodService service;
+    private final PayrollPeriodQueryService service;
     private final PayrollCalculationService calculation;
     private final PayrollAdjustmentService adjustmentService;
+    private final PayrollPaymentService paymentService;
+    private final PayrollLifecycleService lifecycle;
 
     @GetMapping
     public String index(@RequestParam(required = false) PayrollStatus status,
             @RequestParam(required = false) String type,
-            Model model) {
+            Model model, Principal principal) {
+        lifecycle.ensureCurrentMonthPeriods(principal.getName());
+        model.addAttribute("latePayrollWork", service.lateRecordedWork());
         if (!model.containsAttribute("periodForm"))
             model.addAttribute("periodForm", new PayrollPeriodForm());
         addPageData(model, status, type);
@@ -46,17 +56,17 @@ public class PayrollPeriodController {
     public String detail(@PathVariable Long id, Model model, RedirectAttributes redirect) {
         try {
             try {
-                calculation.refresh(id);
+                model.addAttribute("missingPolicyWork", calculation.refresh(id));
             } catch (IllegalArgumentException ex) {
                 model.addAttribute("error", ex.getMessage()); // e.g. no pay policy for a date
             }
             PayrollPeriodDetail detail = service.detail(id);
             model.addAttribute("detail", detail);
+            model.addAttribute("canClosePeriod", service.canClosePeriod(detail.period()));
             model.addAttribute("closedSourcePeriods", adjustmentService.listClosedSourcePeriods(id));
             model.addAttribute("pageTitle", "Payroll period details");
             model.addAttribute("activeMenu", "acc-payroll-periods");
             model.addAttribute("breadcrumbs", java.util.List.of(
-                    BreadcrumbItem.link("Finance", "/finance"),
                     BreadcrumbItem.link("Payroll periods", "/payroll/periods"),
                     BreadcrumbItem.current("Period #" + id)));
             return "accountant/pages/payroll-period-detail";
@@ -66,10 +76,50 @@ public class PayrollPeriodController {
         }
     }
 
+    @GetMapping("/{id}/lines/{lineId}")
+    public String lineDetail(@PathVariable Long id, @PathVariable Long lineId,
+            Model model, RedirectAttributes redirect) {
+        try {
+            try {
+                model.addAttribute("missingPolicyWork", calculation.refresh(id));
+            } catch (IllegalArgumentException ex) {
+                model.addAttribute("error", ex.getMessage());
+            }
+            PayrollStaffDetail staffDetail = service.lineDetail(id, lineId);
+            var staff = staffDetail.lineDetail().line().getStaff();
+            String staffLabel = staff.getFullName() != null && !staff.getFullName().isBlank()
+                    ? staff.getFullName()
+                    : staff.getUser().getEmail();
+            model.addAttribute("staffDetail", staffDetail);
+            model.addAttribute("closedSourcePeriods", adjustmentService.listClosedSourcePeriods(id));
+            model.addAttribute("pageTitle", "Staff payroll details");
+            model.addAttribute("activeMenu", "acc-payroll-periods");
+            model.addAttribute("breadcrumbs", java.util.List.of(
+                    BreadcrumbItem.link("Payroll periods", "/payroll/periods"),
+                    BreadcrumbItem.link("Period #" + id, "/payroll/periods/" + id),
+                    BreadcrumbItem.current(staffLabel)));
+            return "accountant/pages/payroll-line-detail";
+        } catch (IllegalArgumentException ex) {
+            redirect.addFlashAttribute("error", ex.getMessage());
+            return "redirect:/payroll/periods/" + id;
+        }
+    }
+
+    @GetMapping(value = "/{id}/lines/{lineId}/items", produces = "application/json")
+    @ResponseBody
+    public PayrollLineItemPage lineItems(@PathVariable Long id,
+                                         @PathVariable Long lineId,
+                                         @RequestParam(defaultValue = "ORDER") String category,
+                                         @RequestParam(defaultValue = "") String q,
+                                         @RequestParam(defaultValue = "0") int page,
+                                         @RequestParam(defaultValue = "20") int size) {
+        return service.lineItemsPage(id, lineId, category, q, page, size);
+    }
+
     @PostMapping("/{id}/cancel")
     public String cancel(@PathVariable Long id, Principal principal, RedirectAttributes redirect) {
         try {
-            service.cancel(id, principal.getName());
+            lifecycle.cancel(id, principal.getName());
             redirect.addFlashAttribute("ok", "Payroll period cancelled.");
         } catch (IllegalArgumentException | IllegalStateException ex) {
             redirect.addFlashAttribute("error", ex.getMessage());
@@ -80,7 +130,7 @@ public class PayrollPeriodController {
     @PostMapping("/{id}/close")
     public String close(@PathVariable Long id, Principal principal, RedirectAttributes redirect) {
         try {
-            service.close(id, principal.getName());
+            lifecycle.close(id, principal.getName());
             redirect.addFlashAttribute("ok", "Payroll period closed.");
         } catch (IllegalArgumentException | IllegalStateException ex) {
             redirect.addFlashAttribute("error", ex.getMessage());
@@ -90,16 +140,23 @@ public class PayrollPeriodController {
 
     @PostMapping("/{id}/lines/{lineId}/pay")
     public String payLine(@PathVariable Long id, @PathVariable Long lineId,
-            @RequestParam @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate paidDate,
-            @RequestParam String method, @RequestParam String reference,
+            @Valid @ModelAttribute PayLineRequest request, BindingResult binding,
+            @RequestParam(defaultValue = "period") String returnTo,
             Principal principal, RedirectAttributes redirect) {
+        String target = "line".equals(returnTo)
+                ? "redirect:/payroll/periods/" + id + "/lines/" + lineId
+                : "redirect:/payroll/periods/" + id;
+        if (binding.hasErrors()) {
+            redirect.addFlashAttribute("error", "Enter a valid payment date, method, and reference.");
+            return target;
+        }
         try {
-            service.payLine(id, lineId, paidDate, method, reference, principal.getName());
+            paymentService.payLine(id, lineId, request, principal.getName());
             redirect.addFlashAttribute("ok", "Payment confirmed.");
         } catch (IllegalArgumentException | IllegalStateException ex) {
             redirect.addFlashAttribute("error", ex.getMessage());
         }
-        return "redirect:/payroll/periods/" + id;
+        return target;
     }
 
     @PostMapping("/{id}/lines/{lineId}/adjustments")
@@ -107,6 +164,7 @@ public class PayrollPeriodController {
             @RequestParam java.math.BigDecimal amount,
             @RequestParam String reason,
             @RequestParam(required = false) Long sourcePeriodId,
+            @RequestParam(defaultValue = "period") String returnTo,
             Principal principal, RedirectAttributes redirect) {
         try {
             adjustmentService.addAdjustment(id, lineId, amount, reason, sourcePeriodId, principal.getName());
@@ -114,12 +172,15 @@ public class PayrollPeriodController {
         } catch (IllegalArgumentException | IllegalStateException ex) {
             redirect.addFlashAttribute("error", ex.getMessage());
         }
-        return "redirect:/payroll/periods/" + id;
+        return "line".equals(returnTo)
+                ? "redirect:/payroll/periods/" + id + "/lines/" + lineId
+                : "redirect:/payroll/periods/" + id;
     }
 
     @PostMapping("/{id}/lines/{lineId}/adjustments/{adjustmentId}/delete")
     public String deleteAdjustment(@PathVariable Long id, @PathVariable Long lineId,
             @PathVariable Long adjustmentId,
+            @RequestParam(defaultValue = "period") String returnTo,
             Principal principal, RedirectAttributes redirect) {
         try {
             adjustmentService.deleteAdjustment(id, lineId, adjustmentId, principal.getName());
@@ -127,7 +188,9 @@ public class PayrollPeriodController {
         } catch (IllegalArgumentException | IllegalStateException ex) {
             redirect.addFlashAttribute("error", ex.getMessage());
         }
-        return "redirect:/payroll/periods/" + id;
+        return "line".equals(returnTo)
+                ? "redirect:/payroll/periods/" + id + "/lines/" + lineId
+                : "redirect:/payroll/periods/" + id;
     }
 
     @GetMapping(value = "/{id}/export.csv", produces = "text/csv")
@@ -150,7 +213,7 @@ public class PayrollPeriodController {
             return "accountant/pages/payroll-periods";
         }
         try {
-            service.open(form, principal.getName());
+            lifecycle.open(form, principal.getName());
             redirect.addFlashAttribute("ok", "Draft payroll period opened.");
             return "redirect:/payroll/periods";
         } catch (IllegalArgumentException | IllegalStateException ex) {

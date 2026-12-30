@@ -1,7 +1,6 @@
 package com.example.logistics.accountant.service;
 
 import com.example.logistics.accountant.dto.BonusTierForm;
-import com.example.logistics.accountant.dto.EventAdjustmentForm;
 import com.example.logistics.accountant.dto.PayPolicyForm;
 import com.example.logistics.accountant.dto.PayPolicyForm.AllowanceMode;
 import com.example.logistics.accountant.dto.PayPolicyForm.BonusMetric;
@@ -30,7 +29,6 @@ public class PayPolicyFormService {
         form.setPerTripAmount(policy.getPerTripAmount());
         mapBonus(policy.getBonusRule(), form);
         mapAllowance(policy.getAllowanceRule(), form);
-        mapAdjustments(policy.getPenaltyRule(), form);
         mapExtras(policy, form);
         padTiers(form);
         return form;
@@ -101,27 +99,4 @@ public class PayPolicyFormService {
         }
     }
 
-    private static void mapAdjustments(Map<String, Object> rule, PayPolicyForm form) {
-        form.getEventAdjustments().clear();
-        if (rule == null) return;
-        Object custom = rule.get("adjustments");
-        if (custom instanceof List<?> values) {
-            for (Object value : values) {
-                if (value instanceof Map<?, ?> item && item.get("name") != null && item.get("amount") != null) {
-                    form.getEventAdjustments().add(new EventAdjustmentForm(String.valueOf(item.get("name")),
-                            new BigDecimal(item.get("amount").toString())));
-                }
-            }
-        } else {
-            addLegacyAdjustment(rule, form, ItemType.PENALTY_VIOLATION, "Violation-related adjustment");
-        }
-    }
-
-    private static void addLegacyAdjustment(Map<String, Object> rule, PayPolicyForm form, ItemType type, String label) {
-        if (rule.containsKey(type.name())) {
-            Object amount = rule.get(type.name());
-            form.getEventAdjustments().add(new EventAdjustmentForm(label,
-                    amount == null ? BigDecimal.ZERO : new BigDecimal(amount.toString())));
-        }
-    }
 }

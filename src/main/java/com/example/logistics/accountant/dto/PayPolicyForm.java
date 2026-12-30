@@ -63,8 +63,6 @@ public class PayPolicyForm {
     @Digits(integer = 12, fraction = 2)
     private BigDecimal allowanceAmount;
 
-    private List<@Valid EventAdjustmentForm> eventAdjustments = new ArrayList<>();
-
     /** Drivers are paid per trip, shippers per order; drops whatever does not apply. */
     public void clearFieldsOutsideStaffType() {
         if (staffType == StaffType.DRIVER) {

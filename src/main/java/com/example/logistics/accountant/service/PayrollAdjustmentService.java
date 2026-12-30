@@ -4,7 +4,6 @@ import com.example.logistics.common.util.Forms;
 import com.example.logistics.accountant.repository.PayrollAdjustmentRepository;
 import com.example.logistics.accountant.repository.PayrollLineRepository;
 import com.example.logistics.accountant.repository.PayrollPeriodRepository;
-import com.example.logistics.auth.repository.UserAccountRepository;
 import com.example.logistics.common.audit.AuditService;
 import com.example.logistics.entities.PayrollAdjustment;
 import com.example.logistics.entities.PayrollLine;
@@ -31,14 +30,14 @@ public class PayrollAdjustmentService {
     private final PayrollAdjustmentRepository adjustments;
     private final PayrollLineRepository lines;
     private final PayrollPeriodRepository periods;
-    private final UserAccountRepository users;
+    private final PayrollAccessGuard access;
     private final AuditService audit;
 
     /** Adds a manual +/- adjustment to a draft payroll line, optionally referencing a closed/paid source period. */
     @Transactional
     public void addAdjustment(Long periodId, Long lineId, BigDecimal amount, String reason,
                               Long sourcePeriodId, String loginEmail) {
-        UserAccount actor = requireAccountant(loginEmail, "Only an Accountant can add payroll adjustments.");
+        UserAccount actor = access.requireAccountant(loginEmail);
         PayrollPeriod period = lockDraftPeriod(periodId);
         PayrollLine line = requirePeriodLine(period.getId(), lineId);
 
@@ -83,7 +82,7 @@ public class PayrollAdjustmentService {
     /** Deletes a manual adjustment from a draft payroll line and updates net pay. */
     @Transactional
     public void deleteAdjustment(Long periodId, Long lineId, Long adjustmentId, String loginEmail) {
-        UserAccount actor = requireAccountant(loginEmail, "Only an Accountant can remove payroll adjustments.");
+        UserAccount actor = access.requireAccountant(loginEmail);
         PayrollPeriod period = lockDraftPeriod(periodId);
         PayrollLine line = requirePeriodLine(period.getId(), lineId);
         PayrollAdjustment adjustment = adjustments.findByIdAndPayrollLineId(adjustmentId, lineId)
@@ -101,15 +100,6 @@ public class PayrollAdjustmentService {
     public List<PayrollPeriod> listClosedSourcePeriods(Long currentPeriodId) {
         return periods.findByStatusInAndIdNotOrderByFromDateDescIdDesc(
                 List.of(PayrollStatus.CLOSED, PayrollStatus.PAID), currentPeriodId);
-    }
-
-    private UserAccount requireAccountant(String loginEmail, String message) {
-        UserAccount actor = users.findByEmailIgnoreCase(loginEmail)
-                .orElseThrow(() -> new IllegalStateException("Could not identify the signed-in user."));
-        if (!"ACCOUNTANT".equals(actor.getRole().getCode())) {
-            throw new IllegalStateException(message);
-        }
-        return actor;
     }
 
     private PayrollPeriod lockDraftPeriod(Long periodId) {

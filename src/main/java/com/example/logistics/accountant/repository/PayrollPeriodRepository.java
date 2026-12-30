@@ -8,9 +8,12 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 public interface PayrollPeriodRepository extends JpaRepository<PayrollPeriod, Long> {
     List<PayrollPeriod> findAllByOrderByFromDateDescIdDesc();
+
+    Optional<PayrollPeriod> findByFromDateAndStaffType(LocalDate fromDate, com.example.logistics.entities.enums.StaffType staffType);
 
     List<PayrollPeriod> findByStatusInAndIdNotOrderByFromDateDescIdDesc(List<PayrollStatus> statuses, Long excludedId);
 

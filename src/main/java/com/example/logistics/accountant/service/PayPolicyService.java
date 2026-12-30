@@ -2,14 +2,12 @@ package com.example.logistics.accountant.service;
 
 import com.example.logistics.accountant.dto.PayPolicyForm;
 import com.example.logistics.accountant.dto.BonusTierForm;
-import com.example.logistics.accountant.dto.EventAdjustmentForm;
 import com.example.logistics.accountant.dto.PayPolicyAdjustmentRow;
 import com.example.logistics.accountant.dto.PayPolicyListItem;
 import com.example.logistics.accountant.dto.PolicyEffectivity;
 import com.example.logistics.accountant.dto.PayPolicyForm.AllowanceMode;
 import com.example.logistics.accountant.dto.PayPolicyForm.BonusMetric;
 import com.example.logistics.accountant.repository.PayPolicyRepository;
-import com.example.logistics.auth.repository.UserAccountRepository;
 import com.example.logistics.common.audit.AuditService;
 import com.example.logistics.common.ui.MoneyDisplay;
 import com.example.logistics.entities.PayPolicy;
@@ -23,7 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.ZoneId;
+import java.time.Clock;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,15 +33,14 @@ public class PayPolicyService {
     private static final String OVERLAP_CONSTRAINT = "ex_pay_policy_effective_overlap";
     private static final LocalDate OPEN_ENDED_POLICY_BOUND = LocalDate.of(9999, 12, 31);
 
-    private static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
-
     private final PayPolicyRepository policies;
-    private final UserAccountRepository users;
+    private final PayrollAccessGuard access;
     private final AuditService audit;
+    private final Clock payrollClock;
 
     @Transactional(readOnly = true)
     public List<PayPolicyListItem> list(StaffType staffTypeFilter, PolicyEffectivity effectivityFilter) {
-        LocalDate today = LocalDate.now(BUSINESS_ZONE);
+        LocalDate today = LocalDate.now(payrollClock);
         Set<Long> usedIds = policies.findPolicyIdsInUse(PayrollStatus.CANCELLED);
         Set<Long> referencedIds = policies.findReferencedPolicyIds();
         Set<Long> activeIds = policies.findPolicyIdsInActivePeriods(PayrollStatus.CANCELLED);
@@ -58,7 +55,7 @@ public class PayPolicyService {
     @Transactional(readOnly = true)
     public PayPolicyListItem getDetail(Long id) {
         PayPolicy policy = getById(id);
-        LocalDate today = LocalDate.now(BUSINESS_ZONE);
+        LocalDate today = LocalDate.now(payrollClock);
         boolean used = policies.isInUse(id, PayrollStatus.CANCELLED);
         boolean referenced = policies.isReferenced(id);
         boolean active = policies.findPolicyIdsInActivePeriods(PayrollStatus.CANCELLED).contains(id);
@@ -71,11 +68,11 @@ public class PayPolicyService {
         return new PayPolicyListItem(policy, used, effectivity(policy, today),
                 bonusSummary(policy.getBonusRule()), allowanceSummary(policy.getAllowanceRule()),
                 penaltySummary(policy.getPenaltyRule()), bonusListValue(policy.getBonusRule()),
-                allowanceListValue(policy.getAllowanceRule()), adjustmentCount(policy.getPenaltyRule()),
+                allowanceListValue(policy.getAllowanceRule()), penaltyCount(policy.getPenaltyRule()),
                 referenced, editable, editable && !referenced,
                 bonusCondition(policy.getBonusRule()), highestBonus(policy.getBonusRule()),
                 allowanceType(policy.getAllowanceRule()), ruleAmount(policy.getAllowanceRule()),
-                adjustmentRows(policy.getPenaltyRule()));
+                penaltyRows(policy.getPenaltyRule()));
     }
 
     @Transactional
@@ -157,7 +154,7 @@ public class PayPolicyService {
     @Transactional(readOnly = true)
     public boolean isEditable(Long id) {
         PayPolicy policy = getById(id);
-        return LocalDate.now(BUSINESS_ZONE).isBefore(policy.getEffectiveFrom())
+        return LocalDate.now(payrollClock).isBefore(policy.getEffectiveFrom())
                 && !policies.findPolicyIdsInActivePeriods(PayrollStatus.CANCELLED).contains(id);
     }
 
@@ -174,7 +171,7 @@ public class PayPolicyService {
         if (policies.isInUse(id, PayrollStatus.CANCELLED)) {
             throw new IllegalArgumentException("A policy used by a calculated payroll period cannot be deleted.");
         }
-        if (!LocalDate.now(BUSINESS_ZONE).isBefore(policy.getEffectiveFrom())) {
+        if (!LocalDate.now(payrollClock).isBefore(policy.getEffectiveFrom())) {
             throw new IllegalArgumentException("An effective policy cannot be deleted. Create a new policy to change future terms.");
         }
         if (policies.isReferenced(id)) {
@@ -196,7 +193,7 @@ public class PayPolicyService {
         if (policies.findPolicyIdsInActivePeriods(PayrollStatus.CANCELLED).contains(id)) {
             throw new IllegalArgumentException("This policy is attached to a draft payroll period and cannot be edited.");
         }
-        if (!LocalDate.now(BUSINESS_ZONE).isBefore(policy.getEffectiveFrom())) {
+        if (!LocalDate.now(payrollClock).isBefore(policy.getEffectiveFrom())) {
             throw new IllegalArgumentException("An effective policy cannot be edited. Create a new policy to change future terms.");
         }
 
@@ -255,12 +252,7 @@ public class PayPolicyService {
     }
 
     private UserAccount requireAccountant(String loginEmail) {
-        UserAccount actor = users.findByEmailIgnoreCase(loginEmail)
-                .orElseThrow(() -> new IllegalStateException("Could not identify the signed-in user."));
-        if (!"ACCOUNTANT".equals(actor.getRole().getCode())) {
-            throw new IllegalStateException("Only an Accountant can manage pay policies.");
-        }
-        return actor;
+        return access.requireAccountant(loginEmail);
     }
 
     private static PolicyEffectivity effectivity(PayPolicy policy, LocalDate today) {
@@ -306,19 +298,6 @@ public class PayPolicyService {
         }
 
         validateOptionalAmount(form.getAllowanceAmount(), "Allowance amount");
-        List<EventAdjustmentForm> adjustments = form.getEventAdjustments() == null ? List.of() : form.getEventAdjustments();
-        if (adjustments.size() > 20) throw new IllegalArgumentException("A policy can contain at most 20 event adjustments.");
-        java.util.Set<String> names = new java.util.HashSet<>();
-        for (EventAdjustmentForm adjustment : adjustments) {
-            if (adjustment == null || adjustment.getName() == null || adjustment.getName().isBlank()) {
-                throw new IllegalArgumentException("Enter a name for each event adjustment.");
-            }
-            if (adjustment.getName().trim().length() > 80) throw new IllegalArgumentException("Adjustment names must be 80 characters or fewer.");
-            if (!names.add(adjustment.getName().trim().toLowerCase(java.util.Locale.ROOT))) {
-                throw new IllegalArgumentException("Event adjustment names must be unique within a policy.");
-            }
-            validateAmount(adjustment.getAmount(), adjustment.getName());
-        }
     }
 
     private static void validateAmount(BigDecimal amount, String label) {
@@ -367,15 +346,6 @@ public class PayPolicyService {
 
     private static Map<String, Object> penaltyRule(PayPolicyForm form) {
         Map<String, Object> rule = new LinkedHashMap<>();
-        List<Map<String, Object>> adjustments = (form.getEventAdjustments() == null ? List.<EventAdjustmentForm>of() : form.getEventAdjustments())
-                .stream().filter(adjustment -> adjustment != null)
-                .map(adjustment -> {
-                    Map<String, Object> item = new LinkedHashMap<>();
-                    item.put("name", adjustment.getName().trim());
-                    item.put("amount", adjustment.getAmount());
-                    return item;
-                }).toList();
-        rule.put("adjustments", adjustments);
         if (form.getLatePenaltyAmount() != null) rule.put(ItemType.PENALTY_LATE.name(), form.getLatePenaltyAmount());
         if (form.getFailPenaltyAmount() != null) rule.put(ItemType.PENALTY_FAIL.name(), form.getFailPenaltyAmount());
         return rule;
@@ -412,21 +382,12 @@ public class PayPolicyService {
     private static String penaltySummary(Map<String, Object> rule) {
         if (rule == null) return "—";
         List<String> items = new java.util.ArrayList<>();
-        Object custom = rule.get("adjustments");
-        if (custom instanceof List<?> values) {
-            for (Object value : values) {
-                if (value instanceof Map<?, ?> item && item.get("name") != null && item.get("amount") != null) {
-                    items.add(item.get("name") + ": " + MoneyDisplay.vnd(new BigDecimal(item.get("amount").toString())));
-                }
-            }
-        }
-        for (ItemType type : List.of(ItemType.PENALTY_FAIL, ItemType.PENALTY_LATE, ItemType.PENALTY_VIOLATION)) {
+        for (ItemType type : List.of(ItemType.PENALTY_FAIL, ItemType.PENALTY_LATE)) {
             Object amount = rule.get(type.name());
             if (amount != null) {
                 String label = switch (type) {
-                    case PENALTY_FAIL -> "Failed delivery adjustment";
-                    case PENALTY_LATE -> "Late delivery adjustment";
-                    case PENALTY_VIOLATION -> "Violation-related adjustment";
+                    case PENALTY_FAIL -> "Failed delivery penalty";
+                    case PENALTY_LATE -> "Late delivery penalty";
                     default -> type.name();
                 };
                 items.add(label + ": " + MoneyDisplay.vnd(new BigDecimal(amount.toString())));
@@ -505,26 +466,15 @@ public class PayPolicyService {
         return String.join(" · ", parts);
     }
 
-    private static List<PayPolicyAdjustmentRow> adjustmentRows(Map<String, Object> rule) {
+    private static List<PayPolicyAdjustmentRow> penaltyRows(Map<String, Object> rule) {
         if (rule == null) return List.of();
         List<PayPolicyAdjustmentRow> rows = new java.util.ArrayList<>();
-        Object rawAdjustments = rule.get("adjustments");
-        if (rawAdjustments instanceof List<?> values) {
-            for (Object value : values) {
-                if (value instanceof Map<?, ?> item && item.get("name") != null && item.get("amount") != null) {
-                    rows.add(new PayPolicyAdjustmentRow(String.valueOf(item.get("name")),
-                            item.get("type") == null ? null : String.valueOf(item.get("type")),
-                            new BigDecimal(item.get("amount").toString())));
-                }
-            }
-        }
-        for (ItemType type : List.of(ItemType.PENALTY_FAIL, ItemType.PENALTY_LATE, ItemType.PENALTY_VIOLATION)) {
+        for (ItemType type : List.of(ItemType.PENALTY_FAIL, ItemType.PENALTY_LATE)) {
             Object amount = rule.get(type.name());
             if (amount != null) {
                 String label = switch (type) {
-                    case PENALTY_FAIL -> "Failed delivery adjustment";
-                    case PENALTY_LATE -> "Late delivery adjustment";
-                    case PENALTY_VIOLATION -> "Violation-related adjustment";
+                    case PENALTY_FAIL -> "Failed delivery penalty";
+                    case PENALTY_LATE -> "Late delivery penalty";
                     default -> type.name();
                 };
                 rows.add(new PayPolicyAdjustmentRow(label, "Deduction", new BigDecimal(amount.toString())));
@@ -537,12 +487,9 @@ public class PayPolicyService {
         return allowanceSummary(rule);
     }
 
-    private static String adjustmentCount(Map<String, Object> rule) {
+    private static String penaltyCount(Map<String, Object> rule) {
         if (rule == null) return "—";
-        Object rawAdjustments = rule.get("adjustments");
-        long count = rawAdjustments instanceof List<?> adjustments
-                ? adjustments.stream().filter(Map.class::isInstance).count() : 0;
-        count += List.of(ItemType.PENALTY_FAIL, ItemType.PENALTY_LATE, ItemType.PENALTY_VIOLATION).stream()
+        long count = List.of(ItemType.PENALTY_FAIL, ItemType.PENALTY_LATE).stream()
                 .filter(type -> rule.get(type.name()) != null)
                 .count();
         return count == 0 ? "—" : count + (count == 1 ? " rule" : " rules");

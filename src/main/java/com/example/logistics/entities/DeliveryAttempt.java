@@ -6,6 +6,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.type.SqlTypes;
 import java.time.Instant;
 
@@ -45,4 +46,8 @@ public class DeliveryAttempt {
 
     @Column(nullable = false)
     private Instant attemptedAt;
+
+    @CreationTimestamp
+    @Column(name = "recorded_at", nullable = false, updatable = false)
+    private Instant recordedAt;
 }

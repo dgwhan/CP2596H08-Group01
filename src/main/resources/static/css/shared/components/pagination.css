@@ -1,42 +1,109 @@
+/* Shared system pagination bar (supports both server <a> links and client <button> controls) */
 .pagination-bar,
 .pagination-pages {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: 6px;
+}
+
+.pagination-bar[hidden] {
+  display: none !important;
 }
 
 .pagination-bar {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  margin-top: var(--space-3);
-  padding: var(--space-3) var(--space-2);
-  border-top: 1px solid var(--border);
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 12px;
+  padding: 8px 0;
+  border-top: 0;
+  background: transparent;
   color: var(--text-muted);
   font-size: var(--fs-small);
   font-variant-numeric: tabular-nums;
 }
 
-.pagination-pages { justify-content: flex-end; }
+.pagination-pages {
+  justify-content: flex-end;
+}
+
 .pagination-link,
-.pagination-size {
-  color: var(--accent);
+.pagination-current {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  font-family: inherit;
+  font-size: var(--fs-small);
+  line-height: 1;
+  text-decoration: none;
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease, border-color var(--dur-fast) ease;
+}
+
+.pagination-link {
+  color: var(--text);
+  cursor: pointer;
+}
+
+.pagination-link:hover:not(:disabled):not(.is-disabled) {
+  background: var(--surface-subtle);
+  border-color: var(--border);
+  color: var(--accent-active);
   text-decoration: none;
 }
-.pagination-link:hover,
-.pagination-size:hover { text-decoration: underline; }
-.pagination-current {
-  color: var(--text);
-  font-weight: 700;
+
+.pagination-link:disabled,
+.pagination-link.is-disabled {
+  color: var(--text-muted);
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
 }
-.pagination-gap { color: var(--text-muted); }
+
+.pagination-current {
+  background: var(--info-soft);
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--border));
+  color: var(--accent-active);
+  font-weight: 600;
+}
+
+.pagination-gap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  color: var(--text-muted);
+}
+
 .pagination-size {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
   margin-left: var(--space-2);
   padding-left: var(--space-3);
   border-left: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  text-decoration: none;
   white-space: nowrap;
 }
 
+.pagination-size:hover {
+  color: var(--accent-active);
+  text-decoration: underline;
+}
+
 @media print {
-  .pagination-bar { display: none !important; }
+  .pagination-bar {
+    display: none !important;
+  }
 }
