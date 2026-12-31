@@ -215,6 +215,10 @@ public class FieldService {
     }
 
     private void proof(DeliveryAttempt attempt, MultipartFile photo, BigDecimal lat, BigDecimal lng) {
+        String name = photo.getOriginalFilename();
+        if (name == null || !name.toLowerCase(Locale.ROOT).matches(".*\\.(png|jpg|jpeg)")) {
+            throw new IllegalArgumentException("Attach a PNG or JPG delivery photo.");
+        }
         DeliveryProof p = new DeliveryProof();
         p.setAttempt(attempt);
         p.setProofType("PHOTO");

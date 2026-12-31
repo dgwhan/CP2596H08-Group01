@@ -5,12 +5,31 @@ import com.example.logistics.entities.enums.TripStopStatus;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 public interface TripShipmentRepository extends JpaRepository<TripShipment, Long> {
+    @EntityGraph(attributePaths = {"trip", "order", "order.pickupWard.province", "order.deliveryWard.province"})
+    @Query("select s from TripShipment s where s.id = :stopId and s.trip.id = :tripId")
+    Optional<TripShipment> findStopDetail(@Param("tripId") Long tripId, @Param("stopId") Long stopId);
+
+    @EntityGraph(attributePaths = {"order.pickupWard.province", "order.deliveryWard.province"})
+    @Query("""
+            select s from TripShipment s where s.trip.id = :tripId
+            and (:query = '' or locate(lower(:query), lower(s.order.waybillNo)) > 0)
+            and (:status = '' or cast(s.stopStatus as string) = :status)
+            """)
+    Page<TripShipment> searchStops(@Param("tripId") Long tripId, @Param("query") String query,
+                                   @Param("status") String status, Pageable pageable);
+
+    long countByTripId(Long tripId);
+    long countByTripIdAndStopStatus(Long tripId, TripStopStatus status);
+
     @EntityGraph(attributePaths = {"order.pickupWard.province", "order.deliveryWard.province"})
     List<TripShipment> findByTripIdOrderByStopSeq(Long tripId);
 

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Order details', 'exe-trips', ~{::section})}">
+<body>
+<section>
+  <a class="my-trip-detail-link" th:href="@{/my/trips/{id}(id=${trip.id},page=${returnPage},query=${returnQuery},status=${returnStatus})}">Back to trip</a>
+  <div class="page-header">
+    <div>
+      <h1 th:text="${order.waybillNo}"></h1>
+      <p class="page-header__meta" th:text="|${trip.tripCode} · Stop ${stop.stopSeq}|"></p>
+    </div>
+    <span th:replace="~{fragments/status-badge :: status(${order.status}, ${order.status.label})}"></span>
+  </div>
+  <div class="order-detail-section">
+    <h2>Delivery address</h2>
+    <p><strong th:text="${order.recipientName}"></strong> · <a class="my-trip-phone" th:href="|tel:${order.recipientPhone}|" th:text="${order.recipientPhone}"></a></p>
+    <p th:text="|${order.deliveryAddressLine}, ${order.deliveryWard.name}, ${order.deliveryWard.province.name}|"></p>
+  </div>
+  <div class="order-detail-section">
+    <h2>Pickup address</h2>
+    <p th:text="${order.pickupContact}"></p>
+    <p th:text="|${order.pickupAddressLine}, ${order.pickupWard.name}, ${order.pickupWard.province.name}|"></p>
+  </div>
+  <div class="order-detail-section">
+    <h2>Packages</h2>
+    <p th:text="|${order.packageCount} packages · ${order.actualWeightKg.stripTrailingZeros().toPlainString()} kg|"></p>
+    <div th:each="item : ${items}">
+      <p th:text="|${item.itemType}${item.description == null ? '' : ' · ' + item.description} · ${item.quantity} units|"></p>
+      <p class="field__help" th:text="|${item.lengthCm} × ${item.widthCm} × ${item.heightCm} cm|"></p>
+    </div>
+  </div>
+  <div class="order-detail-section">
+    <h2>COD</h2>
+    <p th:text="|Expected: ${#numbers.formatDecimal(order.codAmount, 1, 'COMMA', 0, 'POINT')} ₫|"></p>
+    <p th:if="${collection != null}" th:text="|Collected: ${#numbers.formatDecimal(collection.collectedAmount, 1, 'COMMA', 0, 'POINT')} ₫|"></p>
+  </div>
+  <div class="order-detail-section">
+    <h2>Order history</h2>
+    <div class="order-history-row" th:each="event : ${history}">
+      <strong th:text="${event.toStatus.label}"></strong>
+      <time th:datetime="${event.changedAt}" th:text="${#temporals.format(event.changedAt.atZone(T(java.time.ZoneId).of('Asia/Ho_Chi_Minh')), 'dd/MM/yyyy HH:mm')}"></time>
+    </div>
+  </div>
+</section>
+</body>
+</html>

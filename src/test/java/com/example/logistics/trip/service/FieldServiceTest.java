@@ -136,6 +136,51 @@ class FieldServiceTest {
     }
 
     @Test
+    void successfulDeliveryRecordsProofActualCodAndDeliveringStaff() {
+        order.setStatus(OrderStatus.OUT_FOR_DELIVERY);
+        order.setCodAmount(new BigDecimal("100000"));
+        MockMultipartFile photo = new MockMultipartFile("photo", "a.jpg", "image/jpeg", new byte[]{1});
+        when(documents.save(photo)).thenReturn("stored.jpg");
+        when(attempts.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        service.delivered("me@test", 1L, 7L, new BigDecimal("95000"), photo,
+                new BigDecimal("10.123456"), new BigDecimal("106.123456"));
+
+        verify(proofs).save(argThat(p -> "PHOTO".equals(p.getProofType()) && "stored.jpg".equals(p.getFileUrl())
+                && new BigDecimal("10.123456").equals(p.getLat()) && new BigDecimal("106.123456").equals(p.getLng())));
+        verify(cods).save(argThat(c -> c.getOrder() == order && c.getStaff() == me
+                && c.getStatus() == CodStatus.PENDING && c.getCollectedAmount().compareTo(new BigDecimal("95000")) == 0
+                && c.getDiffAmount().compareTo(new BigDecimal("-5000")) == 0));
+        assertThat(order.getDeliveredBy()).isSameAs(me);
+        verify(orderStatus).move(eq(order), eq(OrderStatus.DELIVERED), any(), isNull());
+        assertThat(stop.getStopStatus()).isEqualTo(TripStopStatus.COMPLETED);
+    }
+
+    @Test
+    void nonCodDeliveryWorksWithoutLocationOrCollection() {
+        order.setStatus(OrderStatus.OUT_FOR_DELIVERY);
+        MockMultipartFile photo = new MockMultipartFile("photo", "a.png", "image/png", new byte[]{1});
+        when(attempts.save(any())).thenAnswer(i -> i.getArgument(0));
+        service.delivered("me@test", 1L, 7L, null, photo, null, null);
+        verify(proofs).save(argThat(p -> p.getLat() == null && p.getLng() == null));
+        verifyNoInteractions(cods);
+        assertThat(order.getDeliveredBy()).isSameAs(me);
+    }
+
+    @Test
+    void deliveryRejectsDocumentsAndInvalidCod() {
+        order.setStatus(OrderStatus.OUT_FOR_DELIVERY);
+        order.setCodAmount(new BigDecimal("100000"));
+        MockMultipartFile pdf = new MockMultipartFile("photo", "a.pdf", "application/pdf", new byte[]{1});
+        assertThatThrownBy(() -> service.delivered("me@test", 1L, 7L, BigDecimal.TEN, pdf, null, null))
+                .hasMessageContaining("PNG or JPG");
+        MockMultipartFile photo = new MockMultipartFile("photo", "a.jpg", "image/jpeg", new byte[]{1});
+        assertThatThrownBy(() -> service.delivered("me@test", 1L, 7L, new BigDecimal("1.5"), photo, null, null))
+                .hasMessageContaining("COD");
+        verifyNoInteractions(cods, proofs, orderStatus);
+    }
+
+    @Test
     void onlyTheCrewCanWorkOnATripAndAStopIsDoneOnce() {
         order.setStatus(OrderStatus.CONFIRMED);
         StaffProfile other = new StaffProfile();
