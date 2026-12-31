@@ -147,12 +147,14 @@
               class="ar-clickable-row"
               data-ar-detail-kind="adjustment"
               th:data-direction="${a.direction}"
+              th:data-reference="${a.reference}"
               th:data-reason="${a.reason}"
               th:data-status="${a.status}"
               th:data-amount="${a.amount}"
               th:data-doc-url="${a.hasDocument ? '/receivables/invoices/' + invoiceId + '/documents/adjustments/' + a.id : ''}">
             <td class="ar-col-direction" th:text="${a.direction}"></td>
             <td class="ar-col-text">
+              <span class="subtext" th:text="|Ref. ${a.reference}|"></span>
               <span class="ar-clamp-2" th:text="${a.reason}"></span>
             </td>
             <td class="ar-col-status" th:text="${a.status}"></td>
@@ -168,6 +170,7 @@
         <span th:each="a : ${detail.adjustments}"
               data-ar-item="adjustment"
               th:data-direction="${a.direction}"
+              th:data-reference="${a.reference}"
               th:data-reason="${a.reason}"
               th:data-status="${a.status}"
               th:data-amount="${a.amount}"

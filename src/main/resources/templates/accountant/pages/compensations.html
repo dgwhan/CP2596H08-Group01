@@ -3,50 +3,62 @@
       th:replace="~{shared/layout/base :: page('Receivables', 'acc-receivables-compensations', ~{::section})}">
 <body>
 <section class="pricing-page payroll-ui receivables-page">
-  <link rel="stylesheet" th:href="@{/accountant/styles/receivables-invoices.css}">
-
   <div class="page-header">
     <div>
-      <h1>Pending compensation</h1>
-      <p class="page-header__meta">Compensation approved for customer complaints. Book each one as a decrease on an open invoice.</p>
+      <h1>Compensation</h1>
+      <p class="page-header__meta">Track approved compensation and invoice adjustments.</p>
     </div>
   </div>
-
   <div th:replace="~{shared/components/toast-region :: toastRegion}"></div>
-
-  <div class="card">
-    <div class="table-wrap">
-      <table class="table">
-        <thead><tr><th>Complaint</th><th>Customer</th><th>Order</th><th class="num">Amount</th><th>Book on invoice</th></tr></thead>
-        <tbody>
-          <tr th:each="row : ${rows}" th:with="c=${row.compensation}">
-            <td><span class="code" th:text="${c.complaint.complaintNo}"></span>
-              <div class="field__help" th:text="${c.complaint.complaintType.label}"></div></td>
-            <td th:text="${c.complaint.order.customer.name}"></td>
-            <td class="code" th:text="${c.complaint.order.waybillNo}"></td>
-            <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(c.amount)}"></td>
-            <td>
-              <span th:if="${#lists.isEmpty(row.invoices)}">No open invoice covers this amount. Keep it for the next COD settlement.</span>
-              <form method="post" th:unless="${#lists.isEmpty(row.invoices)}" th:action="@{/receivables/compensations/{id}/book(id=${c.id})}">
-                <div class="field">
-                  <label class="field__label" th:for="|invoice-${c.id}|">Invoice</label>
-                  <select class="select" th:id="|invoice-${c.id}|" name="invoiceId" required>
-                    <option th:each="i : ${row.invoices}" th:value="${i.invoice.id}"
-                            th:text="|${i.invoice.invoiceNo}, balance ${T(com.example.logistics.common.ui.MoneyDisplay).vnd(i.balance)}|"></option>
-                  </select>
-                </div>
-                <div class="field">
-                  <label class="field__label" th:for="|reason-${c.id}|">Reason</label>
-                  <input class="input" th:id="|reason-${c.id}|" name="reason" required maxlength="230">
-                </div>
-                <button class="btn btn--primary btn--sm" type="submit">Create adjustment</button>
-              </form>
-            </td>
+  <div class="surface workspace-section">
+    <form class="filter-bar" method="get" th:action="@{/receivables/compensations}">
+      <label>Search
+        <input class="input" type="search" name="q" maxlength="100" th:value="${query}"
+               placeholder="Complaint, customer, or waybill">
+      </label>
+      <input type="hidden" name="tab" th:value="${processed ? 'PROCESSED' : 'PENDING'}">
+      <button class="btn btn--secondary" type="submit">Filter</button>
+      <a class="btn btn--ghost" th:href="@{/receivables/compensations(tab=${processed ? 'PROCESSED' : 'PENDING'})}">Clear</a>
+    </form>
+    <nav class="tab-strip tab-strip--flush" aria-label="Compensation status">
+      <a class="tab-strip__item" th:classappend="${!processed} ? 'is-active'"
+         th:attr="aria-current=${!processed ? 'page' : null}"
+         th:href="@{/receivables/compensations(tab='PENDING',q=${query})}">Pending</a>
+      <a class="tab-strip__item" th:classappend="${processed} ? 'is-active'"
+         th:attr="aria-current=${processed ? 'page' : null}"
+         th:href="@{/receivables/compensations(tab='PROCESSED',q=${query})}">Processed</a>
+    </nav>
+    <div th:replace="~{shared/components/data-table :: table(~{::#compensation-head}, ~{::#compensation-body}, 'compensations-table')}">
+      <table>
+        <thead id="compensation-head">
+          <tr><th>Complaint ref.</th><th>Customer</th><th>Waybill</th><th th:if="${processed}">Invoice</th><th class="num">Amount</th>
+            <th>Status</th><th class="table-action-col">Action</th></tr>
+        </thead>
+        <tbody id="compensation-body">
+          <tr th:if="${#lists.isEmpty(rows)}">
+            <td th:colspan="${processed ? 7 : 6}" class="table-empty-state"><strong>No compensation found.</strong></td>
           </tr>
-          <tr th:if="${#lists.isEmpty(rows)}"><td colspan="5">Nothing to book.</td></tr>
+          <tr th:each="row : ${rows}" th:with="compensation=${row.compensation}">
+            <td class="identifier-cell">
+              <strong th:text="${compensation.complaint.complaintNo}"></strong>
+              <span class="subtext" th:text="${compensation.complaint.complaintType.label}"></span>
+            </td>
+            <td class="entity-cell"><strong th:text="${compensation.complaint.order.customer.name}"></strong>
+              <span class="subtext" th:text="${compensation.complaint.order.customer.code}"></span></td>
+            <td class="identifier-cell" th:text="${compensation.complaint.order.waybillNo}"></td>
+            <td th:if="${processed}"><a class="table-action__link"
+                th:href="@{/receivables/invoices/{id}(id=${compensation.invoice.id},view='adjustments')}"
+                th:text="${compensation.invoice.invoiceNo}"></a></td>
+            <td class="num amount-emphasis" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(compensation.amount)}"></td>
+            <td><span th:replace="~{fragments/status-badge :: status(${processed ? 'ISSUED' : 'APPROVED'}, ${processed ? 'Processed' : 'Approved'})}"></span></td>
+            <td class="table-action-col"><a class="table-action__link"
+                th:href="@{/receivables/compensations/{id}(id=${compensation.id})}">Detail</a></td>
+          </tr>
         </tbody>
       </table>
     </div>
+    <footer class="pagination-bar" data-client-paginate="#compensation-body" data-page-size="20"
+            data-noun="compensations" hidden></footer>
   </div>
 </section>
 </body>

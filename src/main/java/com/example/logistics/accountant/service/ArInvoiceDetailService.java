@@ -9,6 +9,9 @@ import com.example.logistics.entities.enums.InvoiceStatus;
 import com.example.logistics.entities.enums.RequestStatus;
 import com.example.logistics.entities.enums.OrderStatus;
 import com.example.logistics.order.repository.OrderStatusHistoryRepository;
+import com.example.logistics.complaint.repository.CompensationRepository;
+import com.example.logistics.entities.Compensation;
+import com.example.logistics.entities.AdjustmentNote;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -35,13 +38,14 @@ public class ArInvoiceDetailService {
     private final ArAdjustmentNoteRepository adjustments;
     private final OrderStatusHistoryRepository history;
     private final ArDocumentService documents;
+    private final CompensationRepository compensations;
 
     public record Line(Long orderId, String waybill, LocalDate completedOn, BigDecimal fee, BigDecimal surcharge,
                        BigDecimal discount, BigDecimal total) {}
     public record OrderContext(Long customerId, Long contractId) {}
     public record Payment(Long allocationId, LocalDate date, String method, String reference,
                           BigDecimal amount, boolean hasDocument) {}
-    public record Adjustment(Long id, LocalDate date, String direction, String reason, String status,
+    public record Adjustment(Long id, LocalDate date, String direction, String reference, String reason, String status,
                              BigDecimal amount, boolean hasDocument) {}
     public record Detail(String invoiceNo, Long customerId, String customer, String contract,
                          LocalDate periodFrom, LocalDate periodTo,
@@ -96,6 +100,7 @@ public class ArInvoiceDetailService {
     public Optional<Detail> find(Long id) {
         return invoices.findById(id).map(invoice -> {
             var notes = adjustments.findByInvoiceIdOrderByCreatedAtAscIdAsc(id);
+            var linkedCompensations = compensations.findByInvoiceId(id);
             BigDecimal net = notes.stream().filter(n -> n.getStatus() == RequestStatus.APPROVED)
                     .map(n -> n.getDirection() == AdjustmentDirection.DECREASE ? n.getAmount().negate() : n.getAmount())
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -110,8 +115,16 @@ public class ArInvoiceDetailService {
                             p.getPayment().getMethod(), p.getPayment().getReferenceNo(), p.getAmount(),
                             documents.isStored(p.getPayment().getDocumentUrl()))).toList(),
                     notes.stream().map(n -> new Adjustment(n.getId(),
-                            n.getCreatedAt().atZone(ZoneId.of("Asia/Ho_Chi_Minh")).toLocalDate(), n.getDirection().name(), n.getReason(),
+                            n.getCreatedAt().atZone(ZoneId.of("Asia/Ho_Chi_Minh")).toLocalDate(), n.getDirection().name(),
+                            adjustmentReference(n, linkedCompensations), n.getReason(),
                             n.getStatus().name(), n.getAmount(), documents.isStored(n.getDocumentUrl()))).toList());
         });
+    }
+
+    private static String adjustmentReference(AdjustmentNote note, List<Compensation> compensations) {
+        return compensations.stream()
+                .map(c -> c.getComplaint().getComplaintNo())
+                .filter(number -> note.getReason() != null && note.getReason().startsWith(number + ": "))
+                .findFirst().orElse("ADJ-" + note.getId());
     }
 }

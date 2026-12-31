@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Locale;
 
 /**
  * SND-4: hạch toán bồi thường đã duyệt bằng điều chỉnh giảm trên hóa đơn (ACC-3).
@@ -41,16 +42,49 @@ public class CompensationService {
 
     @Transactional(readOnly = true)
     public List<Unbooked> unbooked() {
+        return unbooked("");
+    }
+
+    @Transactional(readOnly = true)
+    public List<Unbooked> unbooked(String query) {
         List<ArInvoiceListItem> all = receivables.listView(null, null, "ALL").invoices();
+        String search = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
         return compensations.findByStatusOrderById(CompensationStatus.APPROVED).stream()
+                .filter(this::isUnbooked)
+                .filter(c -> matches(c, search))
                 .map(c -> new Unbooked(c, all.stream().filter(i -> covers(i, c)).toList())).toList();
+    }
+
+    /** Lists compensation already booked on an invoice. */
+    @Transactional(readOnly = true)
+    public List<Unbooked> processed(String query) {
+        String search = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+        return compensations.findByStatusOrderById(CompensationStatus.ISSUED).stream()
+                .filter(c -> c.getInvoice() != null)
+                .filter(c -> matches(c, search) || c.getInvoice().getInvoiceNo().toLowerCase(Locale.ROOT).contains(search))
+                .map(c -> new Unbooked(c, List.of())).toList();
+    }
+
+    /** Loads an approved compensation and the invoices available for booking. */
+    @Transactional(readOnly = true)
+    public Unbooked detail(Long id) {
+        Compensation compensation = compensations.findDetail(id)
+                .orElseThrow(() -> new IllegalArgumentException("Compensation not found."));
+        if (compensation.getStatus() == CompensationStatus.ISSUED && compensation.getInvoice() != null) {
+            return new Unbooked(compensation, List.of());
+        }
+        if (!isUnbooked(compensation)) {
+            throw new IllegalStateException("This compensation is no longer pending booking.");
+        }
+        return new Unbooked(compensation, receivables.listView(null, null, "ALL").invoices().stream()
+                .filter(i -> covers(i, compensation)).toList());
     }
 
     @Transactional
     public void book(String accountantEmail, Long compensationId, Long invoiceId, String reason) {
         Compensation c = compensations.lockById(compensationId)
                 .orElseThrow(() -> new IllegalArgumentException("Compensation not found."));
-        if (c.getStatus() != CompensationStatus.APPROVED) {
+        if (!isUnbooked(c)) {
             throw new IllegalStateException("This compensation was already booked.");
         }
         Invoice invoice = invoices.lockById(invoiceId)
@@ -77,6 +111,20 @@ public class CompensationService {
         c.setStatus(CompensationStatus.ISSUED);
         audit.record(actor, "COMPENSATION", c.getId(), "BOOK", null, Map.of("complaintNo", complaintNo,
                 "invoiceNo", invoice.getInvoiceNo(), "amount", c.getAmount(), "reason", note.getReason()));
+    }
+
+    private boolean isUnbooked(Compensation compensation) {
+        return compensation.getStatus() == CompensationStatus.APPROVED
+                && compensation.getInvoice() == null && compensation.getStatement() == null;
+    }
+
+    private static boolean matches(Compensation compensation, String query) {
+        var complaint = compensation.getComplaint();
+        var order = complaint.getOrder();
+        return complaint.getComplaintNo().toLowerCase(Locale.ROOT).contains(query)
+                || order.getWaybillNo().toLowerCase(Locale.ROOT).contains(query)
+                || order.getCustomer().getName().toLowerCase(Locale.ROOT).contains(query)
+                || order.getCustomer().getCode().toLowerCase(Locale.ROOT).contains(query);
     }
 
     private static boolean covers(ArInvoiceListItem i, Compensation c) {
