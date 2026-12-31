@@ -99,8 +99,10 @@ class SenderFinanceIntegrationTest {
         page("/receivables/payment-proofs/" + proof + "/document", ACC);
         String approve = "/receivables/payment-proofs/" + proof + "/approve";
         mvc.perform(post(approve).with(me).with(csrf())).andExpect(status().isForbidden());
-        mvc.perform(post(approve).with(ACC).with(csrf())).andExpect(flash().attributeExists("ok"));
-        mvc.perform(post(approve).with(ACC).with(csrf())).andExpect(flash().attribute("error", containsString("already reviewed")));
+        mvc.perform(post(approve).param("amount", "100000").param("transactionDate", java.time.LocalDate.now().toString())
+                .param("bankReference", "BANK-" + proof).param("version", "0").with(ACC).with(csrf())).andExpect(flash().attributeExists("ok"));
+        mvc.perform(post(approve).param("amount", "100000").param("transactionDate", java.time.LocalDate.now().toString())
+                .param("bankReference", "BANK-" + proof).param("version", "0").with(ACC).with(csrf())).andExpect(flash().attribute("error", containsString("already reviewed")));
         assertThat(paid(invoice)).isEqualByComparingTo("100000");
         page("/sender/invoices/" + invoice, me).andExpect(content().string(allOf(containsString("200,000 ₫"),
                 containsString("Confirmed"), containsString("Bank transfer"))));
@@ -109,13 +111,15 @@ class SenderFinanceIntegrationTest {
         proof = one("select id from payment_proof where invoice_id = ? and status = 'PENDING'", invoice);
         // hóa đơn được trả bớt trong lúc chờ: không được ghi quá số còn nợ, chứng từ vẫn chờ
         jdbc.update("update invoice set paid_amount = 250000 where id = ?", invoice);
-        mvc.perform(post("/receivables/payment-proofs/" + proof + "/approve").with(ACC).with(csrf()))
+        mvc.perform(post("/receivables/payment-proofs/" + proof + "/approve").param("amount", "200000")
+                .param("transactionDate", java.time.LocalDate.now().toString()).param("bankReference", "BANK-" + proof)
+                .param("version", "0").with(ACC).with(csrf()))
                 .andExpect(flash().attribute("error", containsString("exceeds")));
         assertThat(paid(invoice)).isEqualByComparingTo("250000");
         mvc.perform(post("/receivables/payment-proofs/" + proof + "/reject").param("reason", "Wrong amount").with(ACC).with(csrf()))
                 .andExpect(flash().attributeExists("ok"));
         page("/sender/invoices/" + invoice, me).andExpect(content().string(allOf(containsString("Wrong amount"), containsString("Send slip"))));
-        page("/receivables/payment-proofs", ACC).andExpect(content().string(containsString("Wrong amount")));
+        page("/receivables/payment-proofs?status=REJECTED", ACC).andExpect(content().string(containsString("INV-T" + invoice)));
     }
 
     @Test

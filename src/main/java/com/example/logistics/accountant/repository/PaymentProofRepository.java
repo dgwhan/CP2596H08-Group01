@@ -13,6 +13,25 @@ import java.util.List;
 import java.util.Optional;
 
 public interface PaymentProofRepository extends JpaRepository<PaymentProof, Long> {
+    boolean existsByBankReferenceIgnoreCase(String bankReference);
+
+    long countByStatus(RequestStatus status);
+
+    @EntityGraph(attributePaths = {"invoice.customer", "reviewedBy"})
+    @Query("select p from PaymentProof p where p.id = :id")
+    Optional<PaymentProof> findDetail(@Param("id") Long id);
+
+    @EntityGraph(attributePaths = {"invoice.customer", "reviewedBy"})
+    @Query("""
+            select p from PaymentProof p
+            where p.status = :status
+              and (lower(p.invoice.invoiceNo) like concat('%', :query, '%')
+                or lower(p.invoice.customer.name) like concat('%', :query, '%')
+                or lower(p.invoice.customer.code) like concat('%', :query, '%'))
+            order by p.createdAt desc, p.id desc
+            """)
+    org.springframework.data.domain.Page<PaymentProof> search(@Param("status") RequestStatus status,
+            @Param("query") String query, org.springframework.data.domain.Pageable pageable);
     boolean existsByInvoiceIdAndStatus(Long invoiceId, RequestStatus status);
 
     List<PaymentProof> findByInvoiceIdOrderByIdDesc(Long invoiceId);

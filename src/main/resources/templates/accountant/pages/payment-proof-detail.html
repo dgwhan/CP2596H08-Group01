@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Receivables', 'acc-receivables-proofs', ~{::section})}">
+<body>
+<section class="pricing-page payroll-ui receivables-page payment-verification">
+  <link rel="stylesheet" th:href="@{/accountant/styles/payment-verification.css}">
+  <header class="page-header">
+    <div>
+      <h1>Payment verification</h1>
+      <p class="page-header__meta" th:text="|${invoice.invoiceNo} · ${invoiceContext.sender.name}|"></p>
+      <dl class="verification-totals" aria-label="Invoice balance">
+        <div><dt>Invoice total</dt><dd th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(invoiceContext.invoice.balance.add(invoice.paidAmount))}"></dd></div>
+        <div><dt>Paid</dt><dd th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(invoice.paidAmount)}"></dd></div>
+        <div class="verification-totals__outstanding"><dt>Outstanding</dt><dd th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(invoiceContext.invoice.balance)}"></dd></div>
+      </dl>
+    </div>
+    <a class="btn btn--secondary" th:href="@{/receivables/payment-proofs}">Back to slips</a>
+  </header>
+  <div th:replace="~{fragments/flash :: flash}"></div>
+  <div class="payment-verification-layout">
+    <div class="verification-section" aria-labelledby="slip-title">
+      <div class="verification-section__header">
+        <h2 id="slip-title">Submitted slip</h2>
+        <a class="btn btn--secondary btn--sm" target="_blank" rel="noopener"
+           th:href="@{/receivables/payment-proofs/{id}/document(id=${proof.id})}">Open slip</a>
+      </div>
+      <p class="verification-declared"><strong>Declared amount</strong>
+        <span th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(proof.amount)}"></span></p>
+      <p class="field__help" th:text="|Transfer date ${#temporals.format(proof.paidOn, 'dd/MM/yyyy')} · Ref. ${proof.referenceNo}|"></p>
+      <div class="verification-preview">
+        <img alt="Submitted payment slip" data-slip-preview
+             th:if="${!#strings.endsWith(#strings.toLowerCase(proof.documentUrl), '.pdf')}"
+             th:src="@{/receivables/payment-proofs/{id}/document(id=${proof.id})}">
+        <p data-preview-fallback
+           th:hidden="${!#strings.endsWith(#strings.toLowerCase(proof.documentUrl), '.pdf')}">Unable to preview document</p>
+      </div>
+    </div>
+    <div class="verification-section" th:if="${proof.status.name() == 'PENDING'}" aria-labelledby="verify-title">
+      <div class="verification-section__header"><h2 id="verify-title">Verify against bank statement</h2></div>
+      <form class="verification-form" method="post" th:action="@{/receivables/payment-proofs/{id}/approve(id=${proof.id})}"
+            th:attr="data-declared=${proof.amount.toPlainString()}">
+        <input type="hidden" name="version" th:value="${proof.version}">
+        <div class="verification-form__row">
+          <label>Amount on statement
+            <div class="money-input"><input class="input" name="amount" type="number" min="0.01" step="0.01" data-money-input required>
+              <span class="money-input__suffix">VND</span></div>
+          </label>
+          <label>Transaction date <input class="input" name="transactionDate" type="date" required></label>
+        </div>
+        <label>Bank reference <input class="input" name="bankReference" maxlength="50" required></label>
+        <p class="verification-warning" data-amount-warning hidden>The statement amount differs from the sender's declared amount.</p>
+        <div><button class="btn verification-confirm" type="submit">Confirm payment</button></div>
+      </form>
+      <form class="verification-reject" method="post" th:action="@{/receivables/payment-proofs/{id}/reject(id=${proof.id})}">
+        <label>Reason for rejecting <input class="input" name="reason" maxlength="255" required></label>
+        <button class="btn verification-reject__button" type="submit">Reject</button>
+      </form>
+    </div>
+    <div class="verification-section" th:unless="${proof.status.name() == 'PENDING'}">
+      <div class="verification-section__header"><h2>Review result</h2></div>
+      <p th:text="${proof.status.name() == 'APPROVED'} ? 'Confirmed' : 'Rejected'"></p>
+      <p class="field__help" th:if="${proof.reviewNote != null}" th:text="${proof.reviewNote}"></p>
+    </div>
+  </div>
+  <script>
+    const preview = document.querySelector('[data-slip-preview]');
+    const fallback = document.querySelector('[data-preview-fallback]');
+    if (preview && fallback) {
+      const showFallback = () => {
+        preview.hidden = true;
+        fallback.hidden = false;
+      };
+      preview.addEventListener('error', showFallback);
+      if (preview.complete && preview.naturalWidth === 0) showFallback();
+    }
+    const verificationForm = document.querySelector('[data-declared]');
+    if (verificationForm) {
+      const amount = verificationForm.querySelector('[data-money-input]');
+      const warning = verificationForm.querySelector('[data-amount-warning]');
+      verificationForm.addEventListener('input', (event) => {
+        if (event.target !== amount) return;
+        const value = window.KargoMoneyInput?.getValue(amount) ?? amount.value;
+        warning.hidden = value === '' || Number(value) === Number(verificationForm.dataset.declared);
+      });
+    }
+  </script>
+</section>
+</body>
+</html>

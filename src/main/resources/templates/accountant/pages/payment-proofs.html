@@ -3,63 +3,76 @@
       th:replace="~{shared/layout/base :: page('Receivables', 'acc-receivables-proofs', ~{::section})}">
 <body>
 <section class="pricing-page payroll-ui receivables-page">
-  <link rel="stylesheet" th:href="@{/accountant/styles/receivables-invoices.css}">
   <div class="page-header">
     <div>
       <h1>Payment verification</h1>
       <p class="page-header__meta">Check each slip against the bank statement. Confirming records the payment on the invoice.</p>
     </div>
   </div>
-  <div th:replace="~{fragments/flash :: flash}"></div>
-
-  <div class="card">
-    <div class="card__header"><h2>Waiting for review</h2></div>
-    <div class="table-wrap">
-      <table class="table">
-        <thead><tr><th>Customer</th><th>Invoice</th><th>Transfer</th><th class="num">Amount</th><th>Slip</th><th>Decision</th></tr></thead>
-        <tbody>
-          <tr th:each="p : ${pending}">
-            <td><strong th:text="${p.invoice.customer.name}"></strong><div class="field__help" th:text="${p.invoice.customer.code}"></div></td>
-            <td><a th:href="@{/receivables/invoices/{id}(id=${p.invoice.id})}" th:text="${p.invoice.invoiceNo}"></a></td>
-            <td><th:block th:text="${#temporals.format(p.paidOn, 'dd/MM/yyyy')}"/><div class="field__help" th:text="|Ref. ${p.referenceNo}|"></div></td>
-            <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(p.amount)}"></td>
-            <td><a target="_blank" rel="noopener" th:href="@{/receivables/payment-proofs/{id}/document(id=${p.id})}">Open</a></td>
-            <td>
-              <form method="post" th:action="@{/receivables/payment-proofs/{id}/approve(id=${p.id})}">
-                <button class="btn btn--primary btn--sm" type="submit">Confirm and record payment</button>
-              </form>
-              <form method="post" th:action="@{/receivables/payment-proofs/{id}/reject(id=${p.id})}">
-                <label class="field__label" th:for="|reason-${p.id}|">Reason for rejecting</label>
-                <input class="input" th:id="|reason-${p.id}|" name="reason" required maxlength="255">
-                <button class="btn btn--danger btn--sm" type="submit">Reject</button>
-              </form>
+  <div th:replace="~{shared/components/toast-region :: toastRegion}"></div>
+  <div class="surface workspace-section">
+    <form class="filter-bar" th:action="@{/receivables/payment-proofs}" method="get">
+      <label>Search
+        <input maxlength="100" class="input" type="search" name="q" th:value="${q}"
+               placeholder="Customer, code, or invoice no.">
+      </label>
+      <input type="hidden" name="status" th:value="${selected}">
+      <button class="btn btn--secondary" type="submit">Filter</button>
+      <a class="btn btn--ghost" th:href="@{/receivables/payment-proofs(status=${selected})}">Clear</a>
+    </form>
+    <nav class="tab-strip tab-strip--flush" aria-label="Payment verification status">
+      <a class="tab-strip__item" th:classappend="${selected == 'PENDING'} ? 'is-active'"
+         th:attr="aria-current=${selected == 'PENDING' ? 'page' : null}"
+         th:href="@{/receivables/payment-proofs(status='PENDING',q=${q})}" th:text="|Pending (${pendingCount})|">Pending</a>
+      <a class="tab-strip__item" th:classappend="${selected == 'APPROVED'} ? 'is-active'"
+         th:attr="aria-current=${selected == 'APPROVED' ? 'page' : null}"
+         th:href="@{/receivables/payment-proofs(status='APPROVED',q=${q})}">Confirmed</a>
+      <a class="tab-strip__item" th:classappend="${selected == 'REJECTED'} ? 'is-active'"
+         th:attr="aria-current=${selected == 'REJECTED' ? 'page' : null}"
+         th:href="@{/receivables/payment-proofs(status='REJECTED',q=${q})}">Rejected</a>
+    </nav>
+    <div th:replace="~{shared/components/data-table :: table(~{::#proofs-head}, ~{::#proofs-body}, 'payment-proofs-table')}">
+      <table>
+        <thead id="proofs-head">
+          <tr>
+            <th>Invoice no.</th><th>Customer</th><th class="num">Declared amount</th>
+            <th>Transfer date</th><th>Submitted</th><th>Status</th><th class="table-action-col">Action</th>
+          </tr>
+        </thead>
+        <tbody id="proofs-body">
+          <tr th:if="${results.empty}">
+            <td colspan="7" class="table-empty-state">
+              <strong>No payment slips match these filters.</strong>
+              <a class="btn btn--ghost" th:if="${!#strings.isEmpty(q)}"
+                 th:href="@{/receivables/payment-proofs(status=${selected})}">Clear filters</a>
             </td>
           </tr>
-          <tr th:if="${#lists.isEmpty(pending)}"><td colspan="6">Nothing to review.</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="card__header"><h2>Recently reviewed</h2></div>
-    <div class="table-wrap">
-      <table class="table">
-        <thead><tr><th>Customer</th><th>Invoice</th><th class="num">Amount</th><th>Result</th><th>By</th><th>Reason</th></tr></thead>
-        <tbody>
-          <tr th:each="p : ${done}">
-            <td th:text="${p.invoice.customer.name}"></td>
-            <td><a th:href="@{/receivables/invoices/{id}(id=${p.invoice.id})}" th:text="${p.invoice.invoiceNo}"></a></td>
-            <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(p.amount)}"></td>
-            <td><span class="badge" th:classappend="${p.status.name() == 'APPROVED'} ? 'badge--delivered' : 'badge--rejected'"
-                      th:text="${p.status.name() == 'APPROVED'} ? 'Confirmed' : 'Rejected'"></span></td>
-            <td th:text="${p.reviewedBy?.email}"></td>
-            <td th:text="${p.reviewNote}"></td>
+          <tr th:each="proof : ${results.content}">
+            <td class="identifier-cell" th:text="${proof.invoice.invoiceNo}"></td>
+            <td class="entity-cell">
+              <strong th:text="${proof.invoice.customer.name}" th:title="${proof.invoice.customer.name}"></strong>
+              <span class="subtext" th:text="${proof.invoice.customer.code}"></span>
+            </td>
+            <td class="num amount-emphasis" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(proof.amount)}"></td>
+            <td class="date-cell" th:text="${#temporals.format(proof.paidOn, 'dd/MM/yyyy')}"></td>
+            <td class="date-cell" th:text="${#temporals.format(proof.createdAt, 'dd/MM/yyyy')}"></td>
+            <td>
+              <span th:replace="~{fragments/status-badge :: status(${proof.status.name()}, ${proof.status.name() == 'APPROVED' ? 'Confirmed' : (proof.status.name() == 'REJECTED' ? 'Rejected' : 'Pending')})}"></span>
+            </td>
+            <td class="table-action-col">
+              <a class="table-action__link" th:href="@{/receivables/payment-proofs/{id}(id=${proof.id})}">Detail</a>
+            </td>
           </tr>
-          <tr th:if="${#lists.isEmpty(done)}"><td colspan="6">No reviews yet.</td></tr>
         </tbody>
       </table>
     </div>
+    <footer class="pagination-bar" th:if="${results.totalPages > 1}">
+      <a class="btn btn--ghost" th:if="${results.hasPrevious()}"
+         th:href="@{/receivables/payment-proofs(status=${selected},q=${q},page=${results.number - 1})}">Previous</a>
+      <span th:text="|Page ${results.number + 1} of ${results.totalPages}|"></span>
+      <a class="btn btn--ghost" th:if="${results.hasNext()}"
+         th:href="@{/receivables/payment-proofs(status=${selected},q=${q},page=${results.number + 1})}">Next</a>
+    </footer>
   </div>
 </section>
 </body>

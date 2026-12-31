@@ -17,7 +17,8 @@
   invoice?.addEventListener("change", updateBalance);
   updateBalance();
   fill.addEventListener("click", () => {
-    amount.value = fill.dataset.balance;
+    if (window.KargoMoneyInput) window.KargoMoneyInput.setValue(amount, fill.dataset.balance);
+    else amount.value = fill.dataset.balance;
     amount.focus();
   });
 })();
