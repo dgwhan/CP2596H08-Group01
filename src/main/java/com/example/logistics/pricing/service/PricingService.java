@@ -36,12 +36,13 @@ public class PricingService {
     private final FleetHubRepository hubs;
 
     /**
-     * Bảng giá của Accountant sẽ dùng để tính phí: hợp đồng đang chạy thì chỉ lấy bảng của hợp đồng, không thì bảng công khai.
+     * A customer with a contract only uses a signed contract price. Public pricing is for customers without a contract.
      * Rỗng: bảng chưa có hoặc hết hiệu lực, {@link #quote} cũng từ chối nên chưa gửi đơn được.
      */
     public Optional<PriceTable> priceTable(Customer customer, LocalDate today) {
-        if (customer.hasRunningContract(today)) {
-            return Optional.ofNullable(customer.getContract().getPriceTable())
+        if (customer.getContract() != null) {
+            if (!customer.getContract().priceScheduleCovers(today)) return Optional.empty();
+            return Optional.ofNullable(customer.getContract().priceTableOn(today))
                     .filter(t -> t.getStatus() == PriceStatus.ACTIVE && !today.isBefore(t.getEffectiveFrom())
                             && (t.getEffectiveTo() == null || !today.isAfter(t.getEffectiveTo())));
         }
@@ -58,30 +59,32 @@ public class PricingService {
         LocalDate pricingDate = request.pickupDate();
         Contract contract = sender.getContract();
         boolean activeContract = sender.hasRunningContract(pricingDate);
-        PriceTable table;
-        if (activeContract && contract.getPriceTable() != null) {
-            table = contract.getPriceTable();
-        } else if (activeContract) {
-            throw error("NO_EFFECTIVE_PRICE_TABLE", "Your contract has no price table yet.",
+        if (contract != null && !activeContract) {
+            throw error("NO_EFFECTIVE_PRICE_TABLE", "Your contract is not in effect on the pickup date. Please sign or renew your contract to continue.",
                     HttpStatus.UNPROCESSABLE_CONTENT);
-        } else {
-            table = priceTable(sender, pricingDate).orElseThrow(() -> error(
-                    "NO_EFFECTIVE_PRICE_TABLE", "No price table is in effect on the pickup date.", HttpStatus.UNPROCESSABLE_CONTENT));
         }
+        PriceTable table = priceTable(sender, pricingDate).orElseThrow(() -> error(
+                "NO_EFFECTIVE_PRICE_TABLE", contract == null
+                        ? "No public price table is in effect on the pickup date."
+                        : "Your signed contract price is not in effect on the pickup date. Please sign the next price term to continue.",
+                HttpStatus.UNPROCESSABLE_CONTENT));
         if (table.getStatus() != PriceStatus.ACTIVE || pricingDate.isBefore(table.getEffectiveFrom())
                 || (table.getEffectiveTo() != null && pricingDate.isAfter(table.getEffectiveTo()))) {
             throw error("NO_EFFECTIVE_PRICE_TABLE", "Your price table is not in effect on the pickup date.", HttpStatus.UNPROCESSABLE_CONTENT);
         }
-        return price(table, contract, activeContract, request);
+        return price(table, contract, activeContract, request,
+                activeContract ? contract.discountPctOn(pricingDate) : BigDecimal.ZERO);
     }
 
     /** SND-3: tính lại theo bảng giá và hợp đồng đã chốt trên đơn, kể cả khi bảng giá đó đã hết hiệu lực. */
     @Transactional(readOnly = true)
     public QuoteResponse requote(ShipmentOrder order, QuoteRequest request) {
-        return price(order.getPriceTable(), order.getContract(), order.getContract() != null, request);
+        return price(order.getPriceTable(), order.getContract(), order.getContract() != null, request,
+                order.getContractDiscountPct());
     }
 
-    private QuoteResponse price(PriceTable table, Contract contract, boolean activeContract, QuoteRequest request) {
+    private QuoteResponse price(PriceTable table, Contract contract, boolean activeContract, QuoteRequest request,
+                                BigDecimal discountPct) {
         LocalDate pricingDate = request.pickupDate();
         WardCatalog pickup = wards.findByCodeIgnoreCaseAndIsActiveTrue(request.pickupWardCode())
                 .orElseThrow(() -> error("WARD_NOT_FOUND", "The pickup ward was not found.", HttpStatus.NOT_FOUND));
@@ -167,15 +170,17 @@ public class PricingService {
                     surcharge.getValue(), amount));
         }
 
-        BigDecimal discountPct = activeContract ? contract.getDiscountPct() : BigDecimal.ZERO;
-        if (discountPct != null && discountPct.signum() > 0) {
-            throw error("DISCOUNT_RULE_UNCONFIRMED",
-                    "Your contract discount is not set up for pricing yet. Please contact KARGO.",
-                    HttpStatus.UNPROCESSABLE_CONTENT);
-        }
+        if (!activeContract) discountPct = BigDecimal.ZERO;
         long surchargeTotal = lines.stream().filter(line -> "SURCHARGE".equals(line.lineType()))
                 .mapToLong(QuoteResponse.FeeLine::amountVnd).sum();
-        long total = transportVnd + surchargeTotal;
+        long discountVnd = discountPct == null || discountPct.signum() <= 0 ? 0
+                : wholeVnd(BigDecimal.valueOf(transportVnd).multiply(discountPct)
+                .divide(HUNDRED, 8, RoundingMode.HALF_UP));
+        if (discountVnd > 0) {
+            lines.add(new QuoteResponse.FeeLine("CONTRACT_DISCOUNT", "Contract discount", "DISCOUNT",
+                    "PERCENT", transportVnd, discountPct, -discountVnd));
+        }
+        long total = transportVnd + surchargeTotal - discountVnd;
 
         return new QuoteResponse(UUID.randomUUID().toString(), "VND",
                 new QuoteResponse.PriceTableInfo(table.getId(), table.getCode(), table.getEffectiveFrom(),
@@ -183,7 +188,7 @@ public class PricingService {
                 new QuoteResponse.Route(pickup.getZone().getCode(), delivery.getZone().getCode()),
                 new QuoteResponse.Weights(actualKg.setScale(3, RoundingMode.HALF_UP),
                         volumetricKg.setScale(3, RoundingMode.HALF_UP), chargeableKg),
-                transportVnd, List.copyOf(lines), 0,
+                transportVnd, List.copyOf(lines), discountVnd,
                 new QuoteResponse.Tax(null, null, null), total,
                 List.of("VAT is not configured in the price table."));
     }

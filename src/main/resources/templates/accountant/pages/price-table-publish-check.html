@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Review price table', 'acc-pricing', ~{::section})}">
+<body>
+<section class="pricing-page">
+  <div class="page-header">
+    <div>
+      <p class="breadcrumb"><a th:href="@{/price-table-list}">Price tables</a> / <span th:text="${table.code}">BG-03</span></p>
+      <h1>Check before publishing</h1>
+      <p class="page-header__meta" th:text="|${table.name} · ${table.effectiveFrom} – ${table.effectiveTo != null ? table.effectiveTo : 'open ended'}|"></p>
+    </div>
+  </div>
+  <div th:replace="~{shared/components/toast-region :: toastRegion}"></div>
+  <div class="alert" th:classappend="${#lists.isEmpty(checks.?[!passed])} ? ' alert--success' : ' alert--danger'" role="status">
+    <strong th:text="${#lists.isEmpty(checks.?[!passed])} ? 'Ready to publish' : 'Cannot publish yet: fix the failed checks'">Check result</strong>
+  </div>
+  <div class="surface table-wrap">
+    <table class="table">
+      <thead><tr><th>Check</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr th:each="check : ${checks}">
+          <td th:text="${check.check}">Check</td>
+          <td><span class="badge" th:classappend="${check.passed} ? 'badge--delivered' : 'badge--cancelled'"
+                    th:text="${check.result}">Passed</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="text-muted">After publishing, the price table is read-only. Publishing does not assign it to a contract.</p>
+  <div class="btn-group">
+    <a class="btn btn--secondary" th:href="@{/price-table-list/{id}(id=${table.id})}">Back to edit</a>
+    <form th:if="${table.status.name() == 'DRAFT' and #lists.isEmpty(checks.?[!passed])}"
+          method="post" th:action="@{/price-table-list/{id}/activate(id=${table.id})}">
+      <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+      <button class="btn btn--primary" type="submit">Publish</button>
+    </form>
+    <a class="btn btn--primary" th:if="${table.status.name() == 'ACTIVE'}"
+       th:href="@{/price-table-list/{id}(id=${table.id})}">View published table</a>
+  </div>
+</section>
+</body>
+</html>

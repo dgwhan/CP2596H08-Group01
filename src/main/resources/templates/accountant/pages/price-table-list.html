@@ -100,14 +100,10 @@
                         th:action="@{/price-table-list/{id}/duplicate(id=${t.id})}" method="post">
                     <button class="row-actions-menu__item" type="submit">Duplicate as draft</button>
                   </form>
-                  <form th:if="${t.status.name() == 'DRAFT'}"
-                        th:action="@{/price-table-list/{id}/activate(id=${t.id})}" method="post">
-                    <button class="row-actions-menu__item" type="submit">Activate</button>
-                  </form>
-                  <form th:if="${t.status.name() == 'ACTIVE'}"
-                        th:action="@{/price-table-list/{id}/expire(id=${t.id})}" method="post">
-                    <button class="row-actions-menu__item" type="submit">Expire</button>
-                  </form>
+                  <a class="row-actions-menu__item" th:if="${t.status.name() == 'DRAFT'}"
+                     th:href="@{/price-table-list/{id}/publish-check(id=${t.id})}">Check and publish</a>
+                  <a class="row-actions-menu__item" th:if="${t.status.name() == 'ACTIVE'}"
+                     th:href="@{/price-table-list/{id}/expire(id=${t.id})}">Expire</a>
                   <form th:if="${t.status.name() == 'DRAFT'}"
                         th:action="@{/price-table-list/{id}/delete(id=${t.id})}" method="post"
                         onsubmit="return confirm('Delete this draft price table?');">

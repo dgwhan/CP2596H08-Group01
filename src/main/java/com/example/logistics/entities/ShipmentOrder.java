@@ -127,6 +127,9 @@ public class ShipmentOrder extends BaseEntity {
     @Column(nullable = false, precision = 18, scale = 2)
     private BigDecimal discountAmount = BigDecimal.ZERO;
 
+    @Column(name = "contract_discount_pct", nullable = false, precision = 5, scale = 2)
+    private BigDecimal contractDiscountPct = BigDecimal.ZERO;
+
     @Column(nullable = false, precision = 18, scale = 2)
     private BigDecimal totalFee = BigDecimal.ZERO;
 

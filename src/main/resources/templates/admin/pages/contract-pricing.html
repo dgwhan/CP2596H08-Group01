@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Contract pricing', 'adm-contracts', ~{::section})}">
+<body>
+<section class="contract-pricing-page">
+  <link rel="stylesheet" th:href="@{/admin/styles/contract-pricing.css}">
+  <div class="page-header">
+    <div>
+      <h1>Contract price terms</h1>
+      <p class="page-header__meta">Set and confirm the next signed price table for each sender contract.</p>
+    </div>
+  </div>
+  <div th:replace="~{fragments/flash :: flash}"></div>
+
+  <div class="contract-pricing-layout" th:if="${selected != null}">
+    <aside class="contract-pricing-list card" aria-label="Contracts">
+      <h2>Contracts</h2>
+      <a class="contract-choice" th:each="c : ${contracts}"
+         th:classappend="${c.id == selected.id} ? ' is-active'"
+         th:href="@{/contracts(contractId=${c.id})}">
+        <strong th:text="${c.contractNo}">HD-001</strong>
+        <span th:text="${c.customer.name}">Sender</span>
+        <small th:text="${c.status}">ACTIVE</small>
+      </a>
+    </aside>
+
+    <div class="contract-pricing-main">
+      <section class="card contract-heading">
+        <div>
+          <p class="eyebrow">Contract and sender</p>
+          <h2 th:text="|${selected.contractNo} · ${selected.customer.name}|">HD-001 · Sender</h2>
+        </div>
+        <span class="badge" th:text="${selected.status}">ACTIVE</span>
+        <p class="contract-heading__period"
+           th:text="${selected.endDate == null} ? |${#temporals.format(selected.startDate, 'dd/MM/yyyy')} – open ended| : |${#temporals.format(selected.startDate, 'dd/MM/yyyy')} – ${#temporals.format(selected.endDate, 'dd/MM/yyyy')}|"></p>
+      </section>
+
+      <section class="card">
+        <div class="section-heading">
+          <div>
+            <h2>Price terms</h2>
+            <p>Only confirmed terms are used for new orders. A gap pauses order creation.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Price table</th><th>Applies</th><th>Discount</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr th:if="${selected.priceTable != null}">
+                <td><strong th:text="${selected.priceTable.code}">BG-02</strong></td>
+                <td th:text="${selected.priceTable.effectiveTo == null} ? |From ${#temporals.format(selected.priceTable.effectiveFrom, 'dd/MM/yyyy')}| : |${#temporals.format(selected.priceTable.effectiveFrom, 'dd/MM/yyyy')} – ${#temporals.format(selected.priceTable.effectiveTo, 'dd/MM/yyyy')}|"></td>
+                <td th:text="|${selected.discountPct ?: 0}%|">0%</td>
+                <td>
+                  <span class="badge badge--delivered"
+                        th:if="${selected.priceTable.status.name() == 'ACTIVE' and !selected.priceTable.effectiveFrom.isAfter(today) and (selected.priceTable.effectiveTo == null or !selected.priceTable.effectiveTo.isBefore(today))}">APPROVED · current</span>
+                  <span class="badge badge--cancelled" th:unless="${selected.priceTable.status.name() == 'ACTIVE' and !selected.priceTable.effectiveFrom.isAfter(today) and (selected.priceTable.effectiveTo == null or !selected.priceTable.effectiveTo.isBefore(today))}">EXPIRED · sender paused</span>
+                </td>
+              </tr>
+              <tr th:unless="${selected.priceTable != null}"><td colspan="4">No current price table is assigned to this contract.</td></tr>
+              <tr th:if="${selected.nextPriceTable != null}">
+                <td><strong th:text="${selected.nextPriceTable.code}">BG-03</strong></td>
+                <td th:text="${selected.nextPriceTable.effectiveTo == null} ? |${#temporals.format(selected.nextStartDate, 'dd/MM/yyyy')} onward| : |${#temporals.format(selected.nextStartDate, 'dd/MM/yyyy')} – ${#temporals.format(selected.nextPriceTable.effectiveTo, 'dd/MM/yyyy')}|"></td>
+                <td th:text="|${selected.nextDiscountPct}%|">0%</td>
+                <td>
+                  <span class="badge badge--draft" th:if="${selected.nextConfirmedAt == null}">DRAFT · awaiting signature</span>
+                  <span class="badge badge--delivered" th:if="${selected.nextConfirmedAt != null and !selected.nextStartDate.isAfter(today)}">APPROVED · current</span>
+                  <span class="badge badge--delivered" th:if="${selected.nextConfirmedAt != null and selected.nextStartDate.isAfter(today)}">APPROVED · scheduled</span>
+                  <small th:if="${selected.nextDocumentRef != null}" th:text="|Agreement: ${selected.nextDocumentRef}|"></small>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="contract-pricing-notice" th:if="${!selected.priceScheduleCoversContract()}">
+          The signed price schedule does not cover the full contract period. The sender is paused until signed price terms cover the remaining dates.
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-heading">
+          <div>
+            <h2>Next price term</h2>
+            <p>Save a draft first. Confirm only after the agreement or appendix is signed.</p>
+          </div>
+        </div>
+        <form class="contract-price-form" method="post" th:action="@{/contracts/{id}/price-draft(id=${selected.id})}">
+          <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+          <label>Price table
+            <select class="input" name="priceTableId" required>
+              <option value="">Choose a price table</option>
+              <option th:each="table : ${priceTables}" th:value="${table.id}"
+                      th:selected="${selected.nextPriceTable != null and selected.nextPriceTable.id == table.id}"
+                      th:text="|${table.code} · ${table.name} · ${table.status}|">BG-03 · 2027 · DRAFT</option>
+            </select>
+          </label>
+          <label>Start date
+            <input class="input" name="startDate" type="date" required
+                   th:value="${selected.nextStartDate}">
+          </label>
+          <label>Discount %
+            <input class="input" name="discountPct" type="number" min="0" max="100" step="0.01" required
+                   th:value="${selected.nextDiscountPct != null ? selected.nextDiscountPct : selected.discountPct}">
+          </label>
+          <label class="contract-price-form__document">Agreement / appendix reference
+            <input class="input" name="documentRef" maxlength="100" th:value="${selected.nextDocumentRef}">
+          </label>
+          <div class="contract-price-form__actions">
+            <button class="btn btn--secondary" type="submit">Save draft</button>
+          </div>
+        </form>
+        <form method="post" th:if="${selected.nextPriceTable != null and selected.nextConfirmedAt == null}"
+              th:action="@{/contracts/{id}/price-confirm(id=${selected.id})}">
+          <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+          <button class="btn btn--primary" type="submit">Confirm signed price</button>
+        </form>
+        <p class="contract-pricing-confirmed" th:if="${selected.nextConfirmedAt != null}"
+           th:text="|Confirmed by ${selected.nextConfirmedBy.email} on ${#temporals.format(selected.nextConfirmedAt, 'dd/MM/yyyy HH:mm')}|"></p>
+      </section>
+    </div>
+  </div>
+  <div class="card empty-state" th:if="${selected == null}"><p>No contracts are available.</p></div>
+</section>
+</body>
+</html>

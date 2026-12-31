@@ -32,6 +32,26 @@ public class Contract extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     private PriceTable priceTable;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "next_price_table_id")
+    private PriceTable nextPriceTable;
+
+    @Column(name = "next_start_date")
+    private LocalDate nextStartDate;
+
+    @Column(name = "next_discount_pct", precision = 5, scale = 2)
+    private BigDecimal nextDiscountPct;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "next_confirmed_by")
+    private UserAccount nextConfirmedBy;
+
+    @Column(name = "next_confirmed_at")
+    private Instant nextConfirmedAt;
+
+    @Column(name = "next_document_ref", length = 100)
+    private String nextDocumentRef;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "created_by")
     private UserAccount createdBy;
@@ -90,8 +110,55 @@ public class Contract extends BaseEntity {
     @Column(nullable = false)
     private Short complaintDeadlineDays;
 
-    /** Hiệu lực và ngày này nằm trong thời hạn. Hết hạn thì khách quay về bảng giá công khai, mất trả sau. */
+    /** Contract terms apply only within this interval; a missing price term pauses new orders. */
     public boolean isRunningOn(LocalDate day) {
         return status == ContractStatus.ACTIVE && !day.isBefore(startDate) && (endDate == null || !day.isAfter(endDate));
+    }
+
+    public PriceTable priceTableOn(LocalDate day) {
+        if (nextConfirmedAt != null && nextPriceTable != null && nextStartDate != null
+                && nextDiscountPct != null && !day.isBefore(nextStartDate)) {
+            return nextPriceTable;
+        }
+        return priceTable;
+    }
+
+    public BigDecimal discountPctOn(LocalDate day) {
+        if (nextConfirmedAt != null && nextDiscountPct != null && nextStartDate != null
+                && !day.isBefore(nextStartDate)) {
+            return nextDiscountPct;
+        }
+        return discountPct;
+    }
+
+    /** Every signed price interval must cover its assigned portion of the contract. */
+    public boolean priceScheduleCovers(LocalDate day) {
+        if (!isRunningOn(day)) return false;
+        boolean usingNext = nextConfirmedAt != null && nextPriceTable != null && nextStartDate != null
+                && !day.isBefore(nextStartDate);
+        PriceTable selected = usingNext ? nextPriceTable : priceTable;
+        if (selected == null) return false;
+        LocalDate intervalStart = usingNext ? nextStartDate : startDate;
+        LocalDate intervalEnd = usingNext ? endDate
+                : (nextConfirmedAt != null && nextStartDate != null ? nextStartDate.minusDays(1) : endDate);
+        if (selected.getEffectiveFrom() == null || selected.getEffectiveFrom().isAfter(intervalStart)) return false;
+        if (intervalEnd == null) return selected.getEffectiveTo() == null;
+        return selected.getEffectiveTo() == null || !selected.getEffectiveTo().isBefore(intervalEnd);
+    }
+
+    public boolean priceScheduleCoversContract() {
+        if (nextConfirmedAt == null || nextPriceTable == null || nextStartDate == null) {
+            return tableCovers(priceTable, startDate, endDate);
+        }
+        if (nextStartDate.isBefore(startDate) || (endDate != null && nextStartDate.isAfter(endDate))) return false;
+        if (nextStartDate.isAfter(startDate)
+                && !tableCovers(priceTable, startDate, nextStartDate.minusDays(1))) return false;
+        return tableCovers(nextPriceTable, nextStartDate, endDate);
+    }
+
+    private static boolean tableCovers(PriceTable table, LocalDate from, LocalDate to) {
+        if (table == null || from == null || table.getEffectiveFrom() == null || table.getEffectiveFrom().isAfter(from)) return false;
+        if (to == null) return table.getEffectiveTo() == null;
+        return table.getEffectiveTo() == null || !table.getEffectiveTo().isBefore(to);
     }
 }

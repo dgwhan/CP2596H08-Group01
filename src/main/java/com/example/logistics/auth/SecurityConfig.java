@@ -17,7 +17,7 @@ public class SecurityConfig {
                         // "/login" ở đây để mọi query (vd ?verified) đều mở, formLogin().permitAll() chỉ mở ?error và ?logout
                         .requestMatchers("/", "/tracking", "/error", "/login", "/register", "/register/**",
                                 "/css/**", "/js/**", "/img/**", "/video/**", "/vendor/**",
-                                "/accountant/styles/**", "/accountant/scripts/**").permitAll()
+                                "/accountant/styles/**", "/accountant/scripts/**", "/admin/styles/**").permitAll()
                         .requestMatchers("/sender/**", "/orders/**", "/change-requests/**", "/complaints/**")
                         .hasRole("SENDER")
                         .requestMatchers("/api/v1/sender/**").hasRole("SENDER")
@@ -29,7 +29,7 @@ public class SecurityConfig {
                         .requestMatchers("/finance/**", "/price-table-list/**", "/cod/**", "/accountant/cod/**", "/receivables/**",
                                 "/payroll/**", "/bank-verifications/**")
                         .hasRole("ACCOUNTANT")
-                        .requestMatchers("/admin/**", "/hubs/**", "/contracts/**", "/users/**").hasRole("ADMIN")
+                        .requestMatchers("/admin/**", "/hubs/**", "/contracts", "/contracts/**", "/users/**").hasRole("ADMIN")
                         .anyRequest().authenticated())   // /home, /profile... chỉ cần đăng nhập
                 .formLogin(form -> form
                         .loginPage("/login")

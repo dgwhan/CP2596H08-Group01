@@ -103,7 +103,7 @@ public class OrderCreationService {
         try {
             quote = feeService.quote(sender, o, item);
         } catch (ApiException e) {
-            if (mustPrice) throw blocked(e, email, sender);
+            if (mustPrice || NO_PRICE_TABLE.equals(e.getCode())) throw blocked(e, email, sender);
             problem = e.getMessage();
         }
         o.setContract(sender.hasRunningContract(o.getPickupDate()) ? sender.getContract() : null);

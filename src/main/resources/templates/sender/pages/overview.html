@@ -24,7 +24,8 @@
     Your account is suspended. You can view past data but cannot create new orders.
   </div>
   <div class="alert alert--warning" th:if="${canOrder and not hasPrices}" role="alert">
-    No price table is in effect right now, so new orders are paused. Please contact KARGO.
+    <span th:if="${sender.contract != null}">Your signed contract price is not in effect right now. New orders are paused until the next price term is signed.</span>
+    <span th:if="${sender.contract == null}">No public price table is in effect right now, so new orders are paused. Please contact KARGO.</span>
   </div>
 
   <div th:replace="~{sender/components/period-filter :: form(${d.from}, ${d.to})}"></div>

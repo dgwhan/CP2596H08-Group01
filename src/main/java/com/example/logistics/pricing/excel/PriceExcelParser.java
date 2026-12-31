@@ -8,6 +8,9 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -22,6 +25,124 @@ public class PriceExcelParser {
     static final int MAX_ROWS = 2000;
 
     private final DataFormatter fmt = new DataFormatter();
+
+    public List<PriceImportRow> parseCsv(InputStream in, Map<String, Long> zoneIdByCode, List<RowError> errors) {
+        List<PriceImportRow> out = new ArrayList<>();
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
+            String line = reader.readLine();
+            if (line == null) {
+                errors.add(new RowError(0, "-", "EMPTY_FILE", "CSV file is empty"));
+                return out;
+            }
+            List<String> header = csvCells(line);
+            if (!header.isEmpty()) header.set(0, header.get(0).replace("\uFEFF", ""));
+            for (int c = 0; c < HEADERS.size(); c++) {
+                String actual = c < header.size() ? header.get(c).trim().toLowerCase() : "";
+                if (!HEADERS.get(c).equals(actual)) errors.add(new RowError(1, HEADERS.get(c), "BAD_HEADER",
+                        "Column " + (c + 1) + " must be named '" + HEADERS.get(c) + "'"));
+            }
+            if (!errors.isEmpty()) return out;
+            String row;
+            int number = 1;
+            while ((row = reader.readLine()) != null) {
+                number++;
+                if (number > MAX_ROWS + 1) {
+                    errors.add(new RowError(0, "-", "TOO_MANY_ROWS", "File supports at most " + MAX_ROWS + " rate rows"));
+                    return List.of();
+                }
+                List<String> cells = csvCells(row);
+                if (cells.stream().allMatch(String::isBlank)) continue;
+                int before = errors.size();
+                if (cells.size() != HEADERS.size()) {
+                    errors.add(new RowError(number, "-", "BAD_COLUMN_COUNT",
+                            "Expected " + HEADERS.size() + " columns, found " + cells.size()));
+                    continue;
+                }
+                Long from = csvZone(cells, 0, number, zoneIdByCode, errors);
+                Long to = csvZone(cells, 1, number, zoneIdByCode, errors);
+                ServiceType service = csvService(cells, number, errors);
+                BigDecimal fromKg = csvDecimal(cells, 3, number, true, 5, 3, errors);
+                BigDecimal toKg = csvDecimal(cells, 4, number, true, 5, 3, errors);
+                BigDecimal base = csvDecimal(cells, 5, number, true, 12, 2, errors);
+                BigDecimal extra = csvDecimal(cells, 6, number, false, 12, 2, errors);
+                if (fromKg != null && fromKg.signum() < 0) errors.add(new RowError(number, "weight_from_kg", "NEGATIVE", "Must be >= 0"));
+                if (fromKg != null && toKg != null && fromKg.compareTo(toKg) >= 0) errors.add(new RowError(number, "weight_to_kg", "RANGE", "Must be greater than weight_from_kg"));
+                if (base != null && base.signum() <= 0) errors.add(new RowError(number, "base_price", "NOT_POSITIVE", "Must be > 0"));
+                if (extra != null && extra.signum() < 0) errors.add(new RowError(number, "extra_price_per_kg", "NEGATIVE", "Must be >= 0"));
+                if (errors.size() == before) out.add(new PriceImportRow(number, from, to, service, fromKg, toKg, base, extra));
+            }
+        } catch (IOException | RuntimeException e) {
+            errors.add(new RowError(0, "-", "BAD_FILE", "Could not read CSV. Use UTF-8 with the required rate columns."));
+        }
+        return out;
+    }
+
+    private Long csvZone(List<String> cells, int col, int row, Map<String, Long> zoneIdByCode, List<RowError> errors) {
+        String value = csvValue(cells, col);
+        if (value.isBlank()) { errors.add(new RowError(row, HEADERS.get(col), "REQUIRED", "Required")); return null; }
+        Long id = zoneIdByCode.get(value.toUpperCase());
+        if (id == null) errors.add(new RowError(row, HEADERS.get(col), "ZONE_NOT_FOUND", "Unknown zone '" + value + "'"));
+        return id;
+    }
+
+    private ServiceType csvService(List<String> cells, int row, List<RowError> errors) {
+        String value = csvValue(cells, 2);
+        try { return ServiceType.valueOf(value.trim().toUpperCase()); }
+        catch (IllegalArgumentException e) {
+            errors.add(new RowError(row, "service_type", "BAD_ENUM", "Choose STANDARD or EXPRESS"));
+            return null;
+        }
+    }
+
+    private BigDecimal csvDecimal(List<String> cells, int col, int row, boolean required,
+                                  int maxIntDigits, int maxScale, List<RowError> errors) {
+        String value = csvValue(cells, col).replace(",", "").trim();
+        if (value.isEmpty()) {
+            if (required) errors.add(new RowError(row, HEADERS.get(col), "REQUIRED", "Required"));
+            return null;
+        }
+        try {
+            BigDecimal number = new BigDecimal(value);
+            BigDecimal normalized = number.stripTrailingZeros();
+            if (normalized.scale() > maxScale) {
+                errors.add(new RowError(row, HEADERS.get(col), "TOO_MANY_DECIMALS", "At most " + maxScale + " decimal places"));
+                return null;
+            }
+            if (normalized.precision() - normalized.scale() > maxIntDigits) {
+                errors.add(new RowError(row, HEADERS.get(col), "TOO_LARGE", "Value is too large"));
+                return null;
+            }
+            return number;
+        } catch (NumberFormatException e) {
+            errors.add(new RowError(row, HEADERS.get(col), "NOT_A_NUMBER", "Not a number: '" + value + "'"));
+            return null;
+        }
+    }
+
+    private static String csvValue(List<String> cells, int col) {
+        return col < cells.size() ? cells.get(col).trim() : "";
+    }
+
+    private static List<String> csvCells(String line) {
+        List<String> cells = new ArrayList<>();
+        StringBuilder cell = new StringBuilder();
+        boolean quoted = false;
+        for (int i = 0; i < line.length(); i++) {
+            char current = line.charAt(i);
+            if (current == '"') {
+                if (quoted && i + 1 < line.length() && line.charAt(i + 1) == '"') {
+                    cell.append('"');
+                    i++;
+                } else quoted = !quoted;
+            } else if (current == ',' && !quoted) {
+                cells.add(cell.toString());
+                cell.setLength(0);
+            } else cell.append(current);
+        }
+        if (quoted) throw new IllegalArgumentException("Unclosed quote");
+        cells.add(cell.toString());
+        return cells;
+    }
 
     public List<PriceImportRow> parse(InputStream in, Map<String, Long> zoneIdByCode, List<RowError> errors) {
         List<PriceImportRow> out = new ArrayList<>();

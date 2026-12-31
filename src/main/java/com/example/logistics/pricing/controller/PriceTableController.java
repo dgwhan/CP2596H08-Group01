@@ -83,12 +83,14 @@ public class PriceTableController {
 
     @PostMapping("/{id}/activate")
     public String activate(@PathVariable Long id, RedirectAttributes ra) {
-        return Forms.submit(ra, "/price-table-list/" + id, () -> tables.activate(id));
+        return Forms.submit(ra, "/price-table-list/" + id + "/publish-check", () -> tables.activate(id));
     }
 
-    @PostMapping("/{id}/expire")
-    public String expire(@PathVariable Long id, RedirectAttributes ra) {
-        return Forms.submit(ra, "/price-table-list/" + id, () -> tables.expire(id));
+    @GetMapping("/{id}/publish-check")
+    public String publishCheck(@PathVariable Long id, Model model) {
+        model.addAttribute("table", tables.getById(id));
+        model.addAttribute("checks", tables.publishChecks(id));
+        return "accountant/pages/price-table-publish-check";
     }
 
     @PostMapping("/{id}/delete")
@@ -108,6 +110,8 @@ public class PriceTableController {
                          Model model) {
         PriceTable table = tables.getById(id);
         model.addAttribute("table", table);
+        model.addAttribute("contractUseCount", tables.contractReferenceCount(id));
+        model.addAttribute("contractReferences", tables.contractReferences(id));
         model.addAttribute("rates", rates.listByTable(id));
         model.addAttribute("zones", zones.findAllByOrderByCodeAsc());
         model.addAttribute("serviceTypes", ServiceType.values());

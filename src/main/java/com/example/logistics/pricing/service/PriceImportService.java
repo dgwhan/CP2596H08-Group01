@@ -44,7 +44,10 @@ public class PriceImportService {
         List<RowError> errors = new ArrayList<>();
         List<PriceImportRow> rows;
         try (InputStream in = file.getInputStream()) {
-            rows = parser.parse(in, zoneIdByCode, errors);
+            String filename = file.getOriginalFilename() == null ? "" : file.getOriginalFilename().toLowerCase(Locale.ROOT);
+            rows = filename.endsWith(".csv")
+                    ? parser.parseCsv(in, zoneIdByCode, errors)
+                    : parser.parse(in, zoneIdByCode, errors);
         } catch (IOException e) {
             throw new IllegalArgumentException("Không đọc được file upload");
         }
