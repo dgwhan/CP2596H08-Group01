@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Bank verification', 'acc-bank', ~{::section})}">
+<body>
+<section class="pricing-page payroll-ui receivables-page workspace-page">
+  <div class="page-header">
+    <div><h1 th:text="|BNK-${bankRequest.id}|">Bank request</h1>
+      <p class="page-header__meta" th:text="|${bankRequest.customerCode} · ${bankRequest.customer}|"></p></div>
+    <div class="page-header__actions"><a class="btn btn--secondary" th:href="@{/bank-verifications}">Back to requests</a></div>
+  </div>
+  <div th:replace="~{shared/components/toast-region :: toastRegion}"></div>
+  <div class="summary-strip" aria-label="Request summary">
+    <article class="summary-strip__item"><span>Status</span>
+      <strong th:text="${#strings.capitalize(#strings.toLowerCase(bankRequest.status.name()))}"></strong></article>
+    <article class="summary-strip__item"><span>Submitted</span>
+      <strong th:text="${#temporals.format(bankRequest.submittedAt, 'dd/MM/yyyy HH:mm')}"></strong></article>
+    <article class="summary-strip__item" th:if="${bankRequest.reviewedAt != null}"><span>Reviewed</span>
+      <strong th:text="${#temporals.format(bankRequest.reviewedAt, 'dd/MM/yyyy HH:mm')}"></strong></article>
+  </div>
+  <div class="surface workspace-section">
+    <div class="page-header"><div><h2>Bank account details</h2></div>
+      <a class="btn btn--secondary" th:if="${bankRequest.document != null}"
+         th:href="@{/bank-verifications/{id}/document(id=${bankRequest.id})}" target="_blank" rel="noopener">Open document</a>
+    </div>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Field</th><th>Current account</th><th>Requested account</th></tr></thead>
+      <tbody>
+        <tr><th>Bank name</th><td th:text="${bankRequest.current['bankName'] ?: '—'}"></td>
+          <td th:text="${bankRequest.requested['bankName'] ?: '—'}"></td></tr>
+        <tr><th>Account number</th><td th:text="${bankRequest.current['accountNumber'] ?: '—'}"></td>
+          <td th:text="${bankRequest.requested['accountNumber'] ?: '—'}"></td></tr>
+        <tr><th>Account holder</th><td th:text="${bankRequest.current['accountHolder'] ?: '—'}"></td>
+          <td th:text="${bankRequest.requested['accountHolder'] ?: '—'}"></td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <div class="surface workspace-section" th:if="${bankRequest.status.name() == 'PENDING'}">
+    <div class="page-header"><div><h2>Review request</h2></div></div>
+    <form class="document-form" method="post" th:action="@{/bank-verifications/{id}/approve(id=${bankRequest.id})}">
+      <label>Approval note (optional) <input class="input" name="note" maxlength="500"></label>
+      <div><button class="btn btn--primary" type="submit">Approve</button></div>
+    </form>
+    <form class="document-form" method="post" th:action="@{/bank-verifications/{id}/reject(id=${bankRequest.id})}">
+      <label>Reason for rejecting <input class="input" name="note" maxlength="500" required></label>
+      <div><button class="btn btn--danger" type="submit">Reject</button></div>
+    </form>
+  </div>
+  <div class="surface workspace-section" th:unless="${bankRequest.status.name() == 'PENDING'}">
+    <div class="page-header"><div><h2>Review result</h2></div></div>
+    <p><strong>Reviewed by</strong> <span th:text="${bankRequest.reviewer ?: '—'}"></span></p>
+    <p><strong>Note</strong> <span th:text="${bankRequest.note ?: '—'}"></span></p>
+  </div>
+</section>
+</body>
+</html>

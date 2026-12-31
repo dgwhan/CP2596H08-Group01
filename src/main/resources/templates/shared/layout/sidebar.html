@@ -88,7 +88,7 @@
       <div class="sidebar__group-title" id="nav-finance">Finance</div>
       <ul class="sidebar__list" aria-labelledby="nav-finance">
         <li th:replace="~{shared/layout/sidebar :: item('acc-dashboard', '/finance', 'i-grid', 'Overview')}"></li>
-        <li th:replace="~{shared/layout/sidebar :: item('acc-pricing', '/price-table-list', 'i-tag', 'Price tables and surcharges')}"></li>
+        <li th:replace="~{shared/layout/sidebar :: item('acc-pricing', '/price-table-list', 'i-tag', 'Pricing')}"></li>
         <li class="sidebar__tree" th:classappend="${active != null and (active.startsWith('acc-cod-') or active == 'acc-settlements')} ? 'is-expanded'">
           <button class="sidebar__link sidebar__tree-toggle" type="button" data-sidebar-tree-toggle
                   aria-controls="finance-cod-links"
