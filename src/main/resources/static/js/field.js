@@ -1,14 +1,23 @@
 // EXE: tọa độ lúc giao hàng và quét QR bằng camera điện thoại.
 (() => {
-  // mở hộp thoại là lấy tọa độ; bị từ chối hoặc không định vị được thì để trống
-  document.addEventListener('click', (e) => {
-    const id = e.target.closest('[data-dialog-open]')?.dataset.dialogOpen;
-    const form = id && document.getElementById(id).querySelector('form');
-    if (!form?.elements.lat) return;
-    navigator.geolocation?.getCurrentPosition(({ coords }) => {
+  // Lấy tọa độ lúc xác nhận, vẫn gửi khi thiết bị không định vị được.
+  document.addEventListener('submit', (e) => {
+    const form = e.target;
+    if (!form.elements.lat || form.dataset.locationReady || !navigator.geolocation) return;
+    e.preventDefault();
+    if (form.dataset.locationPending) return;
+    form.dataset.locationPending = 'true';
+    const submitter = e.submitter;
+    const resume = () => {
+      delete form.dataset.locationPending;
+      form.dataset.locationReady = 'true';
+      form.requestSubmit(submitter || undefined);
+    };
+    navigator.geolocation.getCurrentPosition(({ coords }) => {
       form.elements.lat.value = coords.latitude.toFixed(6);
       form.elements.lng.value = coords.longitude.toFixed(6);
-    }, () => {}, { enableHighAccuracy: true, timeout: 10000 });
+      resume();
+    }, resume, { enableHighAccuracy: true, timeout: 5000 });
   });
 
   // shortcut: chỉ trình duyệt có BarcodeDetector (Chrome Android) quét được bằng camera, còn lại nhập tay;
