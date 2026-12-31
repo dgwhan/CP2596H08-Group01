@@ -63,27 +63,28 @@ class PriceTableServiceTest {
     }
 
     @Test
-    void activateRequiresRatesAndExpiresPreviouslyActiveTable() {
+    void activateRequiresRatesAndLeavesOtherActiveTablesAvailable() {
         PriceTable draft = table(1L, "DRAFT");
         PriceTable active = table(2L, "ACTIVE");
         when(tables.findById(1L)).thenReturn(Optional.of(draft));
-        when(rates.countByPriceTableId(1L)).thenReturn(2);
-        when(tables.findByStatus(PriceStatus.ACTIVE)).thenReturn(List.of(active));
-
+        PriceRate rate = new PriceRate();
+        rate.setWeightFromKg(java.math.BigDecimal.ZERO);
+        rate.setWeightToKg(new java.math.BigDecimal("2.000"));
+        rate.setBasePrice(new java.math.BigDecimal("25000"));
+        when(rates.findByPriceTableIdOrderByFromZoneIdAscToZoneIdAscServiceTypeAscWeightFromKgAsc(1L))
+                .thenReturn(List.of(rate));
         service.activate(1L);
 
         assertThat(draft.getStatus()).isEqualTo(PriceStatus.ACTIVE);
-        assertThat(active.getStatus()).isEqualTo(PriceStatus.EXPIRED);
+        assertThat(active.getStatus()).isEqualTo(PriceStatus.ACTIVE);
     }
 
     @Test
     void activateRejectsEmptyTableAndExpiredCannotBeExpiredAgain() {
         PriceTable emptyDraft = table(1L, "DRAFT");
         when(tables.findById(1L)).thenReturn(Optional.of(emptyDraft));
-        when(rates.countByPriceTableId(1L)).thenReturn(0);
-
         assertThatThrownBy(() -> service.activate(1L))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("no rates");
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("at least one rate");
 
         when(tables.findById(2L)).thenReturn(Optional.of(table(2L, "EXPIRED")));
         assertThatThrownBy(() -> service.expire(2L))

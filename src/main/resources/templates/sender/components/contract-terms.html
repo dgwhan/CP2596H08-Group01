@@ -9,11 +9,22 @@
     <p><strong th:text="${contract.contractNo}"></strong>,
       <span th:text="${contract.endDate == null} ? |From ${#temporals.format(contract.startDate, 'dd/MM/yyyy')}| : |${#temporals.format(contract.startDate, 'dd/MM/yyyy')} - ${#temporals.format(contract.endDate, 'dd/MM/yyyy')}|"></span>
       <span class="badge" th:classappend="${running} ? 'badge--delivered' : 'badge--expired'" th:text="${running} ? 'In effect' : 'Not in effect'"></span></p>
-    <p th:unless="${running}">This contract is not in effect, so standard public prices apply.</p>
+    <p th:unless="${running}">This contract is not in effect. New orders are paused until a signed contract price term is effective.</p>
     <p th:if="${not running and contract.note != null}">Past terms: <span th:text="${contract.note}"></span></p>
 
     <th:block th:if="${running}">
       <h3>Terms in effect</h3>
+      <p th:if="${contract.nextConfirmedAt != null and !contract.nextStartDate.isAfter(T(java.time.LocalDate).now())}">
+        Current price table: <strong th:text="${contract.nextPriceTable.code}">BG-03</strong>,
+        confirmed for this contract from <span th:text="${#temporals.format(contract.nextStartDate, 'dd/MM/yyyy')}"></span>.
+      </p>
+      <p th:if="${contract.nextPriceTable != null and contract.nextConfirmedAt == null}">
+        Next price table <strong th:text="${contract.nextPriceTable.code}">BG-03</strong> is awaiting signature and will not be used yet.
+      </p>
+      <p th:if="${contract.nextConfirmedAt != null and contract.nextStartDate.isAfter(T(java.time.LocalDate).now())}">
+        Next signed price table: <strong th:text="${contract.nextPriceTable.code}">BG-03</strong>,
+        effective from <span th:text="${#temporals.format(contract.nextStartDate, 'dd/MM/yyyy')}"></span>.
+      </p>
       <p th:if="${contract.note}" th:text="${contract.note}"></p>
       <p th:each="a : ${inEffect}"><strong th:text="${a.appendixNo}"></strong>
         (<span th:text="${a.effectiveTo == null} ? |From ${#temporals.format(a.effectiveFrom, 'dd/MM/yyyy')}| : |${#temporals.format(a.effectiveFrom, 'dd/MM/yyyy')} - ${#temporals.format(a.effectiveTo, 'dd/MM/yyyy')}|"></span>): <span th:text="${a.content}"></span></p>

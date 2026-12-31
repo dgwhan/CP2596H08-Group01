@@ -76,6 +76,7 @@ public class SenderController {
         model.addAttribute("failedToAnswer", dashboards.failedToAnswer(principal.getName()));
         Customer sender = senders.current(principal.getName());
         model.addAttribute("sender", sender);
+        model.addAttribute("hasContract", sender.getContract() != null);
         model.addAttribute("payoutOnHold", changeRequests.isPayoutOnHold(sender.getId()));
         model.addAttribute("canOrder", SenderService.canCreateOrder(sender));
         model.addAttribute("hasPrices", pricing.priceTable(sender, LocalDate.now()).isPresent());
@@ -108,6 +109,7 @@ public class SenderController {
         Customer sender = senders.current(principal.getName());
         LocalDate today = LocalDate.now();
         model.addAttribute("contract", sender.getContract());
+        model.addAttribute("hasContract", sender.getContract() != null);
         boolean running = sender.hasRunningContract(today);
         model.addAttribute("running", running);
         // phụ lục nháp là tài liệu nội bộ, Sender không được thấy

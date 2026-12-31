@@ -94,14 +94,10 @@
                     method="post">
                     <button class="btn btn--ghost btn--sm" type="submit">Duplicate</button>
                   </form>
-                  <form th:if="${t.status.name() == 'DRAFT'}" th:action="@{/price-tables/{id}/activate(id=${t.id})}"
-                    method="post">
-                    <button class="btn btn--ghost btn--sm" type="submit">Activate</button>
-                  </form>
-                  <form th:if="${t.status.name() == 'ACTIVE'}" th:action="@{/price-tables/{id}/expire(id=${t.id})}"
-                    method="post">
-                    <button class="btn btn--ghost btn--sm" type="submit">Expire</button>
-                  </form>
+                  <a class="btn btn--ghost btn--sm" th:if="${t.status.name() == 'DRAFT'}"
+                     th:href="@{/price-table-list/{id}/publish-check(id=${t.id})}">Check and publish</a>
+                  <a class="btn btn--ghost btn--sm" th:if="${t.status.name() == 'ACTIVE'}"
+                     th:href="@{/price-table-list/{id}/expire(id=${t.id})}">Expire</a>
                   <form th:if="${t.status.name() == 'DRAFT'}" th:action="@{/price-tables/{id}/delete(id=${t.id})}"
                     method="post" onsubmit="return confirm('Delete this draft price table?');">
                     <button class="btn btn--danger-ghost btn--sm" type="submit">Delete</button>

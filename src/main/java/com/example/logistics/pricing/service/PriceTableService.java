@@ -3,6 +3,7 @@ package com.example.logistics.pricing.service;
 import com.example.logistics.entities.PriceRate;
 import com.example.logistics.entities.enums.PriceStatus;
 import com.example.logistics.entities.PriceTable;
+import com.example.logistics.entities.Surcharge;
 import com.example.logistics.pricing.repository.PriceTableRepository;
 import com.example.logistics.pricing.repository.SurchargeRepository;
 import com.example.logistics.pricing.repository.PriceRateRepository;
@@ -15,6 +16,8 @@ import java.util.List;
 
 @Service
 public class PriceTableService {
+
+    public record PublishCheck(String check, String result, boolean passed) {}
 
     private final PriceTableRepository tables;
     private final PriceRateRepository rates;
@@ -36,6 +39,16 @@ public class PriceTableService {
     public PriceTable getById(Long id) {
         return tables.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Price table not found: " + id));
+    }
+
+    @Transactional(readOnly = true)
+    public long contractReferenceCount(Long id) {
+        return tables.countContractReferences(id);
+    }
+
+    @Transactional(readOnly = true)
+    public List<String> contractReferences(Long id) {
+        return tables.findContractReferences(id);
     }
 
     @Transactional
@@ -71,15 +84,53 @@ public class PriceTableService {
     public void activate(Long id) {
         PriceTable t = getById(id);
         requireDraft(t);
-        if (rates.countByPriceTableId(id) == 0) {
-            throw new IllegalArgumentException("Price table has no rates yet");
+        List<PublishCheck> checks = publishChecks(t);
+        List<String> errors = checks.stream().filter(check -> !check.passed()).map(PublishCheck::result).toList();
+        if (!errors.isEmpty()) {
+            throw new IllegalArgumentException("Cannot activate price table: " + String.join("; ", errors));
         }
-        // nếu chỉ cho 1 bảng giá ACTIVE tại 1 thời điểm: chuyển bảng cũ sang trạng thái
-        // hết hiệu lực
-        for (PriceTable old : tables.findByStatus(PriceStatus.ACTIVE)) {
-            old.setStatus(PriceStatus.EXPIRED); // DB chỉ cho ACTIVE -> EXPIRED
-        }
+        // Published tables keep their status until their own end date or manual expiry.
         t.setStatus(PriceStatus.ACTIVE);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PublishCheck> publishChecks(Long id) {
+        return publishChecks(getById(id));
+    }
+
+    private List<PublishCheck> publishChecks(PriceTable table) {
+        List<PriceRate> tableRates = rates.findByPriceTableIdOrderByFromZoneIdAscToZoneIdAscServiceTypeAscWeightFromKgAsc(table.getId());
+        boolean datesValid = table.getEffectiveFrom() != null
+                && (table.getEffectiveTo() == null || !table.getEffectiveTo().isBefore(table.getEffectiveFrom()))
+                && (table.getEffectiveTo() == null || !table.getEffectiveTo().isBefore(LocalDate.now()));
+        List<PublishCheck> checks = new ArrayList<>();
+        checks.add(new PublishCheck("Table details and effective period", datesValid ? "Passed" : "Effective dates are invalid", datesValid));
+        boolean ratesExist = !tableRates.isEmpty();
+        checks.add(new PublishCheck("At least one shipping rate", ratesExist ? tableRates.size() + " rate(s) configured" : "Add at least one rate", ratesExist));
+        List<String> invalidRates = tableRates.stream()
+                .filter(rate -> rate.getBasePrice() == null || rate.getBasePrice().signum() <= 0
+                        || rate.getWeightFromKg() == null || rate.getWeightToKg() == null
+                        || rate.getWeightFromKg().signum() < 0 || rate.getWeightToKg().compareTo(rate.getWeightFromKg()) <= 0
+                        || (rate.getExtraPricePerKg() != null && rate.getExtraPricePerKg().signum() < 0))
+                .map(rate -> "rate #" + rate.getId()).toList();
+        checks.add(new PublishCheck("Positive prices and valid weight bands",
+                invalidRates.isEmpty() ? "Passed" : "Invalid " + String.join(", ", invalidRates), invalidRates.isEmpty()));
+        boolean overlap = false;
+        for (int i = 0; i < tableRates.size() && !overlap; i++) {
+            PriceRate a = tableRates.get(i);
+            for (int j = i + 1; j < tableRates.size(); j++) {
+                PriceRate b = tableRates.get(j);
+                if (a.getFromZone().getId().equals(b.getFromZone().getId())
+                        && a.getToZone().getId().equals(b.getToZone().getId())
+                        && a.getServiceType() == b.getServiceType()
+                        && PriceRateService.overlaps(a.getWeightFromKg(), a.getWeightToKg(), b.getWeightFromKg(), b.getWeightToKg())) {
+                    overlap = true;
+                    break;
+                }
+            }
+        }
+        checks.add(new PublishCheck("Weight bands do not overlap", overlap ? "Overlapping weight bands found" : "Passed", !overlap));
+        return checks;
     }
 
     @Transactional
@@ -89,6 +140,13 @@ public class PriceTableService {
             throw new IllegalArgumentException("Only ACTIVE price tables can be expired");
         }
         t.setStatus(PriceStatus.EXPIRED);
+    }
+
+    @Transactional
+    public int expireEndedTables(LocalDate day) {
+        List<PriceTable> ended = tables.findByStatusAndEffectiveToLessThan(PriceStatus.ACTIVE, day);
+        ended.forEach(table -> table.setStatus(PriceStatus.EXPIRED));
+        return ended.size();
     }
 
     @Transactional
@@ -131,6 +189,21 @@ public class PriceTableService {
                 clonedRates.add(cr);
             }
             rates.saveAll(clonedRates);
+        }
+        List<Surcharge> sourceSurcharges = surcharges.findByPriceTableIdOrderByCodeAsc(source.getId());
+        if (!sourceSurcharges.isEmpty()) {
+            List<Surcharge> clonedSurcharges = sourceSurcharges.stream().map(sourceSurcharge -> {
+                Surcharge copySurcharge = new Surcharge();
+                copySurcharge.setPriceTable(saved);
+                copySurcharge.setCode(sourceSurcharge.getCode());
+                copySurcharge.setName(sourceSurcharge.getName());
+                copySurcharge.setCalcType(sourceSurcharge.getCalcType());
+                copySurcharge.setValue(sourceSurcharge.getValue());
+                copySurcharge.setConditionType(sourceSurcharge.getConditionType());
+                copySurcharge.setActive(sourceSurcharge.isActive());
+                return copySurcharge;
+            }).toList();
+            surcharges.saveAll(clonedSurcharges);
         }
         return saved;
     }

@@ -1,0 +1,183 @@
+.contract-pricing-page .contract-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.contract-pricing-page .contract-filter-bar {
+  margin: var(--space-3) 0;
+}
+
+.contract-pricing-page .contract-filter-search {
+  flex: 1 1 260px;
+  max-width: 360px;
+}
+
+.contract-pricing-page .contract-filter-search .input {
+  width: 100%;
+}
+
+/* List table */
+.contract-pricing-page .contract-list-table .col-contract {
+  width: 160px;
+  white-space: nowrap;
+}
+
+.contract-pricing-page .contract-list-table .col-period {
+  width: 210px;
+  white-space: nowrap;
+}
+
+.contract-pricing-page .contract-list-table .col-table {
+  width: 180px;
+  white-space: nowrap;
+}
+
+.contract-pricing-page .contract-list-table .col-status {
+  width: 140px;
+  white-space: nowrap;
+}
+
+.contract-pricing-page .contract-row {
+  cursor: pointer;
+}
+
+.contract-pricing-page .contract-row:hover td {
+  background: var(--surface-hover, #f8fafc);
+}
+
+.contract-pricing-page .contract-link {
+  color: var(--accent, #1d4ed8);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.contract-pricing-page .contract-link:hover,
+.contract-pricing-page .contract-link:focus-visible {
+  text-decoration: underline;
+}
+
+.contract-pricing-page .contract-sender-name,
+.contract-pricing-page .contract-table-code {
+  display: block;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.contract-pricing-page .contract-sender-code,
+.contract-pricing-page .contract-sub {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+}
+
+.contract-pricing-page .contract-muted {
+  color: var(--text-muted);
+}
+
+.contract-pricing-page .contract-status-cell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.contract-pricing-page .contract-chevron {
+  color: var(--text-muted, #94a3b8);
+  font-size: 16px;
+  line-height: 1;
+}
+
+.contract-pricing-page .contract-row:hover .contract-chevron {
+  color: var(--accent, #1d4ed8);
+}
+
+/* Detail page */
+.contract-pricing-page .contract-summary-strip {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.contract-pricing-page .contract-detail-notice {
+  margin: 0 0 var(--space-4);
+  padding: 10px 14px;
+  border: 1px solid #f59e0b44;
+  border-left: 3px solid #d97706;
+  border-radius: var(--radius-control);
+  background: #fffbeb;
+  color: #92400e;
+  font-size: var(--fs-small);
+}
+
+.contract-pricing-page .contract-detail-section {
+  margin-top: var(--space-4);
+}
+
+.contract-pricing-page .contract-section-head {
+  margin-bottom: var(--space-3);
+}
+
+.contract-pricing-page .contract-section-head h2 {
+  margin: 0 0 2px;
+  font-size: var(--fs-h3);
+}
+
+.contract-pricing-page .contract-section-head .page-header__meta {
+  margin: 0;
+}
+
+.contract-pricing-page .contract-form-card {
+  padding: 20px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface-card);
+}
+
+.contract-pricing-page .contract-price-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.contract-pricing-page .contract-price-form label {
+  display: grid;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+
+.contract-pricing-page .contract-price-form__document {
+  grid-column: span 2;
+}
+
+.contract-pricing-page .contract-price-form__actions {
+  align-self: end;
+}
+
+.contract-pricing-page .contract-price-form__actions .btn {
+  width: 100%;
+  height: var(--height-control-compact);
+}
+
+.contract-pricing-page .contract-confirm-row {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.contract-pricing-page .contract-pricing-confirmed {
+  margin: var(--space-3) 0 0;
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+}
+
+@media (max-width: 720px) {
+  .contract-pricing-page .contract-price-form {
+    grid-template-columns: 1fr;
+  }
+  .contract-pricing-page .contract-price-form__document {
+    grid-column: auto;
+  }
+}

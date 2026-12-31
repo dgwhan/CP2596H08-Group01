@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{shared/layout/base :: page('Contracts', 'adm-contracts', ~{::section})}">
+
+<body>
+  <section class="pricing-page payroll-ui contract-pricing-page">
+    <link rel="stylesheet" th:href="@{/admin/styles/contract-pricing.css}">
+
+    <div class="page-header">
+      <div>
+        <h1>Contract price terms</h1>
+        <p class="page-header__meta">Set and confirm the next signed price table for each sender contract.</p>
+      </div>
+    </div>
+
+    <div th:replace="~{fragments/flash :: flash}"></div>
+
+    <form class="filter-bar contract-filter-bar" method="get" th:action="@{/contracts}">
+      <input type="hidden" name="size" th:value="${contractPage.size}">
+      <label class="contract-filter-search">
+        <span>Search</span>
+        <input class="input" type="search" name="q" maxlength="100" placeholder="Contract no., sender name or code…"
+          th:value="${query}">
+      </label>
+      <label>
+        <span>Status</span>
+        <select class="input select" name="status">
+          <option value="">All statuses</option>
+          <option th:each="s : ${statuses}" th:value="${s.name()}" th:selected="${statusFilter == s.name()}"
+            th:text="${#strings.capitalize(#strings.toLowerCase(s.name()))}">Active</option>
+        </select>
+      </label>
+      <button class="btn btn--secondary" type="submit">Filter</button>
+      <a class="btn btn--ghost" th:if="${!query.isEmpty() or !statusFilter.isEmpty()}"
+        th:href="@{/contracts(size=${contractPage.size})}">Clear</a>
+    </form>
+
+    <div class="shared-data-table">
+      <table class="shared-data-table__table contract-list-table">
+        <thead>
+          <tr>
+            <th class="col-contract">Contract</th>
+            <th>Sender</th>
+            <th class="col-period">Period</th>
+            <th class="col-table">Current price table</th>
+            <th class="col-status">Status</th>
+          </tr>
+        </thead>
+        <tbody id="contract-list-tbody">
+          <tr th:if="${contractPage.empty}">
+            <td colspan="5" class="table-empty-state">No contracts match this filter.</td>
+          </tr>
+          <tr class="contract-row" th:each="c : ${contractPage.content}">
+            <td class="col-contract tabular">
+              <a class="contract-link" th:href="@{/contracts/{id}(id=${c.id})}" th:text="${c.contractNo}">HD-001</a>
+            </td>
+            <td>
+              <span class="contract-sender-name" th:text="${c.customer.name}">Sender</span>
+              <small class="contract-sender-code tabular" th:text="${c.customer.code}">CUST-001</small>
+            </td>
+            <td class="col-period tabular"
+              th:text="${c.endDate == null} ? |${#temporals.format(c.startDate, 'dd/MM/yyyy')} – open ended| : |${#temporals.format(c.startDate, 'dd/MM/yyyy')} – ${#temporals.format(c.endDate, 'dd/MM/yyyy')}|">
+              01/01/2026 – 31/12/2026
+            </td>
+            <td class="col-table">
+              <th:block th:if="${c.priceTable != null}">
+                <span class="contract-table-code" th:text="${c.priceTable.code}">PT-2026</span>
+                <small class="contract-sub tabular" th:text="|${c.discountPct ?: 0}% discount|">0% discount</small>
+              </th:block>
+              <span class="contract-muted" th:unless="${c.priceTable != null}">Unassigned</span>
+            </td>
+            <td class="col-status">
+              <span class="contract-status-cell">
+                <span class="badge"
+                  th:classappend="${c.status.name() == 'ACTIVE' ? 'badge--delivered' : (c.status.name() == 'EXPIRED' ? 'badge--cancelled' : 'badge--draft')}"
+                  th:text="${#strings.capitalize(#strings.toLowerCase(c.status.name()))}">Active</span>
+                <span class="contract-chevron" aria-hidden="true">›</span>
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <footer th:replace="~{shared/components/pagination :: bar(${paging})}"></footer>
+
+    <script>
+      document.addEventListener("click", (event) => {
+        const row = event.target.closest("#contract-list-tbody tr.contract-row");
+        if (!row || event.target.closest("a, button, input") || window.getSelection()?.toString()) return;
+        const link = row.querySelector("a.contract-link");
+        if (link) link.click();
+      });
+    </script>
+  </section>
+</body>
+
+</html>

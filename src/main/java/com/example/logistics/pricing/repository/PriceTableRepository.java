@@ -17,6 +17,19 @@ public interface PriceTableRepository extends JpaRepository<PriceTable, Long> {
 
     List<PriceTable> findByStatus(PriceStatus status);
 
+    List<PriceTable> findByStatusAndEffectiveToLessThan(PriceStatus status, LocalDate day);
+
+    @Query(value = "select count(*) from contract where price_table_id = :id or next_price_table_id = :id", nativeQuery = true)
+    long countContractReferences(@Param("id") Long id);
+
+    @Query(value = """
+            select c.contract_no || ' · ' || customer.name
+            from contract c join customer on customer.id = c.customer_id
+            where c.price_table_id = :id or c.next_price_table_id = :id
+            order by c.contract_no
+            """, nativeQuery = true)
+    List<String> findContractReferences(@Param("id") Long id);
+
     /** Bảng giá công khai đang hiệu lực vào ngày {@code day}. */
     @Query("""
             select t from PriceTable t

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Expire price table', 'acc-pricing', ~{::section})}">
+<body>
+<section class="pricing-page">
+  <div class="page-header">
+    <div>
+      <p class="breadcrumb"><a th:href="@{/price-table-list}">Price tables</a> / <span th:text="${table.code}">BG-02</span></p>
+      <h1>Confirm early expiry</h1>
+    </div>
+  </div>
+  <div class="alert alert--warning" role="alert">
+    <strong th:text="|Expire ${table.code}?|">Expire BG-02?</strong>
+    New orders will stop using this table. Orders already created keep their confirmed price.
+  </div>
+  <div class="surface table-wrap">
+    <table class="table">
+      <thead><tr><th>Contract</th><th>Sender</th><th>Next price</th><th>Impact</th></tr></thead>
+      <tbody>
+        <tr th:each="impact : ${impacts}">
+          <td th:text="${impact.contractNo}">HD-001</td>
+          <td th:text="${impact.senderName}">Sender</td>
+          <td th:text="${impact.nextPrice}">None</td>
+          <td th:text="${impact.impact}">New orders stop now</td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(impacts)}"><td colspan="4">No contracts reference this price table.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="btn-group">
+    <a class="btn btn--secondary" th:href="@{/price-table-list/{id}(id=${table.id})}">Cancel</a>
+    <form method="post" th:action="@{/price-table-list/{id}/expire(id=${table.id})}">
+      <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+      <input type="hidden" name="confirmed" value="true">
+      <button class="btn btn--danger" type="submit">Confirm expire</button>
+    </form>
+  </div>
+</section>
+</body>
+</html>

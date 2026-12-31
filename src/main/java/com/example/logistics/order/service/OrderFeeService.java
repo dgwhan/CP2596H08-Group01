@@ -84,6 +84,9 @@ class OrderFeeService {
         o.setShippingFee(BigDecimal.valueOf(priced ? q.transportFeeVnd() : 0));
         o.setSurchargeTotal(BigDecimal.valueOf(priced ? q.totalVnd() + q.discountVnd() - q.transportFeeVnd() : 0));
         o.setDiscountAmount(BigDecimal.valueOf(priced ? q.discountVnd() : 0));
+        o.setContractDiscountPct(priced ? q.feeLines().stream()
+                .filter(line -> "DISCOUNT".equals(line.lineType()))
+                .map(QuoteResponse.FeeLine::rateValue).findFirst().orElse(BigDecimal.ZERO) : BigDecimal.ZERO);
         o.setTotalFee(BigDecimal.valueOf(priced ? q.totalVnd() : 0));
     }
 

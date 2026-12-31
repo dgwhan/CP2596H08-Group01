@@ -31,10 +31,8 @@
 
     <div class="btn-group">
       <!-- Primary action -->
-      <form th:if="${table.status.name() == 'DRAFT'}"
-            th:action="@{/price-table-list/{id}/activate(id=${table.id})}" method="post">
-        <button class="btn btn--primary" type="submit">Activate table</button>
-      </form>
+      <a class="btn btn--primary" th:if="${table.status.name() == 'DRAFT'}"
+         th:href="@{/price-table-list/{id}/publish-check(id=${table.id})}">Check and publish</a>
 
       <form th:if="${table.status.name() != 'DRAFT'}"
             th:action="@{/price-table-list/{id}/duplicate(id=${table.id})}" method="post">
@@ -42,10 +40,8 @@
       </form>
 
       <!-- Secondary state action -->
-      <form th:if="${table.status.name() == 'ACTIVE'}"
-            th:action="@{/price-table-list/{id}/expire(id=${table.id})}" method="post">
-        <button class="btn btn--secondary" type="submit">Expire table</button>
-      </form>
+      <a class="btn btn--secondary" th:if="${table.status.name() == 'ACTIVE'}"
+         th:href="@{/price-table-list/{id}/expire(id=${table.id})}">Expire table</a>
 
       <!-- Grouped Excel actions when DRAFT -->
       <details class="dropdown" th:if="${table.status.name() == 'DRAFT'}">
@@ -54,7 +50,7 @@
           <svg class="icon icon--sm" aria-hidden="true"><use href="#i-chevron-down"/></svg>
         </summary>
         <div class="dropdown__menu">
-          <label for="rate-import-file" class="dropdown__item">Import Excel (.xlsx)</label>
+            <label for="rate-import-file" class="dropdown__item">Import Excel or CSV (.xlsx, .csv)</label>
           <a class="dropdown__item" th:href="@{/price-table-list/rates/import/template}">Download template</a>
         </div>
       </details>
@@ -63,7 +59,7 @@
             hidden
             th:action="@{/price-table-list/{id}/rates/import(id=${table.id})}"
             method="post" enctype="multipart/form-data">
-        <input type="file" id="rate-import-file" name="file" accept=".xlsx" hidden
+        <input type="file" id="rate-import-file" name="file" accept=".xlsx,.csv" hidden
                onchange="if (this.files.length) this.form.submit();">
       </form>
     </div>
@@ -81,6 +77,16 @@
       <strong th:text="${table.status.name() == 'ACTIVE'} ? 'Currently in use · Read-only' : 'Archived · Read-only'">Currently in use · Read-only</strong>
       <span th:if="${table.status.name() == 'ACTIVE'}">This price table is currently applied to orders and cannot be edited directly. Use <strong>Duplicate as draft</strong> to create a new editable version.</span>
       <span th:if="${table.status.name() != 'ACTIVE'}">This price table is <span th:text="${#strings.toLowerCase(table.status)}">expired</span> and cannot be edited. Use <strong>Duplicate as draft</strong> to create a new editable version.</span>
+    </div>
+  </div>
+  <div class="price-lock-notice" th:if="${table.status.name() == 'ACTIVE'}" role="status">
+    <div class="price-lock-notice__body">
+      <strong th:text="|Referenced by ${contractUseCount} contract(s)|">Referenced by 0 contracts</strong>
+      <span>Contracts using this table in a current or next price term:</span>
+      <ul class="price-contract-references" th:if="${!#lists.isEmpty(contractReferences)}">
+        <li th:each="reference : ${contractReferences}" th:text="${reference}">HD-001 · Sender</li>
+      </ul>
+      <span th:if="${#lists.isEmpty(contractReferences)}">No contracts currently reference this table.</span>
     </div>
   </div>
 

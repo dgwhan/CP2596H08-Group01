@@ -64,11 +64,11 @@ class CanCreateOrderTest {
     }
 
     @Test
-    void runningContractUsesItsTableOtherwisePublicTable() {
+    void contractSenderUsesOnlyContractPricingAndNoContractSenderUsesPublicPrice() {
         when(priceTables.findPublic(PriceStatus.ACTIVE, today)).thenReturn(Optional.of(publicTable));
 
         assertThat(service.priceTable(sender(CustomerStatus.ACTIVE, today), today)).contains(contractTable);
-        assertThat(service.priceTable(sender(CustomerStatus.ACTIVE, today.minusDays(1)), today)).contains(publicTable);
+        assertThat(service.priceTable(sender(CustomerStatus.ACTIVE, today.minusDays(1)), today)).isEmpty();
         assertThat(service.priceTable(sender(CustomerStatus.ACTIVE, null), today)).contains(publicTable);
     }
 
