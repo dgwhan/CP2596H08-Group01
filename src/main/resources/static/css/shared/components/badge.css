@@ -1,39 +1,94 @@
-/* ---------- badge trạng thái đơn (fragments/status-badge.html) ---------- */
+/* ---------- Shared status badge (pill + colored dot + dark text) ---------- */
 .badge {
-    display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px;
-    font-size: var(--fs-caption); font-weight: 600; white-space: nowrap;
-    border-radius: var(--radius-pill); border: 1px solid transparent;
-    background: var(--neutral-soft); color: var(--neutral);
+  --badge-bg: #f8fafc;
+  --badge-border: #e2e8f0;
+  --badge-dot: #64748b;
+  --badge-text: var(--text, #1f2937);
+
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--badge-border);
+  border-radius: 6px;
+  background: var(--badge-bg);
+  color: var(--badge-text);
+  font-size: var(--fs-caption, 12px);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
 }
-.badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-/* chờ xử lý */
-.badge--draft, .badge--waiting-confirmation, .badge--pending { background: var(--neutral-soft); color: var(--neutral); }
-/* đã vào tay KARGO */
-.badge--confirmed, .badge--assigned-to-trip { background: var(--info-soft); color: var(--accent-active); }
-/* đang di chuyển */
-.badge--picked-up, .badge--at-hub, .badge--in-transit, .badge--out-for-delivery { background: var(--brass-soft); color: var(--brass-text); }
-/* cần chú ý */
-.badge--awaiting-redelivery, .badge--delivery-failed { background: var(--warning-soft); color: var(--warning); }
-.badge--returning { background: var(--danger-soft); color: var(--danger); }
-/* kết thúc: thêm viền để phân biệt */
-.badge--delivered { background: var(--success-soft); color: var(--success); border-color: currentColor; }
-.badge--returned, .badge--rejected { background: var(--danger-soft); color: var(--danger); border-color: currentColor; }
-.badge--cancelled { background: var(--surface-card); color: var(--text-muted); border-color: currentColor; }
 
-/* Receivables */
-.badge--issued { background: var(--info-soft); color: var(--accent-active); }
-.badge--partially-paid { background: var(--warning-soft); color: var(--warning); }
-.badge--paid { background: var(--success-soft); color: var(--success); border-color: currentColor; }
-.badge--overdue { background: var(--danger-soft); color: var(--danger); }
-.badge--void { background: var(--neutral-soft); color: var(--neutral); }
+.badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: 50%;
+  background: var(--badge-dot);
+}
 
-.badge--closed, .badge--upcoming { background: var(--info-soft); color: var(--accent-active); }
-.badge--effective { background: var(--success-soft); color: var(--success); }
-.badge--expired { background: var(--neutral-soft); color: var(--neutral); }
-.pricing-page .badge--cancelled { background: var(--danger-soft); color: var(--danger); }
+/* Neutral / pending */
+.badge--draft,
+.badge--waiting-confirmation,
+.badge--pending,
+.badge--void,
+.badge--expired {
+  --badge-bg: #f8fafc;
+  --badge-border: #e2e8f0;
+  --badge-dot: #64748b;
+}
 
-/* COD và đối soát (Sender) */
-.badge--with-courier, .badge--in-statement { background: var(--brass-soft); color: var(--brass-text); }
-.badge--received, .badge--sent { background: var(--info-soft); color: var(--accent-active); }
-.badge--on-hold { background: var(--warning-soft); color: var(--warning); }
-.badge--paid-out { background: var(--success-soft); color: var(--success); border-color: currentColor; }
+/* Info / active workflow */
+.badge--confirmed,
+.badge--assigned-to-trip,
+.badge--issued,
+.badge--closed,
+.badge--upcoming,
+.badge--received,
+.badge--sent {
+  --badge-bg: #eff6ff;
+  --badge-border: #dbeafe;
+  --badge-dot: #2563eb;
+}
+
+/* Warning / in progress / attention */
+.badge--picked-up,
+.badge--at-hub,
+.badge--in-transit,
+.badge--out-for-delivery,
+.badge--awaiting-redelivery,
+.badge--delivery-failed,
+.badge--partially-paid,
+.badge--on-hold,
+.badge--with-courier,
+.badge--in-statement {
+  --badge-bg: #fffbeb;
+  --badge-border: #fde68a;
+  --badge-dot: #d97706;
+}
+
+/* Success */
+.badge--delivered,
+.badge--resolved,
+.badge--paid,
+.badge--effective,
+.badge--paid-out,
+.badge--active {
+  --badge-bg: #ecfdf3;
+  --badge-border: #d1fadf;
+  --badge-dot: #16a34a;
+}
+
+/* Danger */
+.badge--returning,
+.badge--returned,
+.badge--rejected,
+.badge--overdue,
+.badge--cancelled,
+.pricing-page .badge--cancelled {
+  --badge-bg: #fef2f2;
+  --badge-border: #fecaca;
+  --badge-dot: #dc2626;
+}

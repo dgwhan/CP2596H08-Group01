@@ -5,10 +5,13 @@ import com.example.logistics.entities.Contract;
 import com.example.logistics.entities.Customer;
 import com.example.logistics.entities.PriceTable;
 import com.example.logistics.entities.UserAccount;
+import com.example.logistics.entities.enums.ContractStatus;
 import com.example.logistics.entities.enums.PriceStatus;
 import com.example.logistics.pricing.repository.ContractPriceRepository;
 import com.example.logistics.pricing.repository.PriceTableRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,6 +35,18 @@ public class ContractPriceScheduleService {
     }
 
     @Transactional(readOnly = true)
+    public Page<Contract> searchContracts(String query, ContractStatus status, int page, int size) {
+        String q = query == null ? "" : query.trim();
+        int safePage = Math.max(0, page);
+        int safeSize = Math.min(Math.max(size, 1), 100);
+        PageRequest pageable = PageRequest.of(safePage, safeSize);
+        if (status == null) {
+            return contracts.findPageByQuery(q, pageable);
+        }
+        return contracts.findPageByQueryAndStatus(q, status, pageable);
+    }
+
+    @Transactional(readOnly = true)
     public Contract getContract(Long id) {
         return contracts.findWithPriceScheduleById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Contract not found."));
@@ -45,6 +60,9 @@ public class ContractPriceScheduleService {
         promoteDueNextPrice(contract, LocalDate.now());
         PriceTable table = tables.findById(tableId)
                 .orElseThrow(() -> new IllegalArgumentException("Choose a valid price table."));
+        if (table.getStatus() != PriceStatus.ACTIVE) {
+            throw new IllegalArgumentException("Publish the price table before assigning it to a contract.");
+        }
         validateScheduleDates(contract, table, startDate);
         if (discountPct == null || discountPct.signum() < 0 || discountPct.compareTo(BigDecimal.valueOf(100)) > 0) {
             throw new IllegalArgumentException("Discount must be between 0 and 100 percent.");

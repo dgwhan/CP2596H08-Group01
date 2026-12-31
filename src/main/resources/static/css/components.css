@@ -102,25 +102,41 @@
 
 /* ---------- badge trạng thái đơn (fragments/status-badge.html) ---------- */
 .badge {
-  display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px;
-  font-size: var(--fs-caption); font-weight: 600; white-space: nowrap;
-  border-radius: var(--radius-pill); border: 1px solid transparent;
-  background: var(--neutral-soft); color: var(--neutral);
+  --badge-bg: #f8fafc;
+  --badge-border: #e2e8f0;
+  --badge-dot: #64748b;
+  --badge-text: var(--text, #1f2937);
+
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--badge-border);
+  border-radius: 6px;
+  background: var(--badge-bg);
+  color: var(--badge-text);
+  font-size: var(--fs-caption, 12px);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
 }
-.badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-/* chờ xử lý */
-.badge--draft, .badge--waiting-confirmation, .badge--pending { background: var(--neutral-soft); color: var(--neutral); }
-/* đã vào tay KARGO */
-.badge--confirmed, .badge--assigned-to-trip { background: var(--info-soft); color: var(--accent-active); }
-/* đang di chuyển */
-.badge--picked-up, .badge--at-hub, .badge--in-transit, .badge--out-for-delivery { background: var(--brass-soft); color: var(--brass-text); }
-/* cần chú ý */
-.badge--awaiting-redelivery, .badge--delivery-failed { background: var(--warning-soft); color: var(--warning); }
-.badge--returning { background: var(--danger-soft); color: var(--danger); }
-/* kết thúc: thêm viền để phân biệt */
-.badge--delivered, .badge--resolved { background: var(--success-soft); color: var(--success); border-color: currentColor; }
-.badge--returned, .badge--rejected { background: var(--danger-soft); color: var(--danger); border-color: currentColor; }
-.badge--cancelled { background: var(--surface-card); color: var(--text-muted); border-color: currentColor; }
+.badge::before { content: ""; width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%; background: var(--badge-dot); }
+.badge--draft, .badge--waiting-confirmation, .badge--pending, .badge--void, .badge--expired {
+  --badge-bg: #f8fafc; --badge-border: #e2e8f0; --badge-dot: #64748b;
+}
+.badge--confirmed, .badge--assigned-to-trip, .badge--issued, .badge--closed, .badge--upcoming, .badge--received, .badge--sent {
+  --badge-bg: #eff6ff; --badge-border: #dbeafe; --badge-dot: #2563eb;
+}
+.badge--picked-up, .badge--at-hub, .badge--in-transit, .badge--out-for-delivery, .badge--awaiting-redelivery, .badge--delivery-failed, .badge--partially-paid, .badge--on-hold, .badge--with-courier, .badge--in-statement {
+  --badge-bg: #fffbeb; --badge-border: #fde68a; --badge-dot: #d97706;
+}
+.badge--delivered, .badge--resolved, .badge--paid, .badge--effective, .badge--paid-out, .badge--active {
+  --badge-bg: #ecfdf3; --badge-border: #d1fadf; --badge-dot: #16a34a;
+}
+.badge--returning, .badge--returned, .badge--rejected, .badge--overdue, .badge--cancelled {
+  --badge-bg: #fef2f2; --badge-border: #fecaca; --badge-dot: #dc2626;
+}
 
 /* ---------- thông báo ---------- */
 .alert {
