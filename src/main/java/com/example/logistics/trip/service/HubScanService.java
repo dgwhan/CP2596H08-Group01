@@ -1,5 +1,6 @@
 package com.example.logistics.trip.service;
 
+import com.example.logistics.common.util.Forms;
 import com.example.logistics.entities.*;
 import com.example.logistics.entities.enums.*;
 import com.example.logistics.order.service.OrderStatusService;
@@ -26,26 +27,35 @@ public class HubScanService {
     private final ShipmentOrderRepository orders;
     private final OrderStatusService orderStatus;
     private final ScanEventRepository scans;
+    private final IncidentService incidents;
 
-    @Transactional
+    /** Quét sai: báo lỗi cho nhân viên nhưng vẫn lưu cảnh báo cho DSP-4. */
+    static class WrongScanException extends IllegalStateException {
+        WrongScanException(String message) {
+            super(message);
+        }
+    }
+
+    @Transactional(noRollbackFor = WrongScanException.class)
     public void scan(String email, String code, ScanType type) {
         if (!HUB_SCANS.contains(type)) throw new IllegalArgumentException("Choose check in or check out.");
         StaffProfile me = tripService.staffOf(email);
         Hub hub = me.getHub();
-        ShipmentOrder o = orders.lockByWaybillNo(code.trim().toUpperCase(Locale.ROOT))
-                .orElseThrow(() -> new IllegalArgumentException("No order has this waybill number."));
+        String waybillNo = Forms.required(code, 20, "Waybill number").toUpperCase(Locale.ROOT);
+        ShipmentOrder o = orders.lockByWaybillNo(waybillNo)
+                .orElseThrow(() -> wrong(null, me, "No order has waybill number " + waybillNo + "."));
         if (!IN_NETWORK.contains(o.getStatus())) {
-            throw new IllegalStateException("Order " + o.getWaybillNo() + " is " + o.getStatus().getLabel().toLowerCase()
+            throw wrong(o, me, "Order " + o.getWaybillNo() + " is " + o.getStatus().getLabel().toLowerCase()
                     + " and cannot be scanned.");
         }
         ScanEvent last = scans.findFirstByOrderIdAndScanTypeInOrderByIdDesc(o.getId(), HUB_SCANS).orElse(null);
         Hub at = last != null && last.getScanType() == ScanType.HUB_IN ? last.getHub() : null; // null: đang trên đường
         if (type == ScanType.HUB_IN && at != null) {
-            throw new IllegalStateException("Order " + o.getWaybillNo() + " is already checked in at " + at.getName() + ".");
+            throw wrong(o, me, "Order " + o.getWaybillNo() + " is already checked in at " + at.getName() + ".");
         }
         if (type == ScanType.HUB_OUT) {
             if (at == null || !at.getId().equals(hub.getId())) {
-                throw new IllegalStateException("Order " + o.getWaybillNo() + " is not checked in at your hub.");
+                throw wrong(o, me, "Order " + o.getWaybillNo() + " is not checked in at your hub.");
             }
             if (orders.isInTrip(o.getId())) {
                 throw new IllegalStateException("Order " + o.getWaybillNo()
@@ -64,5 +74,10 @@ public class HubScanService {
         String note = (type == ScanType.HUB_IN ? "Arrived at " : "Left ") + hub.getName();
         if (o.getStatus() == OrderStatus.PICKED_UP) orderStatus.move(o, OrderStatus.IN_TRANSIT, me.getUser(), note);
         else orderStatus.addNote(o, me.getUser(), note);
+    }
+
+    private WrongScanException wrong(ShipmentOrder o, StaffProfile me, String message) {
+        incidents.wrongScan(o, me, message);
+        return new WrongScanException(message);
     }
 }

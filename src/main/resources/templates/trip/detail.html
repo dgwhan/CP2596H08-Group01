@@ -7,7 +7,7 @@
   <div class="page-header" th:with="t=${trip}">
     <div>
       <h1><span class="code" th:text="${t.tripCode}"></span> <span class="badge" th:classappend="${t.status.name() == 'COMPLETED'} ? 'badge--delivered' : (${t.status.name() == 'CANCELLED'} ? 'badge--cancelled' : 'badge--pending')" th:text="${t.status.label}"></span></h1>
-      <p class="page-header__meta" th:text="|${t.tripType.label}, ${#temporals.format(t.tripDate, 'dd/MM/yyyy')}, ${#strings.toLowerCase(t.shiftCode)} shift, ${t.vehicle.plateNo}, ${t.primaryStaff.fullName}${t.assistantStaff == null ? '' : ' and ' + t.assistantStaff.fullName}|"></p>
+      <p class="page-header__meta" th:text="|${t.tripType.label}, ${#temporals.format(t.tripDate, 'dd/MM/yyyy')}, ${#strings.toLowerCase(t.shiftCode)} shift, ${t.vehicle?.plateNo ?: 'no vehicle'}, ${t.primaryStaff.fullName}${t.assistantStaff == null ? '' : ' and ' + t.assistantStaff.fullName}|"></p>
     </div>
     <button class="btn btn--danger" type="button" data-dialog-open="cancel-trip" th:if="${t.status.name() == 'ASSIGNED'}">Cancel trip</button>
   </div>
@@ -25,7 +25,8 @@
             <td th:text="|${o.pickupWard.name}, ${o.pickupWard.province.name}|"></td>
             <td th:text="|${o.deliveryWard.name}, ${o.deliveryWard.province.name}|"></td>
             <td th:text="${s.stopStatus.name() == 'COMPLETED'} ? 'Done' : (${s.stopStatus.name() == 'SKIPPED'} ? 'Failed' : 'Waiting')"></td>
-            <td><span th:replace="~{fragments/status-badge :: status(${o.status}, ${o.status.label})}"></span></td>
+            <td><span th:replace="~{fragments/status-badge :: status(${o.status}, ${o.status.label})}"></span>
+              <span class="badge badge--delivery-failed" th:if="${o.pickupLate}">Late pickup</span></td>
           </tr>
         </tbody>
       </table>

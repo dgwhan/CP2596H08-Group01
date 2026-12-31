@@ -28,7 +28,7 @@
 
 ## 3. ACC-4: Thu hộ COD và đối soát Sender 
 - **Giai đoạn A — Nhận nộp COD từ Driver/Shipper:**
-  - Chọn nhân sự → liệt kê các `cod_collection` chưa nộp (`COLLECTED`).
+  - Chọn nhân sự → liệt kê các `cod_collection` chưa nộp (`PENDING`).
   - Nhập số tiền thực nhận, lập `cod_remittance` → đơn chuyển `REMITTED`.
   - COD là khoản thu hộ; nhân sự giao hàng nộp lại cho công ty trong ngày theo quy trình vận hành. Kế toán ghi nhận số tiền đã nộp trong `cod_remittance` để đối soát; chênh lệch (nếu có) cần xác minh và xử lý riêng, không tự sinh khoản khấu trừ lương. Việc xử lý trách nhiệm (nếu có) cần quy trình và căn cứ riêng, không thuộc tự động tính payroll.
 - **Giai đoạn B — Đối soát với Sender:**

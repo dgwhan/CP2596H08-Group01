@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -28,8 +29,11 @@ class FieldServiceTest {
     private final ScanEventRepository scans = mock(ScanEventRepository.class);
     private final DeliveryAttemptRepository attempts = mock(DeliveryAttemptRepository.class);
     private final CodCollectionRepository cods = mock(CodCollectionRepository.class);
+    private final DeliveryProofRepository proofs = mock(DeliveryProofRepository.class);
+    private final DocumentStore documents = mock(DocumentStore.class);
+    private final IncidentService incidents = mock(IncidentService.class);
     private final FieldService service = new FieldService(tripService, trips, stops, orders, orderStatus, scans, attempts,
-            mock(DeliveryProofRepository.class), cods, mock(DocumentStore.class), mock(ResourceHistoryService.class));
+            proofs, cods, documents, mock(ResourceHistoryService.class), incidents);
 
     private final ShipmentOrder order = new ShipmentOrder();
     private final TripShipment stop = new TripShipment();
@@ -76,16 +80,49 @@ class FieldServiceTest {
     }
 
     @Test
+    void pickupNeedsTheRightLabelAndEveryPackage() {
+        order.setStatus(OrderStatus.CONFIRMED);
+        order.setPackageCount((short) 2);
+        order.setPickupDate(LocalDate.now().minusDays(1));
+        order.setPickupSlot(PickupSlot.MORNING);
+        assertThatThrownBy(() -> service.pickedUp("me@test", 1L, 7L, "KG2", 2)).hasMessageContaining("does not match");
+        assertThatThrownBy(() -> service.pickedUp("me@test", 1L, 7L, "KG1", 1)).hasMessageContaining("has 2 packages");
+        verifyNoInteractions(orderStatus);
+
+        service.pickedUp("me@test", 1L, 7L, " kg1 ", 2);
+        verify(orderStatus).move(eq(order), eq(OrderStatus.PICKED_UP), any(), contains("later than"));
+    }
+
+    @Test
+    void pickupIsLateOnlyAfterItsSlotAndBeforeItIsPickedUp() {
+        order.setStatus(OrderStatus.CONFIRMED);
+        order.setPickupDate(LocalDate.now().plusDays(2));
+        assertThat(order.isPickupLate()).isFalse();
+        order.setPickupDate(LocalDate.now().minusDays(2));
+        assertThat(order.isPickupLate()).isTrue();
+        order.setStatus(OrderStatus.PICKED_UP);
+        assertThat(order.isPickupLate()).isFalse();
+    }
+
+    @Test
     void thirdFailedDeliveryReturnsTheParcel() {
         order.setStatus(OrderStatus.OUT_FOR_DELIVERY);
         order.setFailedAttempts((short) 1);
-        service.deliveryFailed("me@test", 1L, 7L, FailReason.WRONG_ADDRESS, null);
+        MockMultipartFile photo = new MockMultipartFile("photo", "a.jpg", "image/jpeg", new byte[]{1});
+        when(documents.save(photo)).thenReturn("a.jpg");
+        when(attempts.save(any())).thenAnswer(i -> i.getArgument(0));
+        service.deliveryFailed("me@test", 1L, 7L, FailReason.WRONG_ADDRESS, null, null, null, null);
         verify(orderStatus).move(eq(order), eq(OrderStatus.DELIVERY_FAILED), any(), contains("2 of 3"));
+        verifyNoInteractions(incidents);
+        verifyNoInteractions(proofs); // ảnh không bắt buộc
 
         trip.setStatus(TripStatus.IN_PROGRESS);
         stop.setStopStatus(TripStopStatus.PENDING);
-        service.deliveryFailed("me@test", 1L, 7L, FailReason.WRONG_ADDRESS, null);
+        service.deliveryFailed("me@test", 1L, 7L, FailReason.WRONG_ADDRESS, null, photo, new BigDecimal("10.5"), new BigDecimal("999"));
         verify(orderStatus).move(eq(order), eq(OrderStatus.RETURNING), any(), contains("3 of 3"));
+        verify(proofs).save(argThat(p -> "a.jpg".equals(p.getFileUrl()) && p.getAttempt().getAttemptNo() == 3
+                && p.getLat() == null)); // tọa độ sai thì bỏ, không chặn giao hàng
+        verify(incidents).onTrip(eq("DELIVERY_FAILED"), any(), eq(order), eq(trip), contains("3 of 3"));
     }
 
     @Test
@@ -93,8 +130,8 @@ class FieldServiceTest {
         order.setStatus(OrderStatus.OUT_FOR_DELIVERY);
         order.setCodAmount(new BigDecimal("100000"));
         MockMultipartFile photo = new MockMultipartFile("photo", "a.jpg", "image/jpeg", new byte[]{1});
-        assertThatThrownBy(() -> service.delivered("me@test", 1L, 7L, null, photo)).hasMessageContaining("COD");
-        assertThatThrownBy(() -> service.delivered("me@test", 1L, 7L, BigDecimal.TEN, null)).hasMessageContaining("photo");
+        assertThatThrownBy(() -> service.delivered("me@test", 1L, 7L, null, photo, null, null)).hasMessageContaining("COD");
+        assertThatThrownBy(() -> service.delivered("me@test", 1L, 7L, BigDecimal.TEN, null, null, null)).hasMessageContaining("photo");
         verifyNoInteractions(orderStatus, cods, attempts);
     }
 
@@ -104,10 +141,10 @@ class FieldServiceTest {
         StaffProfile other = new StaffProfile();
         other.setId(9L);
         when(tripService.staffOf("other@test")).thenReturn(other);
-        assertThatThrownBy(() -> service.pickedUp("other@test", 1L, 7L)).hasMessageContaining("not found");
+        assertThatThrownBy(() -> service.pickedUp("other@test", 1L, 7L, "KG1", 1)).hasMessageContaining("not found");
 
         stop.setStopStatus(TripStopStatus.COMPLETED);
-        assertThatThrownBy(() -> service.pickedUp("me@test", 1L, 7L)).hasMessageContaining("already done");
+        assertThatThrownBy(() -> service.pickedUp("me@test", 1L, 7L, "KG1", 1)).hasMessageContaining("already done");
         verifyNoInteractions(orderStatus);
     }
 }

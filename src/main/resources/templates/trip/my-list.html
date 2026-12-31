@@ -17,7 +17,7 @@
             <td th:text="${t.tripType.label}"></td>
             <td th:text="${#temporals.format(t.tripDate, 'dd/MM/yyyy')}"></td>
             <td th:text="${#strings.capitalize(#strings.toLowerCase(t.shiftCode))}"></td>
-            <td th:text="${t.vehicle.plateNo}"></td>
+            <td th:text="${t.vehicle?.plateNo ?: '—'}"></td>
             <td><span class="badge" th:classappend="${t.status.name() == 'COMPLETED'} ? 'badge--delivered' : (${t.status.name() == 'CANCELLED'} ? 'badge--cancelled' : 'badge--pending')" th:text="${t.status.label}"></span></td>
           </tr>
         </tbody>

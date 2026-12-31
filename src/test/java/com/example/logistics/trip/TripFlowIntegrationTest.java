@@ -35,6 +35,7 @@ import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
@@ -105,6 +106,7 @@ class TripFlowIntegrationTest {
         assertThat(orderStatus()).isEqualTo("CANCELLED");
         assertThat(jdbc.queryForObject("select note from order_status_history where order_id = ? order by id desc limit 1",
                 String.class, orderId())).contains("3 of 3", "Sender absent");
+        assertThat(incidents("PICKUP_FAILED")).isEqualTo(3);
     }
 
     @Test
@@ -112,11 +114,17 @@ class TripFlowIntegrationTest {
         String sender = sender();
         BigDecimal before = codToBePaid(sender);
         page(get("/trips/new?type=PICKUP"), DSP, "DISPATCHER", waybill);
+        jdbc.update("update shipment_order set pickup_date = current_date - 1 where id = ?", orderId());
+        page(get("/trips/new?type=PICKUP"), DSP, "DISPATCHER", "Late pickup");
         Long pickup = startTrip(TripType.PICKUP);
         assertThatThrownBy(() -> trips.create(DSP, TripType.PICKUP, LocalDate.now(), "MORNING", 2L, null, vehicle, List.of(waybill)))
                 .hasMessageContaining("not available"); // xe đang chạy
         page(get("/my/trips/" + pickup), DRV, "DRIVER", "Could not pick up");
-        field.pickedUp(DRV, pickup, stop(pickup));
+        String pickedUp = "/my/trips/" + pickup + "/stops/" + stop(pickup) + "/picked-up";
+        send(post(pickedUp).param("code", "KG0").param("packages", packages()), DRV, "DRIVER", "error");
+        send(post(pickedUp).param("code", waybill).param("packages", "99"), DRV, "DRIVER", "error");
+        assertThat(orderStatus()).isEqualTo("CONFIRMED");
+        send(post(pickedUp).param("code", waybill.toLowerCase()).param("packages", packages()), DRV, "DRIVER", "ok");
         assertThat(jdbc.queryForObject("select status::text from vehicle where id = ?", String.class, vehicle)).isEqualTo("AVAILABLE");
         assertThat(jdbc.queryForObject("select status::text from trip where id = ?", String.class, pickup)).isEqualTo("COMPLETED");
 
@@ -126,6 +134,12 @@ class TripFlowIntegrationTest {
         hubScan.scan(DSP, waybill, ScanType.HUB_IN);
         assertThat(orderStatus()).isEqualTo("IN_TRANSIT");
         assertThatThrownBy(() -> hubScan.scan(DSP, waybill, ScanType.HUB_IN)).hasMessageContaining("already checked in");
+        assertThatThrownBy(() -> hubScan.scan(DSP, "X" + waybill, ScanType.HUB_IN)).hasMessageContaining("No order");
+        // lần quét bị báo lỗi vẫn để lại cảnh báo cho DSP-4 ở đúng bưu cục
+        assertThat(jdbc.queryForObject("""
+                select count(*) from incident i join staff_profile s on s.id = i.assignee_id
+                where i.incident_type = 'WRONG_SCAN' and i.status = 'OPEN' and s.hub_id = ? and i.created_at is not null
+                  and (i.order_id = ? or i.description like ?)""", Integer.class, HUB, orderId(), "%X" + waybill + "%")).isEqualTo(2);
         page(get("/scan"), DSP, "DISPATCHER", waybill);
         page(get("/trips/new?type=DELIVERY"), DSP, "DISPATCHER", waybill);
 
@@ -135,10 +149,15 @@ class TripFlowIntegrationTest {
         field.start(DRV, delivery);
         assertThat(orderStatus()).isEqualTo("OUT_FOR_DELIVERY");
         page(get("/my/trips/" + delivery), DRV, "DRIVER", "COD collected");
-        field.delivered(DRV, delivery, stop(delivery), new BigDecimal("150000"), photo());
+        mvc.perform(multipart("/my/trips/" + delivery + "/stops/" + stop(delivery) + "/delivered").file(photo())
+                        .param("collected", "150000").param("lat", "10.045162").param("lng", "105.746857")
+                        .with(csrf()).with(user(DRV).roles("DRIVER"))).andExpect(flash().attributeExists("ok"));
 
         assertThat(orderStatus()).isEqualTo("DELIVERED");
-        assertThat(jdbc.queryForObject("select count(*) from cod_collection where order_id = ? and status = 'COLLECTED'",
+        assertThat(jdbc.queryForObject("""
+                select p.lat || ' ' || p.lng from delivery_proof p join delivery_attempt a on a.id = p.attempt_id
+                where a.order_id = ?""", String.class, orderId())).isEqualTo("10.045162 105.746857");
+        assertThat(jdbc.queryForObject("select count(*) from cod_collection where order_id = ? and status = 'PENDING'",
                 Integer.class, orderId())).isEqualTo(1);
         assertThat(jdbc.queryForObject("select delivered_by from shipment_order where id = ?", Long.class, orderId())).isEqualTo(2);
         assertThat(codToBePaid(sender).subtract(before)).isEqualByComparingTo("150000");
@@ -150,13 +169,20 @@ class TripFlowIntegrationTest {
     @Test
     void threeFailedDeliveriesReturnTheParcelToTheSender() throws Exception {
         Long pickup = startTrip(TripType.PICKUP);
-        field.pickedUp(DRV, pickup, stop(pickup));
+        field.pickedUp(DRV, pickup, stop(pickup), waybill, Integer.parseInt(packages()));
         for (int i = 1; i <= 3; i++) {
             hubScan.scan(DSP, waybill, ScanType.HUB_IN);
             Long trip = startTrip(TripType.DELIVERY);
-            field.deliveryFailed(DRV, trip, stop(trip), FailReason.CUSTOMER_UNAVAILABLE, null);
+            var form = multipart("/my/trips/" + trip + "/stops/" + stop(trip) + "/delivery-failed");
+            if (i == 1) form.file(photo());
+            mvc.perform(form.param("reason", "CUSTOMER_UNREACHABLE").with(csrf()).with(user(DRV).roles("DRIVER")))
+                    .andExpect(flash().attributeExists("ok"));
             assertThat(orderStatus()).isEqualTo(i < 3 ? "DELIVERY_FAILED" : "RETURNING");
         }
+        assertThat(jdbc.queryForList("""
+                select a.attempt_no from delivery_proof p join delivery_attempt a on a.id = p.attempt_id
+                where a.order_id = ? and a.fail_reason = 'CUSTOMER_UNREACHABLE'""", Integer.class, orderId())).containsExactly(1);
+        assertThat(incidents("DELIVERY_FAILED")).isEqualTo(1); // chỉ lần thứ 3
         hubScan.scan(DSP, waybill, ScanType.HUB_IN);
         assertThat(orderStatus()).isEqualTo("RETURNING");
         Long back = startTrip(TripType.DELIVERY);
@@ -171,7 +197,7 @@ class TripFlowIntegrationTest {
         String sender = sender();
         String page = "/orders/" + waybill;
         Long pickup = startTrip(TripType.PICKUP);
-        field.pickedUp(DRV, pickup, stop(pickup));
+        field.pickedUp(DRV, pickup, stop(pickup), waybill, Integer.parseInt(packages()));
         hubScan.scan(DSP, waybill, ScanType.HUB_IN);
         page(get(page), sender, "SENDER", "KARGO has the parcel");
         failDelivery("Nobody home");
@@ -188,7 +214,7 @@ class TripFlowIntegrationTest {
         page(get("/my/trips/" + trip), DRV, "DRIVER", "Ring twice");
         send(post(page + "/return").param("reason", "x"), sender, "SENDER", "error"); // đã vào chuyến
         field.start(DRV, trip);
-        field.deliveryFailed(DRV, trip, stop(trip), FailReason.WRONG_ADDRESS, null);
+        field.deliveryFailed(DRV, trip, stop(trip), FailReason.WRONG_ADDRESS, null, null, null, null);
         hubScan.scan(DSP, waybill, ScanType.HUB_IN);
         mvc.perform(get("/trips/new?type=DELIVERY").with(user(DSP).roles("DISPATCHER"))).andExpect(content().string(not(containsString("Ring twice"))));
 
@@ -234,7 +260,7 @@ class TripFlowIntegrationTest {
 
     private void failDelivery(String note) {
         Long trip = startTrip(TripType.DELIVERY);
-        field.deliveryFailed(DRV, trip, stop(trip), FailReason.CUSTOMER_UNAVAILABLE, note);
+        field.deliveryFailed(DRV, trip, stop(trip), FailReason.CUSTOMER_UNAVAILABLE, note, null, null, null);
     }
 
     private Long newTrip2() {
@@ -301,6 +327,15 @@ class TripFlowIntegrationTest {
 
     private Long stop(Long trip) {
         return jdbc.queryForObject("select id from trip_shipment where trip_id = ?", Long.class, trip);
+    }
+
+    private int incidents(String type) {
+        return jdbc.queryForObject("select count(*) from incident where order_id = ? and incident_type = ? and trip_id is not null",
+                Integer.class, orderId(), type);
+    }
+
+    private String packages() {
+        return jdbc.queryForObject("select package_count from shipment_order where waybill_no = ?", String.class, waybill);
     }
 
     private Long orderId() {

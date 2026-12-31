@@ -6,6 +6,7 @@ import com.example.logistics.entities.enums.IncidentStatus;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import java.time.Instant;
@@ -46,6 +47,10 @@ public class Incident {
     private String description;
 
     private Instant dueAt;
+
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private Instant createdAt;
 
     @Column(length = 255)
     private String rootCause;

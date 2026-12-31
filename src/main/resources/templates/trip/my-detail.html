@@ -7,7 +7,7 @@
   <div class="page-header" th:with="t=${trip}">
     <div>
       <h1><span class="code" th:text="${t.tripCode}"></span> <span class="badge" th:classappend="${t.status.name() == 'COMPLETED'} ? 'badge--delivered' : (${t.status.name() == 'CANCELLED'} ? 'badge--cancelled' : 'badge--pending')" th:text="${t.status.label}"></span></h1>
-      <p class="page-header__meta" th:text="|${t.tripType.label}, ${#temporals.format(t.tripDate, 'dd/MM/yyyy')}, ${#strings.toLowerCase(t.shiftCode)} shift, ${t.vehicle.plateNo}, ${t.primaryStaff.fullName}${t.assistantStaff == null ? '' : ' and ' + t.assistantStaff.fullName}|"></p>
+      <p class="page-header__meta" th:text="|${t.tripType.label}, ${#temporals.format(t.tripDate, 'dd/MM/yyyy')}, ${#strings.toLowerCase(t.shiftCode)} shift, ${t.vehicle?.plateNo ?: 'no vehicle'}, ${t.primaryStaff.fullName}${t.assistantStaff == null ? '' : ' and ' + t.assistantStaff.fullName}|"></p>
     </div>
     <form method="post" th:action="@{/my/trips/{id}/start(id=${t.id})}" th:if="${t.status.name() == 'ASSIGNED'}">
       <button class="btn btn--primary" type="submit">Start trip</button>
@@ -26,14 +26,29 @@
         <a th:with="phone=${atSender} ? ${o.pickupPhone} : ${o.recipientPhone}" th:href="|tel:${phone}|" th:text="${phone}"></a></p>
       <p th:text="${atSender} ? |${o.pickupAddressLine}, ${o.pickupWard.name}, ${o.pickupWard.province.name}| : |${o.deliveryAddressLine}, ${o.deliveryWard.name}, ${o.deliveryWard.province.name}|"></p>
       <p class="field__help" th:text="|${o.packageCount} packages, ${o.actualWeightKg.stripTrailingZeros().toPlainString()} kg${o.fragile ? ', fragile' : ''}|"></p>
+      <p th:if="${o.status.name() == 'CONFIRMED'}"><th:block th:text="|Pickup ${#temporals.format(o.pickupDate, 'dd/MM/yyyy')}${o.pickupSlot == null ? '' : ', ' + o.pickupSlot.label}|"/>
+        <span class="badge badge--delivery-failed" th:if="${o.pickupLate}">Late pickup</span></p>
       <p th:if="${!atSender and redeliveries[o.id] != null}" th:text="|Sender asks to deliver again ${redeliveries[o.id]}|"></p>
       <p th:if="${!atSender and o.codAmount.signum() > 0}">COD to collect: <strong th:text="|${#numbers.formatDecimal(o.codAmount, 1, 'COMMA', 0, 'POINT')} ₫|"></strong></p>
 
       <th:block th:if="${trip.status.name() == 'IN_PROGRESS' and s.stopStatus.name() == 'PENDING'}" th:switch="${o.status.name()}">
       <div class="btn-group" th:case="'CONFIRMED'">
-        <form method="post" th:action="@{/my/trips/{id}/stops/{sid}/picked-up(id=${trip.id},sid=${s.id})}">
-          <button class="btn btn--primary" type="submit" th:aria-label="|Picked up ${o.waybillNo}|">Picked up</button>
-        </form>
+        <button class="btn btn--primary" type="button" th:data-dialog-open="|picked-up-${s.id}|" th:aria-label="|Picked up ${o.waybillNo}|">Picked up</button>
+        <dialog class="modal" th:id="|picked-up-${s.id}|" th:aria-label="|Confirm pickup ${o.waybillNo}|">
+          <form method="post" th:action="@{/my/trips/{id}/stops/{sid}/picked-up(id=${trip.id},sid=${s.id})}">
+            <h2>Confirm pickup</h2>
+            <p>Scan the label and count the packages.</p>
+            <div class="field"><label class="field__label" th:for="|pickup-code-${s.id}|">Waybill number</label>
+              <input data-allow="A-Za-z0-9" class="input" th:id="|pickup-code-${s.id}|" name="code" required maxlength="20" autocomplete="off">
+              <button class="btn btn--secondary" type="button" th:data-scan-into="|pickup-code-${s.id}|" hidden>Scan with camera</button></div>
+            <div class="field"><label class="field__label" th:for="|pickup-packages-${s.id}|">Packages received</label>
+              <input class="input" th:id="|pickup-packages-${s.id}|" name="packages" type="number" required min="1" max="32767" step="1"></div>
+            <div class="btn-group">
+              <button class="btn btn--primary" type="submit">Confirm pickup</button>
+              <button class="btn btn--secondary" type="button" data-dialog-close>Back</button>
+            </div>
+          </form>
+        </dialog>
         <button class="btn btn--secondary" type="button" th:data-dialog-open="|pickup-failed-${s.id}|">Could not pick up</button>
         <dialog class="modal" th:id="|pickup-failed-${s.id}|" th:aria-label="|Could not pick up ${o.waybillNo}|">
           <form method="post" th:action="@{/my/trips/{id}/stops/{sid}/pickup-failed(id=${trip.id},sid=${s.id})}">
@@ -53,6 +68,7 @@
         <button class="btn btn--secondary" type="button" th:data-dialog-open="|delivery-failed-${s.id}|">Could not deliver</button>
         <dialog class="modal" th:id="|delivered-${s.id}|" th:aria-label="|Confirm delivery ${o.waybillNo}|">
           <form method="post" enctype="multipart/form-data" th:action="@{/my/trips/{id}/stops/{sid}/delivered(id=${trip.id},sid=${s.id})}">
+            <input type="hidden" name="lat"><input type="hidden" name="lng">
             <h2>Confirm delivery</h2>
             <p>Take a photo of the parcel with the recipient.</p>
             <div class="field"><label class="field__label" th:for="|photo-${s.id}|">Delivery photo</label>
@@ -66,7 +82,8 @@
           </form>
         </dialog>
         <dialog class="modal" th:id="|delivery-failed-${s.id}|" th:aria-label="|Could not deliver ${o.waybillNo}|">
-          <form method="post" th:action="@{/my/trips/{id}/stops/{sid}/delivery-failed(id=${trip.id},sid=${s.id})}">
+          <form method="post" enctype="multipart/form-data" th:action="@{/my/trips/{id}/stops/{sid}/delivery-failed(id=${trip.id},sid=${s.id})}">
+            <input type="hidden" name="lat"><input type="hidden" name="lng">
             <h2>Could not deliver</h2>
             <p>After 3 failed deliveries the parcel is returned to the sender.</p>
             <div class="field"><label class="field__label" th:for="|fail-reason-${s.id}|">Reason</label>
@@ -75,6 +92,8 @@
               </select></div>
             <div class="field"><label class="field__label" th:for="|fail-note-${s.id}|">Note</label>
               <input class="input" th:id="|fail-note-${s.id}|" name="note" maxlength="150"></div>
+            <div class="field"><label class="field__label" th:for="|fail-photo-${s.id}|">Photo (optional)</label>
+              <input class="input" th:id="|fail-photo-${s.id}|" name="photo" type="file" accept=".png,.jpg,.jpeg" capture="environment"></div>
             <div class="btn-group">
               <button class="btn btn--danger" type="submit">Record failed delivery</button>
               <button class="btn btn--secondary" type="button" data-dialog-close>Back</button>
@@ -106,6 +125,7 @@
     </div>
   </div>
   <a class="btn btn--ghost" th:href="@{/my/trips}">Back to my trips</a>
+  <script th:src="@{/js/field.js}" defer></script>
 </section>
 </body>
 </html>

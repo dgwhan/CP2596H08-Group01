@@ -62,8 +62,9 @@ public class MyTripController {
     }
 
     @PostMapping("/{id}/stops/{stopId}/picked-up")
-    public String pickedUp(Principal p, @PathVariable Long id, @PathVariable Long stopId, RedirectAttributes ra) {
-        return Forms.submit(ra, "/my/trips/" + id, () -> service.pickedUp(p.getName(), id, stopId));
+    public String pickedUp(Principal p, @PathVariable Long id, @PathVariable Long stopId,
+                           @RequestParam String code, @RequestParam int packages, RedirectAttributes ra) {
+        return Forms.submit(ra, "/my/trips/" + id, () -> service.pickedUp(p.getName(), id, stopId, code, packages));
     }
 
     @PostMapping("/{id}/stops/{stopId}/pickup-failed")
@@ -75,15 +76,20 @@ public class MyTripController {
     @PostMapping("/{id}/stops/{stopId}/delivered")
     public String delivered(Principal p, @PathVariable Long id, @PathVariable Long stopId,
                             @RequestParam(required = false) BigDecimal collected, @RequestParam MultipartFile photo,
+                            @RequestParam(required = false) BigDecimal lat, @RequestParam(required = false) BigDecimal lng,
                             RedirectAttributes ra) {
-        return Forms.submit(ra, "/my/trips/" + id, () -> service.delivered(p.getName(), id, stopId, collected, photo));
+        return Forms.submit(ra, "/my/trips/" + id,
+                () -> service.delivered(p.getName(), id, stopId, collected, photo, lat, lng));
     }
 
     @PostMapping("/{id}/stops/{stopId}/delivery-failed")
     public String deliveryFailed(Principal p, @PathVariable Long id, @PathVariable Long stopId,
                                  @RequestParam FailReason reason, @RequestParam(required = false) String note,
+                                 @RequestParam(required = false) MultipartFile photo,
+                                 @RequestParam(required = false) BigDecimal lat, @RequestParam(required = false) BigDecimal lng,
                                  RedirectAttributes ra) {
-        return Forms.submit(ra, "/my/trips/" + id, () -> service.deliveryFailed(p.getName(), id, stopId, reason, note));
+        return Forms.submit(ra, "/my/trips/" + id,
+                () -> service.deliveryFailed(p.getName(), id, stopId, reason, note, photo, lat, lng));
     }
 
     @PostMapping("/{id}/stops/{stopId}/returned")

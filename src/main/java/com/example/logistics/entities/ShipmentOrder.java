@@ -21,6 +21,9 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.ZoneId;
 
 @Getter
 @Setter
@@ -147,4 +150,11 @@ public class ShipmentOrder extends BaseEntity {
     private String holdReason;
 
     private boolean isFragile = false;
+
+    /** Trễ lấy (EXE-1): đã qua khung giờ hẹn mà chưa lấy hàng. */
+    public boolean isPickupLate() {
+        LocalTime end = pickupSlot == null ? LocalTime.MAX : pickupSlot.getEnd();
+        return status == OrderStatus.CONFIRMED
+                && LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh")).isAfter(pickupDate.atTime(end));
+    }
 }

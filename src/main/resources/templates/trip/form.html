@@ -57,7 +57,8 @@
               <td><th:block th:text="${#temporals.format(o.pickupDate, 'dd/MM/yyyy')}"/>
                 <div class="field__help" th:text="${o.pickupSlot?.label}"></div></td>
               <td class="num" th:text="|${o.actualWeightKg.stripTrailingZeros().toPlainString()} kg|"></td>
-              <td><span th:replace="~{fragments/status-badge :: status(${o.status}, ${o.status.label})}"></span></td>
+              <td><span th:replace="~{fragments/status-badge :: status(${o.status}, ${o.status.label})}"></span>
+                <span class="badge badge--delivery-failed" th:if="${o.pickupLate}">Late pickup</span></td>
             </tr>
           </tbody>
         </table>

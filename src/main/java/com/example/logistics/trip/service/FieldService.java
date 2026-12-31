@@ -16,6 +16,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Locale;
 
 /** EXE-1, EXE-3, EXE-4: người đi chuyến lấy hàng, giao hàng, thu COD và trả hàng hoàn. */
 @Service
@@ -35,6 +36,7 @@ public class FieldService {
     private final CodCollectionRepository cods;
     private final DocumentStore documents;
     private final ResourceHistoryService resourceHistory;
+    private final IncidentService incidents;
 
     private record Visit(StaffProfile staff, TripShipment stop, ShipmentOrder order) {}
 
@@ -62,11 +64,21 @@ public class FieldService {
         }
     }
 
+    /** Mọi kiện của một đơn in cùng mã QR, nên quét một mã rồi đếm đủ số kiện. */
     @Transactional
-    public void pickedUp(String email, Long tripId, Long stopId) {
+    public void pickedUp(String email, Long tripId, Long stopId, String code, int packages) {
         Visit v = visit(email, tripId, stopId, OrderStatus.CONFIRMED);
+        String waybillNo = v.order().getWaybillNo();
+        if (!waybillNo.equals(code.trim().toUpperCase(Locale.ROOT))) {
+            throw new IllegalArgumentException("The scanned code does not match order " + waybillNo + ".");
+        }
+        if (packages != v.order().getPackageCount()) {
+            throw new IllegalArgumentException("Order " + waybillNo + " has " + v.order().getPackageCount()
+                    + " packages, not " + packages + ". Count again, or record a failed pickup.");
+        }
+        String note = v.order().isPickupLate() ? "Picked up later than the scheduled time" : null;
         scan(v.order(), v.stop().getTrip(), v.staff(), ScanType.PICKUP, ScanResult.SUCCESS);
-        orderStatus.move(v.order(), OrderStatus.PICKED_UP, v.staff().getUser(), null);
+        orderStatus.move(v.order(), OrderStatus.PICKED_UP, v.staff().getUser(), note);
         finish(v.stop(), TripStopStatus.COMPLETED);
     }
 
@@ -83,12 +95,14 @@ public class FieldService {
         } else {
             orderStatus.addNote(v.order(), v.staff().getUser(), note);
         }
+        incidents.onTrip("PICKUP_FAILED", IncidentSeverity.MEDIUM, v.order(), v.stop().getTrip(), note);
         finish(v.stop(), TripStopStatus.SKIPPED);
     }
 
-    /** {@code collected}: tiền COD thực thu, bắt buộc khi đơn có COD. */
+    /** {@code collected}: tiền COD thực thu, bắt buộc khi đơn có COD. Tọa độ có thể null khi máy không định vị được. */
     @Transactional
-    public void delivered(String email, Long tripId, Long stopId, BigDecimal collected, MultipartFile photo) {
+    public void delivered(String email, Long tripId, Long stopId, BigDecimal collected, MultipartFile photo,
+                          BigDecimal lat, BigDecimal lng) {
         Visit v = visit(email, tripId, stopId, OrderStatus.OUT_FOR_DELIVERY);
         ShipmentOrder o = v.order();
         boolean hasCod = o.getCodAmount().signum() > 0;
@@ -99,13 +113,7 @@ public class FieldService {
         if (photo == null || photo.isEmpty()) throw new IllegalArgumentException("Attach a delivery photo.");
 
         Instant now = Instant.now();
-        DeliveryAttempt attempt = attempt(v, AttemptResult.SUCCESS, null, null, now);
-        DeliveryProof proof = new DeliveryProof();
-        proof.setAttempt(attempt);
-        proof.setProofType("PHOTO");
-        proof.setFileUrl(documents.save(photo));
-        proof.setTakenAt(now);
-        proofs.save(proof);
+        proof(attempt(v, AttemptResult.SUCCESS, null, null, now), photo, lat, lng);
         if (hasCod) {
             CodCollection c = new CodCollection();
             c.setOrder(o);
@@ -122,19 +130,22 @@ public class FieldService {
         finish(v.stop(), TripStopStatus.COMPLETED);
     }
 
-    /** Giao hụt lần 1-2: chờ giao lại. Lần 3: hoàn hàng. */
+    /** Giao hụt lần 1-2: chờ giao lại. Lần 3: hoàn hàng. Ảnh không bắt buộc. */
     @Transactional
-    public void deliveryFailed(String email, Long tripId, Long stopId, FailReason reason, String note) {
+    public void deliveryFailed(String email, Long tripId, Long stopId, FailReason reason, String note,
+                               MultipartFile photo, BigDecimal lat, BigDecimal lng) {
         String detail = note == null || note.isBlank() ? null : Forms.required(note, 150, "Note");
         if (reason == FailReason.OTHER && detail == null) throw new IllegalArgumentException("Describe the reason.");
         Visit v = visit(email, tripId, stopId, OrderStatus.OUT_FOR_DELIVERY);
         ShipmentOrder o = v.order();
-        attempt(v, AttemptResult.FAILED, reason, detail, Instant.now());
+        DeliveryAttempt attempt = attempt(v, AttemptResult.FAILED, reason, detail, Instant.now());
+        if (photo != null && !photo.isEmpty()) proof(attempt, photo, lat, lng);
         o.setFailedAttempts((short) (o.getFailedAttempts() + 1));
         boolean last = o.getFailedAttempts() >= MAX_ATTEMPTS;
-        orderStatus.move(o, last ? OrderStatus.RETURNING : OrderStatus.DELIVERY_FAILED, v.staff().getUser(),
-                "Delivery attempt " + o.getFailedAttempts() + " of " + MAX_ATTEMPTS + " failed: "
-                        + reason.name().toLowerCase().replace('_', ' ') + (detail == null ? "" : ", " + detail));
+        String history = "Delivery attempt " + o.getFailedAttempts() + " of " + MAX_ATTEMPTS + " failed: "
+                + reason.name().toLowerCase().replace('_', ' ') + (detail == null ? "" : ", " + detail);
+        orderStatus.move(o, last ? OrderStatus.RETURNING : OrderStatus.DELIVERY_FAILED, v.staff().getUser(), history);
+        if (last) incidents.onTrip("DELIVERY_FAILED", IncidentSeverity.HIGH, o, v.stop().getTrip(), history);
         finish(v.stop(), TripStopStatus.SKIPPED);
     }
 
@@ -201,6 +212,23 @@ public class FieldService {
         a.setNote(note);
         a.setAttemptedAt(at);
         return attempts.save(a);
+    }
+
+    private void proof(DeliveryAttempt attempt, MultipartFile photo, BigDecimal lat, BigDecimal lng) {
+        DeliveryProof p = new DeliveryProof();
+        p.setAttempt(attempt);
+        p.setProofType("PHOTO");
+        p.setFileUrl(documents.save(photo));
+        p.setTakenAt(attempt.getAttemptedAt());
+        if (within(lat, 90) && within(lng, 180)) {
+            p.setLat(lat);
+            p.setLng(lng);
+        }
+        proofs.save(p);
+    }
+
+    private static boolean within(BigDecimal degrees, int limit) {
+        return degrees != null && degrees.abs().compareTo(BigDecimal.valueOf(limit)) <= 0;
     }
 
     private void scan(ShipmentOrder o, Trip trip, StaffProfile by, ScanType type, ScanResult result) {

@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum FailReason {
     CUSTOMER_UNAVAILABLE("Recipient not available"),
+    CUSTOMER_UNREACHABLE("Could not contact the recipient"),
     WRONG_ADDRESS("Wrong address"),
     CUSTOMER_REFUSED("Recipient refused the parcel"),
     DAMAGED("Parcel damaged"),
