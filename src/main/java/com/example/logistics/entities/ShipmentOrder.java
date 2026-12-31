@@ -147,4 +147,5 @@ public class ShipmentOrder extends BaseEntity {
     private String holdReason;
 
     private boolean isFragile = false;
+   
 }

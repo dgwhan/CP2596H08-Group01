@@ -177,7 +177,7 @@
     text-decoration: underline;
 }
 
-/* Pickup and delivery chart */
+/* Trip completion chart */
 
 .dispatch-chart-tag {
     padding: 5px 9px;
@@ -197,25 +197,53 @@
 }
 
 .dispatch-empty-circle {
+    position: relative;
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
     width: 112px;
     height: 112px;
-    border: 9px solid #e9edf5;
-    border-top-color: #3155c9;
-    border-right-color: #3155c9;
-    border-radius: 50%;
 }
 
-.dispatch-empty-circle span {
+.dispatch-completion-ring {
+    position: absolute;
+    inset: 0;
+    width: 112px;
+    height: 112px;
+    transform: rotate(-90deg);
+}
+
+.dispatch-completion-track,
+.dispatch-completion-value {
+    fill: none;
+    stroke-width: 9;
+}
+
+.dispatch-completion-track {
+    stroke: #e9edf5;
+}
+
+.dispatch-completion-value {
+    stroke: #3155c9;
+    stroke-linecap: butt;
+    transition: stroke-dasharray 0.4s ease;
+}
+
+.dispatch-completion-content {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.dispatch-completion-content span {
     color: #243653;
     font-size: 25px;
     font-weight: 700;
 }
 
-.dispatch-empty-circle small {
+.dispatch-completion-content small {
     color: #8a94a4;
     font-size: 9px;
 }

@@ -16,9 +16,12 @@ public class FleetHistoryController {
 
     @GetMapping
     public String history(@RequestParam(defaultValue = "ALL") String type, Model model) {
-        model.addAttribute("type", type.toUpperCase());
-        model.addAttribute("history", history.findHistory(type));
+        String normalized = "SHIPPER".equalsIgnoreCase(type.trim()) ? "DELIVERY" : type.trim().toUpperCase();
+        model.addAttribute("type", normalized);
+        model.addAttribute("history", history.findHistory(normalized));
         model.addAttribute("summary", history.statusSummary());
+        model.addAttribute("staffUtilization", history.staffUtilization());
+        model.addAttribute("vehicleUtilization", history.vehicleUtilization());
         return "fleet/history";
     }
 }

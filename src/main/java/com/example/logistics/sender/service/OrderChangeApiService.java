@@ -5,7 +5,7 @@ import com.example.logistics.common.exception.ApiException;
 import com.example.logistics.entities.*;
 import com.example.logistics.entities.enums.*;
 import com.example.logistics.location.WardCatalogRepository;
-import com.example.logistics.order.service.OrderService;
+import com.example.logistics.order.service.OrderStatusService;
 import com.example.logistics.sender.dto.*;
 import com.example.logistics.sender.repository.CustomerRepository;
 import com.example.logistics.sender.repository.OrderChangeRequestRepository;
@@ -26,7 +26,7 @@ public class OrderChangeApiService {
     private final CustomerRepository customers;
     private final UserAccountRepository users;
     private final WardCatalogRepository wards;
-    private final OrderService orderService;
+    private final OrderStatusService orderService;
 
     @Transactional
     public OrderChangeRequestDto submit(String email, String waybill, CreateOrderChangeRequest input) {

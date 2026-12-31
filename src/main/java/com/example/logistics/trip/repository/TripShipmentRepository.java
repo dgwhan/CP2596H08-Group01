@@ -11,15 +11,29 @@ import java.time.LocalDate;
 import java.util.List;
 
 public interface TripShipmentRepository extends JpaRepository<TripShipment, Long> {
-    @EntityGraph(attributePaths = {"order.pickupWard.province", "order.deliveryWard.province"})
+
+    @EntityGraph(attributePaths = {
+            "order.pickupWard.province",
+            "order.deliveryWard.province"
+    })
     List<TripShipment> findByTripIdOrderByStopSeq(Long tripId);
 
     boolean existsByTripIdAndStopStatus(Long tripId, TripStopStatus status);
 
-    /** Số đơn đã xếp cho một nhân sự chính trong ngày, để so với dailyCapacity. */
     @Query("""
             select count(s) from TripShipment s
-            where s.trip.primaryStaff.id = :staffId and s.trip.tripDate = :date and cast(s.trip.status as string) <> 'CANCELLED'
+            where s.trip.primaryStaff.id = :staffId
+              and s.trip.tripDate = :date
+              and cast(s.trip.status as string) <> 'CANCELLED'
             """)
-    long countOfDay(@Param("staffId") Long staffId, @Param("date") LocalDate date);
+    long countOfDay(@Param("staffId") Long staffId,
+                    @Param("date") LocalDate date);
+
+    boolean existsByOrder_Id(Long orderId);
+
+    @EntityGraph(attributePaths = {
+            "order",
+            "order.pickupWard"
+    })
+    List<TripShipment> findByTrip_IdOrderByStopSeqAsc(Long tripId);
 }

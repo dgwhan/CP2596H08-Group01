@@ -2,6 +2,7 @@ package com.example.logistics.fleet.controller;
 
 import com.example.logistics.common.util.Forms;
 import com.example.logistics.entities.enums.VehicleStatus;
+import com.example.logistics.fleet.job.DocumentExpiryJob;
 import com.example.logistics.fleet.repository.FleetHubRepository;
 import com.example.logistics.fleet.repository.VehicleRepository;
 import com.example.logistics.fleet.service.VehicleService;
@@ -22,6 +23,7 @@ public class VehicleController {
     private final VehicleService service;
     private final VehicleRepository vehicles;
     private final FleetHubRepository hubs;
+    private final DocumentExpiryJob expiryJob;
 
     @GetMapping
     public String list(@RequestParam(defaultValue = "") String q,
@@ -31,15 +33,17 @@ public class VehicleController {
         model.addAttribute("editing", edit == null ? null : vehicles.findWithHubById(edit).orElse(null));
         model.addAttribute("hubs", hubs.findByIsActiveTrueOrderByName());
         model.addAttribute("statuses", VehicleStatus.values());
+        model.addAttribute("warningDays", expiryJob.warningDays());
         return "fleet/vehicles";
     }
 
     @PostMapping
-    public String save(@RequestParam(required = false) Long id, @RequestParam Long hubId,
+    public String save(@RequestParam(required = false) Long id, @RequestParam(required = false) Long hubId,
                        @RequestParam String plateNo, @RequestParam String vehicleType,
                        @RequestParam String requiredLicenseClass,
-                       @RequestParam BigDecimal payloadKg, @RequestParam BigDecimal volumeM3,
-                       @RequestParam VehicleStatus status, @RequestParam(required = false) String statusNote,
+                       @RequestParam(required = false) BigDecimal payloadKg,
+                       @RequestParam(required = false) BigDecimal volumeM3,
+                       @RequestParam(required = false) VehicleStatus status, @RequestParam(required = false) String statusNote,
                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inspectionExpiry,
                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate insuranceExpiry,
                        RedirectAttributes ra) {

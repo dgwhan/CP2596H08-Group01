@@ -1,3 +1,4 @@
+
 package com.example.logistics.entities;
 
 import com.example.logistics.entities.enums.TripStopStatus;
@@ -11,9 +12,14 @@ import org.hibernate.type.SqlTypes;
 @Setter
 @Entity
 public class TripShipment {
+
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "app_id")
-    @SequenceGenerator(name = "app_id", sequenceName = "app_id_seq", allocationSize = 1)
+    @SequenceGenerator(
+            name = "app_id",
+            sequenceName = "app_id_seq",
+            allocationSize = 1
+    )
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

@@ -7,7 +7,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum TripType {
     PICKUP("Pickup"),
-    LINEHAUL("Linehaul"),
+    LINEHAUL("Transit"),
     DELIVERY("Delivery");
 
     private final String label;
