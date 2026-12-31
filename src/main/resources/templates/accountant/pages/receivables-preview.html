@@ -61,24 +61,25 @@
         <div th:replace="~{shared/components/data-table :: table(~{::#ar-preview-head}, ~{::#ar-preview-body}, 'ar-preview-table')}">
             <table>
                 <thead id="ar-preview-head">
-                <tr><th>Waybill</th><th>Completed</th><th class="num">Fee</th><th class="num">Surcharge</th><th class="num">Discount</th><th class="num">Total</th><th class="table-action-col">Action</th></tr>
+                <tr><th>Waybill</th><th>Completed</th><th class="num ar-preview-total-col">Total</th></tr>
                 </thead>
                 <tbody id="ar-preview-body">
-                <tr th:if="${preview.page.empty}"><td colspan="7" class="table-empty-state">No orders match this view.</td></tr>
-                <tr th:each="l : ${preview.page.content}">
-                    <td class="tabular" th:text="${l.waybillNo}"></td>
+                <tr th:if="${preview.page.empty}"><td colspan="3" class="table-empty-state">No orders match this view.</td></tr>
+                <tr class="ar-preview-row" th:each="l : ${preview.page.content}">
+                    <td class="tabular">
+                        <a class="ar-preview-waybill-link" data-order-drawer
+                           th:href="@{/receivables/orders/{id}(id=${l.orderId},customerId=${preview.customerId},contractId=${preview.contractId},ref=${preview.ref})}"
+                           th:text="${l.waybillNo}"></a>
+                    </td>
                     <td>
                         <span th:text="${#temporals.format(l.completedOn, 'dd/MM/yyyy')}"></span>
-                        <span class="subtext status-note status-note--overdue" th:if="${l.carriedOver}"
+                        <span class="ar-preview-carried" th:if="${l.carriedOver}"
+                              title="Completed before this billing period and not yet invoiced. Included in this invoice."
                               th:text="|Prior period (${#temporals.format(l.completedOn, 'MM/yyyy')})|"></span>
                     </td>
-                    <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(l.fee)}"></td>
-                    <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(l.surcharge)}"></td>
-                    <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(l.discount)}"></td>
-                    <td class="num amount-emphasis" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(l.total)}"></td>
-                    <td class="table-action-col">
-                        <a class="table-action__link" data-order-drawer
-                           th:href="@{/receivables/orders/{id}(id=${l.orderId},customerId=${preview.customerId},contractId=${preview.contractId},ref=${preview.ref})}">View details</a>
+                    <td class="num tabular amount-emphasis ar-preview-total-col">
+                        <span th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(l.total)}"></span>
+                        <span class="ar-preview-chevron" aria-hidden="true">›</span>
                     </td>
                 </tr>
                 </tbody>
@@ -89,6 +90,14 @@
     </div>
   <th:block th:replace="~{accountant/pages/receivables-order-drawer :: drawer}"></th:block>
   <script th:src="@{/accountant/scripts/receivables-order-drawer.js}" defer></script>
+  <script>
+    document.addEventListener("click", (event) => {
+      const row = event.target.closest("#ar-preview-body tr.ar-preview-row");
+      if (!row || event.target.closest("a, button, input") || window.getSelection()?.toString()) return;
+      const link = row.querySelector("a[data-order-drawer]");
+      if (link) link.click();
+    });
+  </script>
 </section>
 </body>
 </html>

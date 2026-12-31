@@ -60,7 +60,10 @@ public class ArAdjustmentController {
     /** Applies an adjustment and returns to the invoice. */
     @PostMapping
     public String apply(@PathVariable Long id, @ModelAttribute AdjustDebtRequest form, BindingResult binding,
-                        @RequestParam(required = false) MultipartFile file, Principal principal, RedirectAttributes flash) {
+                        @RequestParam(required = false) MultipartFile file,
+                        @RequestParam(required = false) String returnTo,
+                        Principal principal, RedirectAttributes flash) {
+        boolean returnToInvoice = "invoice".equals(returnTo);
         try {
             if (binding.hasErrors()) {
                 throw new ArBillingException("Enter a valid adjustment amount and direction.");
@@ -70,9 +73,13 @@ public class ArAdjustmentController {
             flash.addFlashAttribute("message", "Adjustment approved.");
             return "redirect:/receivables/invoices/" + id;
         } catch (ArBillingException e) {
-            flash.addFlashAttribute("error", e.getMessage());
             flash.addFlashAttribute("adjustmentForm",
                     new AdjustDebtRequest(id, form.direction(), form.amount(), form.reason(), null));
+            if (returnToInvoice) {
+                flash.addFlashAttribute("adjustmentError", e.getMessage());
+                return "redirect:/receivables/invoices/" + id;
+            }
+            flash.addFlashAttribute("error", e.getMessage());
             return "redirect:/receivables/invoices/" + id + "/adjustments/new";
         }
     }

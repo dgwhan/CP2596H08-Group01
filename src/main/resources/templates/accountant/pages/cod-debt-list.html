@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{shared/layout/base :: page('Staff COD debts', 'acc-cod-debts', ~{::section})}">
+      th:replace="~{shared/layout/base :: page('Cash shortages', 'acc-cod-debts', ~{::section})}">
 <body><section class="pricing-page payroll-ui cod-workflow">
-  <div class="page-header"><div><h1>Staff COD debts</h1><p class="page-header__meta">Confirm shortages and record repayments.</p></div></div>
+  <div class="page-header"><div><h1>Cash shortages</h1><p class="page-header__meta">Confirm shortages and record repayments.</p></div></div>
   <div class="surface workspace-section cod-list-surface">
     <form class="filter-bar" method="get" th:action="@{/accountant/cod/debts}">
       <label>Search staff<input class="input" type="search" name="keyword" th:value="${keyword}" placeholder="Employee code or name"></label>

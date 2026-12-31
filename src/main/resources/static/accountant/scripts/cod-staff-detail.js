@@ -70,5 +70,75 @@
       closeDrawer();
     }
   });
+
+  // Create COD remittance popup modal
+  const remittanceDialog = document.getElementById("cod-remittance-dialog");
+  const remittanceForm = document.getElementById("cod-remittance-dialog-form");
+  if (remittanceDialog && remittanceForm) {
+    const receivedInput = document.getElementById("cod-remittance-received-display");
+    const receivedRaw = document.getElementById("cod-remittance-received-raw");
+    const shortageEl = document.getElementById("cod-remittance-shortage");
+    const shortageNote = document.getElementById("cod-remittance-shortage-note");
+    const expected = Number(remittanceForm.dataset.expectedRaw || 0);
+    const fmt = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
+    const parseAmount = (val) => {
+      const normalized = String(val || "").trim().replace(/\s/g, "").replace(/\./g, "").replace(",", ".");
+      return normalized === "" ? 0 : Number(normalized);
+    };
+
+    const updateShortage = () => {
+      const amount = parseAmount(receivedInput?.value);
+      if (receivedRaw) receivedRaw.value = Number.isFinite(amount) ? amount.toFixed(2) : "";
+      const diff = expected - amount;
+      if (shortageEl) shortageEl.textContent = `${fmt.format(Math.max(0, diff))} đ`;
+      if (shortageNote) {
+        shortageNote.textContent = diff < 0
+          ? "Received amount cannot exceed the expected total."
+          : diff > 0
+            ? "Creates a debt pending confirmation; no payroll deduction."
+            : "Paid in full.";
+      }
+    };
+
+    let lastRemittanceTrigger = null;
+    const openRemittance = (btn) => {
+      lastRemittanceTrigger = btn;
+      if (receivedInput) receivedInput.value = fmt.format(expected);
+      updateShortage();
+      if (typeof remittanceDialog.showModal === "function") remittanceDialog.showModal();
+      else remittanceDialog.setAttribute("open", "open");
+      receivedInput?.focus();
+    };
+    const closeRemittance = () => {
+      if (typeof remittanceDialog.close === "function" && remittanceDialog.open) remittanceDialog.close();
+      else remittanceDialog.removeAttribute("open");
+      if (lastRemittanceTrigger?.isConnected) lastRemittanceTrigger.focus();
+    };
+
+    page.querySelectorAll("[data-cod-remittance-open]").forEach((btn) => {
+      btn.addEventListener("click", () => openRemittance(btn));
+    });
+    remittanceDialog.querySelectorAll("[data-cod-remittance-close]").forEach((btn) => {
+      btn.addEventListener("click", closeRemittance);
+    });
+    remittanceDialog.addEventListener("click", (event) => {
+      if (event.target === remittanceDialog) closeRemittance();
+    });
+    receivedInput?.addEventListener("input", updateShortage);
+    receivedInput?.addEventListener("blur", () => {
+      const amount = parseAmount(receivedInput.value);
+      if (Number.isFinite(amount)) receivedInput.value = fmt.format(amount);
+    });
+    remittanceForm.addEventListener("submit", (event) => {
+      const amount = parseAmount(receivedInput?.value);
+      if (!Number.isFinite(amount) || amount < 0 || amount > expected) {
+        event.preventDefault();
+        if (shortageNote) shortageNote.textContent = "Enter an amount between 0 and the expected total.";
+        receivedInput?.focus();
+        return;
+      }
+      if (receivedRaw) receivedRaw.value = amount.toFixed(2);
+    });
+  }
 })();
 

@@ -1,14 +1,16 @@
-.receivables-page .detail-layout:not(.detail-layout--full) {
-  grid-template-columns: minmax(0, 1.15fr) minmax(380px, 0.95fr);
-  gap: 28px;
-}
-
-.receivables-page .detail-layout--full {
-  grid-template-columns: minmax(0, 1fr);
-}
-
 .receivables-page.ar-invoice-detail {
   padding-top: var(--space-3);
+  font-size: 14px;
+}
+
+.ar-invoice-detail .ar-inv-shell {
+  width: 100%;
+  display: grid;
+  gap: 24px;
+}
+
+.ar-invoice-detail .ar-inv-header {
+  margin: 0;
 }
 
 .ar-invoice-detail .ar-page-title-row {
@@ -18,23 +20,60 @@
   gap: var(--space-2);
 }
 
-/* Khối Invoice summary đồng bộ theo layout phiếu chuẩn (.order-doc) */
-.ar-invoice-detail .detail-document {
-  background: var(--surface-card);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-control);
-  padding: var(--space-5);
+.ar-invoice-detail .ar-inv-stmt-link {
+  color: var(--accent, #1d4ed8);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  padding: 0 8px;
+  white-space: nowrap;
 }
 
-.ar-invoice-detail .order-doc__table .ar-sum-muted td {
+.ar-invoice-detail .ar-inv-stmt-link:hover,
+.ar-invoice-detail .ar-inv-stmt-link:focus-visible {
+  text-decoration: underline;
+}
+
+/* Shared .summary-strip + subtle period line below */
+.ar-invoice-detail .ar-inv-summary-wrap {
+  display: grid;
+  gap: 8px;
+}
+
+.ar-invoice-detail .ar-inv-summary-strip {
+  margin: 0;
+}
+
+.ar-invoice-detail .ar-inv-summary__meta {
+  margin: 0;
+  font-size: 13px;
   color: var(--text-muted);
 }
 
-.ar-invoice-detail .order-doc__due-box {
-  font-size: 1.25rem;
+.ar-invoice-detail .ar-inv-content {
+  display: grid;
+  gap: 16px;
 }
 
-/* Section header cho Payment history & Adjustments */
+.ar-invoice-detail .ar-inv-tabs {
+  margin: 0;
+}
+
+.ar-invoice-detail .ar-inv-panel {
+  margin: 0;
+}
+
+.ar-invoice-detail .ar-inv-filter {
+  margin-bottom: 12px;
+}
+
+.ar-invoice-detail .ar-inv-empty {
+  margin: 0;
+  padding: 16px 0;
+  font-size: 14px;
+  color: #6b7280;
+}
+
 .ar-invoice-detail .ar-section-head {
   display: flex;
   align-items: center;
@@ -43,14 +82,15 @@
   margin-bottom: var(--space-3);
 }
 
-.ar-invoice-detail .ar-section-head h2 {
-  margin: 0;
+.ar-invoice-detail .ar-section-note {
+  font-size: 14px;
+  color: #6b7280;
 }
 
-/* Đồng bộ cỡ chữ và mật độ bảng trong Invoice detail với Invoices list */
+/* Tables */
 .ar-invoice-detail .table {
   font-family: var(--font-accounting, var(--font-body));
-  font-size: var(--fs-small);
+  font-size: 14px;
 }
 
 .ar-invoice-detail .table th,
@@ -61,13 +101,14 @@
 }
 
 .ar-invoice-detail .table thead th {
-  font-size: var(--fs-caption);
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
   line-height: 1.3;
   white-space: nowrap;
 }
+
 
 .ar-invoice-detail .table-action__link {
   font-size: var(--fs-small);
@@ -79,15 +120,13 @@
   width: 100%;
 }
 
-.ar-invoice-detail .ar-history-table--payments .ar-col-date { width: 100px; }
-.ar-invoice-detail .ar-history-table--payments .ar-col-method { width: 120px; }
-.ar-invoice-detail .ar-history-table--payments .ar-col-amount { width: 115px; }
-.ar-invoice-detail .ar-history-table--payments .ar-col-action { width: 72px; }
+.ar-invoice-detail .ar-history-table--payments .ar-col-date { width: 104px; }
+.ar-invoice-detail .ar-history-table--payments .ar-col-method { width: 132px; }
+.ar-invoice-detail .ar-history-table--payments .ar-col-amount { width: 148px; }
 
-.ar-invoice-detail .ar-history-table--adjustments .ar-col-direction { width: 96px; }
-.ar-invoice-detail .ar-history-table--adjustments .ar-col-status { width: 100px; }
-.ar-invoice-detail .ar-history-table--adjustments .ar-col-amount { width: 115px; }
-.ar-invoice-detail .ar-history-table--adjustments .ar-col-action { width: 72px; }
+.ar-invoice-detail .ar-history-table--adjustments .ar-col-direction { width: 100px; }
+.ar-invoice-detail .ar-history-table--adjustments .ar-col-status { width: 108px; }
+.ar-invoice-detail .ar-history-table--adjustments .ar-col-amount { width: 148px; }
 
 .ar-invoice-detail .ar-col-date,
 .ar-invoice-detail .ar-col-method,
@@ -115,8 +154,44 @@
   cursor: pointer;
 }
 
-.ar-invoice-detail .ar-clickable-row:hover {
-  background: var(--surface-hover);
+.ar-invoice-detail .ar-clickable-row:hover td {
+  background: var(--surface-hover, #f8fafc);
+}
+
+.ar-invoice-detail .ar-waybill-link {
+  color: var(--accent, #1d4ed8);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.ar-invoice-detail .ar-waybill-link:hover,
+.ar-invoice-detail .ar-waybill-link:focus-visible {
+  text-decoration: underline;
+}
+
+.ar-invoice-detail .ar-col-amount--emphasis,
+.ar-invoice-detail .ar-lines-table td.ar-lines-total-col {
+  font-weight: 700;
+}
+
+.ar-invoice-detail .ar-lines-total-col {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ar-invoice-detail .ar-row-chevron {
+  display: inline-block;
+  margin-left: var(--space-3);
+  color: var(--text-muted, #94a3b8);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1;
+  vertical-align: -1px;
+}
+
+.ar-invoice-detail .ar-clickable-row:hover .ar-row-chevron {
+  color: var(--accent, #1d4ed8);
 }
 
 .ar-invoice-detail .ar-row-actions {
@@ -271,6 +346,43 @@
   font-size: 20px !important;
   font-weight: 700;
   font-variant-numeric: tabular-nums lining-nums;
+}
+
+.ar-payment-dialog-summary {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: var(--space-3) 0 0;
+  padding: 12px 16px;
+}
+
+.ar-payment-amount-field {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.ar-payment-amount-field .document-form__label-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+
+.ar-payment-amount-field .money-input .input {
+  height: var(--height-control-compact);
+}
+
+.ar-record-payment-dialog .file-input,
+.ar-adjust-debt-dialog .file-input {
+  height: auto !important;
+  padding: 6px 8px;
+}
+
+.ar-adjust-debt-dialog .textarea {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
 }
 
 /* Giữ bảng Order lines thoáng khi mở full width */

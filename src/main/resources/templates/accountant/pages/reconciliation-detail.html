@@ -2,99 +2,225 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{shared/layout/base :: page('Receivables', 'acc-receivables-reconciliation', ~{::section})}">
 <body>
-<section class="pricing-page payroll-ui receivables-page report-page statement-page">
+<section class="pricing-page payroll-ui receivables-page report-page ar-report-list rec-split-page">
   <link rel="stylesheet" th:href="@{/accountant/styles/reconciliation-detail.css}">
-  <nav th:replace="~{shared/components/breadcrumb :: trail(${breadcrumbs})}"></nav>
-  <div class="statement-page" th:fragment="content">
-  <div class="page-header statement-header">
-    <div>
-      <h1 th:text="|Reconciliation Statement · ${statement.sender.code}|"></h1>
-      <p class="page-header__meta" th:text="|${statement.sender.name} · ${statement.sender.code}|"></p>
-      <p class="page-header__meta"
-         th:text="|${#temporals.format(statement.from, 'dd/MM/yyyy')} – ${#temporals.format(statement.to, 'dd/MM/yyyy')}|"></p>
-    </div>
-    <div class="page-header__actions statement-actions">
-      <button th:replace="~{shared/components/action-btn :: printButton('Print / Save PDF')}"></button>
-    </div>
-  </div>
 
-  <div class="summary-strip summary-strip--5" aria-label="Statement summary"
-       th:with="netAdj=${statement.summary.increases.subtract(statement.summary.decreases)}">
-    <article class="summary-strip__item"><span>Opening</span>
-      <strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(statement.summary.opening)}"></strong>
-    </article>
-    <article class="summary-strip__item"><span>Issued</span>
-      <strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(statement.summary.issued)}"></strong>
-    </article>
-    <article class="summary-strip__item"><span>Adjustments</span>
-      <strong th:text="${(netAdj.signum() > 0 ? '+' : '') + T(com.example.logistics.common.ui.MoneyDisplay).vnd(netAdj)}"></strong>
-    </article>
-    <article class="summary-strip__item"><span>Paid</span>
-      <strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(statement.summary.paid)}"></strong>
-    </article>
-    <article class="summary-strip__item summary-strip__item--accent"><span>Closing balance</span>
-      <strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(statement.summary.closing)}"></strong>
-    </article>
-  </div>
+  <!-- ================= SCREEN LAYOUT (matches main Reconciliation list) ================= -->
+  <div class="rec-screen">
+    <nav th:replace="~{shared/components/breadcrumb :: trail(${breadcrumbs})}"></nav>
 
-  <div class="shared-data-table statement-ledger">
-    <table class="shared-data-table__table">
-      <thead><tr>
-        <th>Date</th><th>Reference</th><th>Description</th>
-        <th class="num">Debit <small>Issued / +Adj</small></th>
-        <th class="num">Credit <small>Paid / −Adj</small></th><th class="num">Balance</th><th class="report-action">Action</th>
-      </tr></thead>
-      <tbody>
-        <tr class="ar-statement-opening">
-          <td th:text="${#temporals.format(statement.from, 'dd/MM/yyyy')}"></td>
-          <td>—</td><td>Opening balance</td><td class="num statement-empty">—</td>
-          <td class="num statement-empty">—</td>
-          <td class="num amount-emphasis" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(statement.summary.opening)}"></td>
-          <td class="report-action"></td>
-        </tr>
-        <tr th:each="line : ${statement.lines}">
-          <td class="date-cell" th:text="${#temporals.format(line.date, 'dd/MM/yyyy')}"></td>
-          <td class="identifier-cell" th:text="${line.reference}"></td>
-          <td><span class="ar-statement-desc" th:text="${line.description}" th:title="${line.description}"></span></td>
-          <td class="num">
-            <span th:if="${line.debit.signum() == 0}" class="statement-empty">—</span>
-            <span th:unless="${line.debit.signum() == 0}"
-                  th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(line.debit)}"></span>
-          </td>
-          <td class="num">
-            <span th:if="${line.credit.signum() == 0}" class="statement-empty">—</span>
-            <span th:unless="${line.credit.signum() == 0}"
-                  th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(line.credit)}"></span>
-          </td>
-          <td class="num" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(line.balance)}"></td>
-          <td class="report-action"><a class="table-action__link"
-              th:href="@{/receivables/invoices/{id}(id=${line.invoiceId})}"
-              data-statement-detail>Detail</a></td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-
-  <footer class="statement-signatures">
-    <div><strong>Prepared by (KARGO)</strong><p>Signature and full name</p></div>
-    <div><strong>Confirmed by (Customer)</strong><p>Signature and full name</p></div>
-  </footer>
-
-  <th:block th:replace="~{shared/components/drawer :: shell(
-      'ar-statement-drawer', 'ar-statement-backdrop', 'ar-statement-title', 'ar-statement-close',
-      'Transaction details', ~{::#ar-statement-meta}, ~{::#ar-statement-body}, ~{::#ar-statement-footer}, '', '')}">
-    <div class="drawer__meta" id="ar-statement-meta"></div>
-    <div class="drawer__slot" id="ar-statement-body"></div>
-    <div class="drawer__footer-bar" id="ar-statement-footer">
-      <div class="drawer__footer-right">
-        <button class="btn btn--secondary" type="button" data-ar-statement-close>Close</button>
-        <a class="btn btn--primary" id="ar-statement-open-invoice" href="#">Open invoice</a>
+    <div class="page-header">
+      <div>
+        <h1 th:text="|${statement.sender.name} · ${statement.sender.code}|">Customer · CUST-001</h1>
+        <p class="page-header__meta"
+           th:text="|${#temporals.format(statement.from, 'dd/MM/yyyy')} – ${#temporals.format(statement.to, 'dd/MM/yyyy')}|">01/12/2026 – 31/12/2026</p>
       </div>
     </div>
-  </th:block>
 
-  <script th:src="@{/accountant/scripts/reconciliation-detail.js}" defer></script>
+    <div class="report-summary" aria-label="Reconciliation summary">
+      <div class="report-summary__values report-summary__values--reconciliation">
+        <div><span>Opening</span><strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(statement.summary.opening)}">0 đ</strong></div>
+        <div><span>Issued</span><strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(statement.summary.issued)}">0 đ</strong></div>
+        <div><span>Paid</span><strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(statement.summary.paid)}">0 đ</strong></div>
+        <div><span>Increase</span><strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(statement.summary.increases)}">0 đ</strong></div>
+        <div><span>Decrease</span><strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(statement.summary.decreases)}">0 đ</strong></div>
+        <div class="report-summary__closing"><span>Closing balance</span><strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(statement.summary.closing)}">0 đ</strong></div>
+      </div>
+    </div>
+
+    <div class="rec-screen__actions">
+      <a class="btn btn--secondary"
+         th:href="@{/receivables/reconciliation(customerId=${statement.sender.id},from=${#temporals.format(statement.from, 'dd/MM/yyyy')},to=${#temporals.format(statement.to, 'dd/MM/yyyy')})}">Back</a>
+      <button class="btn btn--primary" type="button" onclick="window.print()">Download PDF</button>
+    </div>
+
+    <div class="shared-data-table">
+      <table class="shared-data-table__table" id="rec-screen-table">
+        <thead>
+        <tr>
+          <th class="rec-col-date">Date</th>
+          <th class="rec-col-ref">Reference</th>
+          <th>Description</th>
+          <th class="num rec-col-amt">Debit</th>
+          <th class="num rec-col-amt">Credit</th>
+          <th class="num rec-col-amt">Balance</th>
+        </tr>
+        </thead>
+        <tbody id="rec-screen-tbody">
+        <tr th:if="${#lists.isEmpty(statement.lines)}">
+          <td colspan="6">No transactions in this period.</td>
+        </tr>
+        <tr class="rec-screen-row" th:each="line : ${statement.lines}">
+          <td class="rec-col-date" th:text="${#temporals.format(line.date, 'dd/MM/yyyy')}">01/12/2026</td>
+          <td class="rec-col-ref">
+            <a class="report-amount-link rec-screen-link"
+               th:href="@{/receivables/invoices/{id}(id=${line.invoiceId})}"
+               th:text="${line.reference}">INV-001</a>
+          </td>
+          <td th:text="${line.description != null and !line.description.isBlank() ? line.description : '—'}">Description</td>
+          <td class="num rec-col-amt">
+            <span class="table-zero" th:if="${line.debit.signum() == 0}">—</span>
+            <span th:unless="${line.debit.signum() == 0}"
+                  th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(line.debit)}">0 đ</span>
+          </td>
+          <td class="num rec-col-amt">
+            <span class="table-zero" th:if="${line.credit.signum() == 0}">—</span>
+            <span th:unless="${line.credit.signum() == 0}"
+                  th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(line.credit)}">0 đ</span>
+          </td>
+          <td class="num rec-col-amt amount-emphasis"
+              th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(line.balance)}">0 đ</td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="pagination-bar" id="rec-screen-pagination" hidden>
+      <span id="rec-screen-pagination-info">Showing 0 transactions</span>
+      <nav class="pagination-pages" aria-label="Pagination">
+        <button type="button" class="pagination-link" id="rec-page-prev">← Prev</button>
+        <span class="pagination-pages" id="rec-page-numbers"></span>
+        <button type="button" class="pagination-link" id="rec-page-next">Next →</button>
+        <span class="pagination-size" id="rec-page-size-label">50 per page</span>
+      </nav>
+    </footer>
   </div>
+
+  <!-- ================= PRINT-ONLY LAYOUT (Bank-style A4, ALL transactions) ================= -->
+  <article class="bank-stmt-sheet" aria-label="Account Statement"
+           th:with="totalDebit=${statement.summary.issued.add(statement.summary.increases)},
+                    totalCredit=${statement.summary.paid.add(statement.summary.decreases)}">
+    <header class="bank-stmt-head">
+      <div class="bank-stmt-brand">
+        <svg class="brand__mark" width="32" height="32" aria-hidden="true"><use href="#kargo-mark"/></svg>
+        <span class="brand__word">KARGO</span>
+      </div>
+      <h1 class="bank-stmt-title">ACCOUNT STATEMENT</h1>
+    </header>
+
+    <div class="bank-stmt-info">
+      <div class="bank-stmt-info__col">
+        <p><span class="bank-stmt-label">Customer code:</span> <span class="bank-stmt-val" th:text="${statement.sender.code}">CUST-001</span></p>
+        <p><span class="bank-stmt-label">Opening balance:</span> <span class="bank-stmt-val num" th:text="${#numbers.formatDecimal(statement.summary.opening, 1, 'COMMA', 0, 'POINT')}">0</span></p>
+        <p><span class="bank-stmt-label">Total debit:</span> <span class="bank-stmt-val num" th:text="${#numbers.formatDecimal(totalDebit, 1, 'COMMA', 0, 'POINT')}">0</span></p>
+        <p><span class="bank-stmt-label">Total credit:</span> <span class="bank-stmt-val num" th:text="${#numbers.formatDecimal(totalCredit, 1, 'COMMA', 0, 'POINT')}">0</span></p>
+        <p><span class="bank-stmt-label">Closing balance:</span> <span class="bank-stmt-val num bank-stmt-strong" th:text="${#numbers.formatDecimal(statement.summary.closing, 1, 'COMMA', 0, 'POINT')}">0</span></p>
+      </div>
+      <div class="bank-stmt-info__col">
+        <p><span class="bank-stmt-label">Customer name:</span> <span class="bank-stmt-val" th:text="${statement.sender.name}">Customer Name</span></p>
+        <p><span class="bank-stmt-label">From date:</span> <span class="bank-stmt-val num" th:text="${#temporals.format(statement.from, 'dd/MM/yyyy')}">01/12/2026</span></p>
+        <p><span class="bank-stmt-label">To date:</span> <span class="bank-stmt-val num" th:text="${#temporals.format(statement.to, 'dd/MM/yyyy')}">31/12/2026</span></p>
+      </div>
+    </div>
+
+    <p class="bank-stmt-currency">Currency: VND</p>
+
+    <div class="bank-stmt-table-wrap">
+      <table class="bank-stmt-table" aria-label="Account statement transactions">
+        <thead>
+        <tr>
+          <th class="col-date">Date</th>
+          <th class="col-ref">Reference</th>
+          <th class="num col-amt">Debit</th>
+          <th class="num col-amt">Credit</th>
+          <th class="num col-amt">Balance</th>
+          <th class="col-desc">Description</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:if="${#lists.isEmpty(statement.lines)}">
+          <td colspan="6" class="bank-stmt-empty">No transactions in this period.</td>
+        </tr>
+        <tr th:each="line : ${statement.lines}">
+          <td class="col-date" th:text="${#temporals.format(line.date, 'dd/MM/yyyy')}">01/12/2026</td>
+          <td class="col-ref">
+            <a class="bank-stmt-link"
+               th:href="@{/receivables/invoices/{id}(id=${line.invoiceId})}"
+               th:text="${line.reference}">INV-001</a>
+          </td>
+          <td class="num col-amt"
+              th:text="${line.debit.signum() == 0 ? '---' : #numbers.formatDecimal(line.debit, 1, 'COMMA', 0, 'POINT')}">---</td>
+          <td class="num col-amt"
+              th:text="${line.credit.signum() == 0 ? '---' : #numbers.formatDecimal(line.credit, 1, 'COMMA', 0, 'POINT')}">---</td>
+          <td class="num col-amt"
+              th:text="${#numbers.formatDecimal(line.balance, 1, 'COMMA', 0, 'POINT')}">0</td>
+          <td class="col-desc" th:text="${line.description != null and !line.description.isBlank() ? line.description : '---'}">Description</td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <script>
+    (() => {
+      const PAGE_SIZE = 50;
+      const rows = Array.from(document.querySelectorAll("#rec-screen-tbody tr.rec-screen-row"));
+      const bar = document.getElementById("rec-screen-pagination");
+      const info = document.getElementById("rec-screen-pagination-info");
+      const nums = document.getElementById("rec-page-numbers");
+      const prevBtn = document.getElementById("rec-page-prev");
+      const nextBtn = document.getElementById("rec-page-next");
+      if (!bar || !rows.length) return;
+
+      let page = 1;
+      const total = rows.length;
+      const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+      const render = () => {
+        page = Math.min(Math.max(1, page), totalPages);
+        const start = (page - 1) * PAGE_SIZE;
+        const end = Math.min(total, start + PAGE_SIZE);
+        rows.forEach((tr, i) => { tr.hidden = i < start || i >= end; });
+
+        bar.hidden = false;
+        if (info) info.textContent = `Showing ${start + 1}–${end} of ${total} transactions`;
+        if (prevBtn) {
+          prevBtn.disabled = page <= 1;
+          prevBtn.classList.toggle("is-disabled", page <= 1);
+        }
+        if (nextBtn) {
+          nextBtn.disabled = page >= totalPages;
+          nextBtn.classList.toggle("is-disabled", page >= totalPages);
+        }
+
+        if (nums) {
+          nums.replaceChildren();
+          const list = [];
+          for (let p = 1; p <= totalPages; p++) {
+            if (p === 1 || p === totalPages || (p >= page - 1 && p <= page + 1)) list.push(p);
+          }
+          let last = 0;
+          list.forEach((p) => {
+            if (last && p - last > 1) {
+              const gap = document.createElement("span");
+              gap.className = "pagination-gap";
+              gap.textContent = "…";
+              nums.appendChild(gap);
+            }
+            if (p === page) {
+              const cur = document.createElement("span");
+              cur.className = "pagination-current";
+              cur.setAttribute("aria-current", "page");
+              cur.textContent = String(p);
+              nums.appendChild(cur);
+            } else {
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "pagination-link";
+              btn.textContent = String(p);
+              btn.addEventListener("click", () => { page = p; render(); });
+              nums.appendChild(btn);
+            }
+            last = p;
+          });
+        }
+      };
+
+      prevBtn?.addEventListener("click", () => { if (page > 1) { page--; render(); } });
+      nextBtn?.addEventListener("click", () => { if (page < totalPages) { page++; render(); } });
+      render();
+    })();
+  </script>
 </section>
 </body>
 </html>

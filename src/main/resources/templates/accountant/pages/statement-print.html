@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title th:text="|${statement.statementNo} · Sender reconciliation|">Sender reconciliation</title>
+  <title th:text="|${statement.statementNo} · Sender settlements|">Sender settlements</title>
   <style>
     body { font: 14px/1.45 Arial, sans-serif; color: #172033; margin: 32px; }
     .print-actions { display: flex; gap: 12px; margin-bottom: 24px; }
@@ -24,7 +24,7 @@
 </head>
 <body>
   <div class="print-actions"><button type="button" onclick="window.print()">Print</button><button type="button" onclick="window.close()">Close</button></div>
-  <h1 th:text="|Sender reconciliation ${statement.statementNo}|">Sender reconciliation DS-0001</h1>
+  <h1 th:text="|Sender settlement ${statement.statementNo}|">Sender settlement DS-0001</h1>
   <p th:text="|${statement.customerCode} · ${statement.customerName}|">Sender</p>
   <div class="meta">
     <div>Contract<strong th:text="${statement.contractNo}">C-001</strong></div>

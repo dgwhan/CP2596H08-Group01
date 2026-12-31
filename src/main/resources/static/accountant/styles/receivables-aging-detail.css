@@ -88,6 +88,47 @@
 .ar-aging-detail .aging-breakdown__item strong,
 .ar-aging-detail .num { font-variant-numeric: tabular-nums; }
 .ar-aging-detail .num { text-align: right; }
+
+.ar-aging-detail .ar-aging-row {
+  cursor: pointer;
+}
+
+.ar-aging-detail .ar-aging-row:hover td {
+  background: var(--surface-hover, #f8fafc);
+}
+
+.ar-aging-detail .ar-aging-ref-link {
+  color: var(--accent, #1d4ed8);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.ar-aging-detail .ar-aging-ref-link:hover,
+.ar-aging-detail .ar-aging-ref-link:focus-visible {
+  text-decoration: underline;
+}
+
+.ar-aging-detail .ar-aging-balance-col {
+  white-space: nowrap;
+}
+
+.ar-aging-detail .ar-aging-table td.ar-aging-balance-col {
+  font-weight: 700;
+}
+
+.ar-aging-detail .ar-aging-chevron {
+  display: inline-block;
+  margin-left: var(--space-3);
+  color: var(--text-muted, #94a3b8);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1;
+  vertical-align: -1px;
+}
+
+.ar-aging-detail .ar-aging-row:hover .ar-aging-chevron {
+  color: var(--accent, #1d4ed8);
+}
 .ar-aging-detail .aging-search { padding: var(--space-3) 0; }
 .ar-aging-detail abbr { text-decoration: none; }
 
@@ -104,6 +145,7 @@
   .ar-aging-detail .aging-search,
   .ar-aging-detail .pagination-bar,
   .ar-aging-detail .report-action,
+  .ar-aging-detail .ar-aging-chevron,
   .ar-aging-detail .report-print,
   .ar-aging-detail .breadcrumb { display: none !important; }
 }

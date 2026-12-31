@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{shared/layout/base :: page('Sender reconciliation', 'acc-settlements', ~{::section})}">
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{shared/layout/base :: page('Sender settlements', 'acc-settlements', ~{::section})}">
 <body><section class="pricing-page payroll-ui">
   <link rel="stylesheet" th:href="@{/css/accountant/statement-draft.css}">
-  <div class="page-header"><div><h1>Sender reconciliation</h1><p class="page-header__meta">Drafts are created automatically when a reconciliation cycle ends.</p></div>
+  <div class="page-header"><div><h1>Sender settlements</h1><p class="page-header__meta">Drafts are created automatically when a reconciliation cycle ends.</p></div>
     <div class="page-header__actions"><button class="btn btn--primary" type="button" data-dialog-open="statement-draft-dialog">Create missing draft</button></div></div>
   <p class="form-error" th:if="${error}" th:text="${error}"></p>
   <p class="form-success" th:if="${message}" th:text="${message}"></p>

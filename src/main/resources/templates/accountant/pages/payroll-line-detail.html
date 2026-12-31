@@ -2,439 +2,259 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{shared/layout/base :: page('Payroll', 'acc-payroll-periods', ~{::section})}">
 <body>
-<section class="pricing-page payroll-ui payroll-period-detail-page payroll-line-detail-page"
+<section class="pricing-page payroll-ui receivables-page report-page ar-report-list payslip-page"
          th:with="period=${staffDetail.period},
                   entry=${staffDetail.lineDetail},
                   line=${entry.line},
                   staff=${line.staff},
-                  staffName=${staff.fullName != null and !#strings.isEmpty(staff.fullName) ? staff.fullName : staff.user.email}"
-         th:data-items-url="@{/payroll/periods/{id}/lines/{lineId}/items(id=${period.id}, lineId=${line.id})}">
-  <link rel="stylesheet" th:href="@{/accountant/styles/payroll-period-detail.css}">
-  <link rel="stylesheet" th:href="@{/accountant/styles/payroll-payment-dialog.css}">
+                  staffName=${staff.fullName != null and !#strings.isEmpty(staff.fullName) ? staff.fullName : staff.user.email},
+                  staffRole=${staff.staffType != null ? staff.staffType.name() : '—'},
+                  staffCode=${staff.employeeCode != null and !#strings.isEmpty(staff.employeeCode) ? staff.employeeCode : '—'},
+                  staffHub=${staff.hub != null ? staff.hub.name : '—'},
+                  statusLabel=${line.paidAt != null ? 'Paid' : (period.status.name() == 'CLOSED' ? 'Unpaid' : #strings.capitalize(#strings.toLowerCase(period.status.name())))}"
+         th:data-items-url="@{/payroll/periods/{id}/lines/{lineId}/items(id=${period.id}, lineId=${line.id})}"
+         th:data-order-count="${staffDetail.orderCount}"
+         th:data-trip-count="${staffDetail.tripCount}"
+         th:data-other-count="${staffDetail.otherCount}">
+  <link rel="stylesheet" th:href="@{/accountant/styles/payroll-line-detail.css}">
 
-  <nav th:replace="~{shared/components/breadcrumb :: trail(${breadcrumbs})}"></nav>
+  <!-- ================= SCREEN LAYOUT (matches Customer statements list style) ================= -->
+  <div class="ps-screen">
+    <nav th:replace="~{shared/components/breadcrumb :: trail(${breadcrumbs})}"></nav>
 
-  <div class="page-header period-detail-header">
-    <div>
-      <div class="staff-detail-title-row">
-        <h1 th:text="${staffName}">Nguyen Van A</h1>
-        <span th:if="${line.paidAt != null}" class="badge payroll-status badge--paid"
-              th:title="|${line.paymentMethod} · ${line.paymentRef}|">Paid</span>
-        <span th:if="${line.paidAt == null}" class="badge payroll-status"
-              th:classappend="${period.status.name() == 'DRAFT' ? 'badge--draft' : (period.status.name() == 'CANCELLED' ? 'badge--cancelled' : 'badge--closed')}"
-              th:text="${period.status.name() == 'CLOSED' ? 'Unpaid' : #strings.capitalize(#strings.toLowerCase(period.status.name()))}">Draft</span>
-      </div>
-      <p class="page-header__meta">
-        <span th:text="${staff.staffType != null ? staff.staffType.name() : '—'}">DRIVER</span>
-        <span th:if="${staff.employeeCode != null and !#strings.isEmpty(staff.employeeCode)}"
-              th:text="|· ${staff.employeeCode}|">· DRV-001</span>
-        <span th:text="|· ${staff.user.email}|">· driver@kargo.vn</span>
-        <span th:if="${staff.phone != null and !#strings.isEmpty(staff.phone)}"
-              th:text="|· ${staff.phone}|">· 0901234567</span>
-        <span th:if="${staff.hub != null}"
-              th:text="|· ${staff.hub.name}|">· Hub</span>
-      </p>
-      <p class="period-audit-line">
-        <span th:text="|Period #${period.id}: ${#temporals.format(period.fromDate, 'dd/MM/yyyy')} – ${#temporals.format(period.toDate, 'dd/MM/yyyy')}|">Period dates</span>
-        <span aria-hidden="true">·</span>
-        <span th:text="|Pay date ${period.payDate != null ? #temporals.format(period.payDate, 'dd/MM/yyyy') : '—'}|">Pay date</span>
-        <span aria-hidden="true">·</span>
-        <span th:text="|Policy: ${#temporals.format(line.payPolicy.effectiveFrom, 'dd/MM/yyyy')} – ${line.payPolicy.effectiveTo != null ? #temporals.format(line.payPolicy.effectiveTo, 'dd/MM/yyyy') : 'open-ended'}|">Policy</span>
-      </p>
-      <p class="period-audit-line" th:if="${line.paidAt != null}">
-        <span th:text="|Paid on ${#temporals.format(line.paidAt, 'dd/MM/yyyy HH:mm')}|">Paid on</span>
-        <span aria-hidden="true">·</span>
-        <span th:text="${line.paymentMethod}">BANK_TRANSFER</span>
-        <span aria-hidden="true">·</span>
-        <span th:text="|Ref: ${line.paymentRef}|">Ref</span>
-      </p>
-    </div>
-    <div class="page-header__actions">
-      <a class="btn btn--secondary" th:href="@{/payroll/periods/{id}(id=${period.id})}">Back to period</a>
-      <button th:if="${period.status.name() == 'DRAFT'}"
-              class="btn btn--primary"
-              type="button"
-              data-adjustment-dialog-open
-              aria-controls="payroll-adjustment-dialog"
-              aria-haspopup="dialog"
-              th:data-staff-label="${staffName}"
-              th:data-net-pay="${period.calculatedAt == null ? '' : line.netPay}"
-              th:data-adjust-action="@{/payroll/periods/{id}/lines/{lineId}/adjustments(id=${period.id}, lineId=${line.id}, returnTo='line')}">Adjust pay</button>
-      <button th:if="${period.status.name() == 'CLOSED' and line.paidAt == null and line.netPay.signum() != 0}"
-              class="btn btn--primary"
-              type="button"
-              data-payment-dialog-open
-              aria-controls="payroll-payment-dialog"
-              aria-haspopup="dialog"
-              th:data-staff-label="${staffName}"
-              th:data-net-pay="${line.netPay}"
-              th:data-pay-action="@{/payroll/periods/{id}/lines/{lineId}/pay(id=${period.id}, lineId=${line.id}, returnTo='line')}">Confirm payment</button>
-    </div>
-  </div>
-
-  <div th:replace="~{shared/components/toast-region :: toastRegion}"></div>
-
-  <div class="period-summary-strip" aria-label="Staff payroll summary">
-    <div class="period-summary-item period-summary-item--total">
-      <span>Net pay</span>
-      <strong th:text="${period.calculatedAt == null ? 'Not calculated' : T(com.example.logistics.common.ui.MoneyDisplay).vnd(line.netPay)}">0 ₫</strong>
-    </div>
-    <div class="period-summary-item">
-      <span>Gross pay</span>
-      <strong th:text="${period.calculatedAt == null ? '—' : T(com.example.logistics.common.ui.MoneyDisplay).vnd(entry.grossPay)}">0 ₫</strong>
-    </div>
-    <div class="period-summary-item">
-      <span>Deductions</span>
-      <strong th:text="${period.calculatedAt == null ? '—' : (line.penaltyAmount != null and line.penaltyAmount.signum() > 0 ? '− ' + T(com.example.logistics.common.ui.MoneyDisplay).vnd(line.penaltyAmount) : T(com.example.logistics.common.ui.MoneyDisplay).vnd(line.penaltyAmount))}">0 ₫</strong>
-    </div>
-    <div class="period-summary-item">
-      <span>Adjustments</span>
-      <strong th:text="${entry.adjustmentTotal.signum() == 0 ? '0 ₫' : (entry.adjustmentTotal.signum() > 0 ? '+' : '') + T(com.example.logistics.common.ui.MoneyDisplay).vnd(entry.adjustmentTotal)}">0 ₫</strong>
-    </div>
-    <div class="period-summary-item">
-      <span>Workload</span>
-      <strong th:text="${period.calculatedAt == null ? '—' : staffDetail.orderCount + ' ' + (staffDetail.orderCount == 1 ? 'order' : 'orders') + ' · ' + staffDetail.tripCount + ' ' + (staffDetail.tripCount == 1 ? 'trip' : 'trips')}">0 orders · 0 trips</strong>
-    </div>
-  </div>
-
-  <nav class="payroll-line-tabs" role="tablist" aria-label="Staff payroll sections">
-    <button class="payroll-line-tab is-active" type="button" role="tab"
-            aria-selected="true" aria-controls="tab-summary" data-payroll-tab="tab-summary">
-      Summary
-    </button>
-    <button class="payroll-line-tab" type="button" role="tab"
-            aria-selected="false" aria-controls="tab-orders" data-payroll-tab="tab-orders"
-            data-lazy-category="ORDER">
-      Orders <span class="payroll-line-tab__count" th:text="${staffDetail.orderCount}">0</span>
-    </button>
-    <button class="payroll-line-tab" type="button" role="tab"
-            aria-selected="false" aria-controls="tab-trips" data-payroll-tab="tab-trips"
-            data-lazy-category="TRIP">
-      Trips <span class="payroll-line-tab__count" th:text="${staffDetail.tripCount}">0</span>
-    </button>
-    <button class="payroll-line-tab" type="button" role="tab"
-            aria-selected="false" aria-controls="tab-adjustments" data-payroll-tab="tab-adjustments"
-            data-lazy-category="OTHER">
-      Adjustments &amp; other <span class="payroll-line-tab__count" th:text="${#lists.size(entry.adjustments) + staffDetail.otherCount}">0</span>
-    </button>
-  </nav>
-
-  <!-- TAB 1: Unified Summary / Reconciliation statement -->
-  <div class="payroll-line-panel" id="tab-summary" role="tabpanel">
-    <section class="payroll-line-card">
-      <div class="payroll-line-card__header">
-        <div>
-          <h2>Payroll reconciliation statement</h2>
-          <p class="page-header__meta">Unified pay breakdown across all staff. Click <strong>View details</strong> on any line to inspect paginated source records behind that amount.</p>
+    <div class="page-header">
+      <div>
+        <div class="ps-title-row">
+          <h1 th:text="${staffName}">Nguyen Van A</h1>
+          <span th:if="${line.paidAt != null}" class="badge payroll-status badge--paid"
+                th:title="|${line.paymentMethod} · ${line.paymentRef}|">Paid</span>
+          <span th:if="${line.paidAt == null}" class="badge payroll-status"
+                th:classappend="${period.status.name() == 'DRAFT' ? 'badge--draft' : (period.status.name() == 'CANCELLED' ? 'badge--cancelled' : 'badge--closed')}"
+                th:text="${statusLabel}">Draft</span>
         </div>
-        <span class="page-header__meta">Amounts in VND</span>
+        <p class="page-header__meta" th:text="|${staffRole} · ${staffCode} · ${staffHub}|">DRIVER · DRV-001 · Hub</p>
+        <p class="page-header__meta"
+           th:text="|${#temporals.format(period.fromDate, 'dd/MM/yyyy')} – ${#temporals.format(period.toDate, 'dd/MM/yyyy')} · Pay date ${period.payDate != null ? #temporals.format(period.payDate, 'dd/MM/yyyy') : '—'}|">01/12/2026 – 31/12/2026 · Pay date —</p>
       </div>
+      <div class="page-header__actions">
+        <a class="btn btn--secondary" th:href="@{/payroll/periods/{id}(id=${period.id})}">Back to period</a>
+        <button class="btn btn--primary" type="button" id="ps-print-btn" onclick="window.print()">Print payslip</button>
+      </div>
+    </div>
 
-      <table class="payslip-table payroll-recon-table" aria-label="Payroll reconciliation statement">
+    <div th:replace="~{shared/components/toast-region :: toastRegion}"></div>
+
+    <div class="summary-strip ps-summary-strip" aria-label="Payslip summary">
+      <article class="summary-strip__item">
+        <span>Gross pay</span>
+        <strong th:text="${period.calculatedAt == null ? '—' : T(com.example.logistics.common.ui.MoneyDisplay).vndText(entry.grossPay)}">0 đ</strong>
+      </article>
+      <article class="summary-strip__item">
+        <span>Deductions</span>
+        <strong th:text="${period.calculatedAt == null ? '—' : (line.penaltyAmount != null and line.penaltyAmount.signum() > 0 ? '− ' + T(com.example.logistics.common.ui.MoneyDisplay).vndText(line.penaltyAmount) : T(com.example.logistics.common.ui.MoneyDisplay).vndText(line.penaltyAmount))}">0 đ</strong>
+      </article>
+      <article class="summary-strip__item summary-strip__item--accent">
+        <span>Net pay</span>
+        <strong th:text="${period.calculatedAt == null ? 'Not calculated' : T(com.example.logistics.common.ui.MoneyDisplay).vndText(line.netPay)}">0 đ</strong>
+      </article>
+    </div>
+
+    <div class="filter-bar ps-filter-bar">
+      <label class="ps-filter-search">
+        <span>Search</span>
+        <input class="input" type="search" id="ps-search" placeholder="Reference or description…" aria-label="Search payslip lines">
+      </label>
+      <label>
+        <span>Type</span>
+        <select class="input select" id="ps-type-filter" aria-label="Filter by type">
+          <option value="ALL">All</option>
+          <option value="ORDER">Order</option>
+          <option value="TRIP">Trip</option>
+          <option value="BONUS">Bonus</option>
+          <option value="ALLOWANCE">Allowance</option>
+          <option value="ADJUSTMENT">Adjustment</option>
+          <option value="PENALTY">Penalty</option>
+        </select>
+      </label>
+      <button class="btn btn--ghost" type="button" id="ps-clear-filter">Clear</button>
+    </div>
+
+    <div class="shared-data-table">
+      <table class="shared-data-table__table" id="ps-screen-table">
         <thead>
         <tr>
-          <th>Item</th>
-          <th>Source / Count</th>
-          <th class="num">Amount (VND)</th>
-          <th class="table-action-col">Trace</th>
+          <th class="ps-col-date">Date</th>
+          <th class="ps-col-type">Type</th>
+          <th class="ps-col-ref">Reference</th>
+          <th>Description</th>
+          <th class="num ps-col-amt">Earnings</th>
+          <th class="num ps-col-amt">Deductions</th>
         </tr>
         </thead>
-        <tbody>
-        <tr class="payslip-section-row"><td colspan="4">Earnings</td></tr>
-        <tr>
-          <td>Order pay</td>
-          <td th:text="${period.calculatedAt == null ? '—' : staffDetail.orderCount + ' ' + (staffDetail.orderCount == 1 ? 'order' : 'orders')}">0 orders</td>
-          <td class="num" th:text="${period.calculatedAt == null ? '—' : T(com.example.logistics.common.ui.MoneyDisplay).vnd(line.orderAmount)}">—</td>
-          <td class="table-action-col">
-            <button class="table-action__link text-action" type="button"
-                    data-trace-drawer-open="ORDER"
-                    th:data-trace-title="|Order pay — ${staffDetail.orderCount} order(s)|"
-                    data-trace-prefix="Total credited"
-                    th:data-trace-amount="${period.calculatedAt == null ? '' : line.orderAmount}">View details</button>
-          </td>
-        </tr>
-        <tr>
-          <td>Trip pay</td>
-          <td th:text="${period.calculatedAt == null ? '—' : staffDetail.tripCount + ' ' + (staffDetail.tripCount == 1 ? 'trip' : 'trips')}">0 trips</td>
-          <td class="num" th:text="${period.calculatedAt == null ? '—' : T(com.example.logistics.common.ui.MoneyDisplay).vnd(line.tripAmount)}">—</td>
-          <td class="table-action-col">
-            <button class="table-action__link text-action" type="button"
-                    data-trace-drawer-open="TRIP"
-                    th:data-trace-title="|Trip pay — ${staffDetail.tripCount} trip(s)|"
-                    data-trace-prefix="Total credited"
-                    th:data-trace-amount="${period.calculatedAt == null ? '' : line.tripAmount}">View details</button>
-          </td>
-        </tr>
-        <tr>
-          <td>Bonus</td>
-          <td>Calculated rules</td>
-          <td class="num" th:text="${period.calculatedAt == null ? '—' : T(com.example.logistics.common.ui.MoneyDisplay).vnd(line.bonusAmount)}">—</td>
-          <td class="table-action-col">
-            <button class="table-action__link text-action" type="button"
-                    data-trace-drawer-open="OTHER"
-                    data-trace-title="Bonuses, allowances &amp; penalties"
-                    data-trace-prefix="Bonus total"
-                    th:data-trace-amount="${period.calculatedAt == null ? '' : line.bonusAmount}">View details</button>
-          </td>
-        </tr>
-        <tr>
-          <td>Allowance</td>
-          <td>Calculated rules</td>
-          <td class="num" th:text="${period.calculatedAt == null ? '—' : T(com.example.logistics.common.ui.MoneyDisplay).vnd(line.allowanceAmount)}">—</td>
-          <td class="table-action-col">
-            <button class="table-action__link text-action" type="button"
-                    data-trace-drawer-open="OTHER"
-                    data-trace-title="Bonuses, allowances &amp; penalties"
-                    data-trace-prefix="Allowance total"
-                    th:data-trace-amount="${period.calculatedAt == null ? '' : line.allowanceAmount}">View details</button>
-          </td>
-        </tr>
-        <tr class="payslip-subtotal-row">
-          <td>Gross pay</td>
-          <td>Sum of earnings</td>
-          <td class="num" th:text="${period.calculatedAt == null ? '—' : T(com.example.logistics.common.ui.MoneyDisplay).vnd(entry.grossPay)}">—</td>
-          <td class="table-action-col"></td>
-        </tr>
-
-        <tr class="payslip-section-row"><td colspan="4">Deductions</td></tr>
-        <tr class="payslip-deduction-row">
-          <td>Penalties</td>
-          <td>Calculated deductions</td>
-          <td class="num" th:text="${period.calculatedAt == null ? '—' : T(com.example.logistics.common.ui.MoneyDisplay).vnd(line.penaltyAmount)}">—</td>
-          <td class="table-action-col">
-            <button class="table-action__link text-action" type="button"
-                    data-trace-drawer-open="OTHER"
-                    data-trace-title="Bonuses, allowances &amp; penalties"
-                    data-trace-prefix="Penalty total"
-                    th:data-trace-amount="${period.calculatedAt == null ? '' : line.penaltyAmount}">View details</button>
-          </td>
-        </tr>
-
-        <tr class="payslip-section-row"><td colspan="4">Manual adjustments</td></tr>
-        <tr>
-          <td>Adjustments total</td>
-          <td th:text="|${#lists.size(entry.adjustments)} adjustment(s)|">0 adjustment(s)</td>
-          <td class="num" th:text="${entry.adjustmentTotal.signum() == 0 ? '0 ₫' : (entry.adjustmentTotal.signum() > 0 ? '+' : '') + T(com.example.logistics.common.ui.MoneyDisplay).vnd(entry.adjustmentTotal)}">0 ₫</td>
-          <td class="table-action-col">
-            <button class="table-action__link text-action" type="button"
-                    data-trace-drawer-open="ADJUSTMENTS"
-                    th:data-trace-title="|Manual adjustments — ${#lists.size(entry.adjustments)} item(s)|"
-                    data-trace-prefix="Total"
-                    data-trace-signed="true"
-                    th:data-trace-amount="${entry.adjustmentTotal}">View details</button>
-          </td>
-        </tr>
+        <tbody id="ps-screen-tbody">
+        <tr><td colspan="6" class="table-empty-state">Loading payslip lines…</td></tr>
         </tbody>
-        <tfoot>
-        <tr class="payslip-net-row">
-          <td>Net pay</td>
-          <td>Gross − Deductions + Adjustments</td>
-          <td class="num" th:text="${period.calculatedAt == null ? '—' : T(com.example.logistics.common.ui.MoneyDisplay).vnd(line.netPay)}">—</td>
-          <td class="table-action-col"></td>
-        </tr>
-        </tfoot>
       </table>
-    </section>
-  </div>
-
-  <!-- TAB 2: Orders (lazy-loaded & paginated) -->
-  <div class="payroll-line-panel" id="tab-orders" role="tabpanel" hidden data-paged-container="ORDER" data-page-size="25">
-    <section class="payroll-roster">
-      <div class="payroll-roster__heading">
-        <h2>Orders included (<span th:text="${staffDetail.orderCount}">0</span>)</h2>
-        <p class="page-header__meta">Server-paginated delivered orders credited to this staff member.</p>
-      </div>
-      <div class="payroll-paged-toolbar">
-        <input class="input payroll-paged-search" type="search" placeholder="Search waybill, order ID, recipient, address…"
-               aria-label="Search orders" data-paged-search>
-      </div>
-      <div class="payroll-detail-table-wrap">
-        <table class="data-table payroll-items-table">
-          <thead>
-          <tr>
-            <th class="payroll-row-number">No.</th>
-            <th>Waybill</th>
-            <th>Recipient</th>
-            <th>Delivery address</th>
-            <th>Status</th>
-            <th class="num">COD</th>
-            <th>Policy</th>
-            <th class="num">Amount</th>
-          </tr>
-          </thead>
-          <tbody data-paged-tbody>
-          <tr><td colspan="8" class="empty-state">Select this tab to load orders.</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="payroll-pagination" data-paged-footer>
-        <span class="payroll-pagination__info" data-paged-info>—</span>
-        <div class="payroll-pagination__controls">
-          <button class="btn btn--secondary btn--sm" type="button" data-paged-prev disabled>Previous</button>
-          <button class="btn btn--secondary btn--sm" type="button" data-paged-next disabled>Next</button>
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <!-- TAB 3: Trips (lazy-loaded & paginated) -->
-  <div class="payroll-line-panel" id="tab-trips" role="tabpanel" hidden data-paged-container="TRIP" data-page-size="25">
-    <section class="payroll-roster">
-      <div class="payroll-roster__heading">
-        <h2>Trips included (<span th:text="${staffDetail.tripCount}">0</span>)</h2>
-        <p class="page-header__meta">Server-paginated completed trips credited to this staff member.</p>
-      </div>
-      <div class="payroll-paged-toolbar">
-        <input class="input payroll-paged-search" type="search" placeholder="Search trip code, trip ID, shift…"
-               aria-label="Search trips" data-paged-search>
-      </div>
-      <div class="payroll-detail-table-wrap">
-        <table class="data-table payroll-items-table">
-          <thead>
-          <tr>
-            <th class="payroll-row-number">No.</th>
-            <th>Trip code</th>
-            <th>Type</th>
-            <th>Trip date</th>
-            <th>Shift</th>
-            <th>Status</th>
-            <th>Policy</th>
-            <th class="num">Amount</th>
-          </tr>
-          </thead>
-          <tbody data-paged-tbody>
-          <tr><td colspan="8" class="empty-state">Select this tab to load trips.</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="payroll-pagination" data-paged-footer>
-        <span class="payroll-pagination__info" data-paged-info>—</span>
-        <div class="payroll-pagination__controls">
-          <button class="btn btn--secondary btn--sm" type="button" data-paged-prev disabled>Previous</button>
-          <button class="btn btn--secondary btn--sm" type="button" data-paged-next disabled>Next</button>
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <!-- TAB 4: Adjustments & Other -->
-  <div class="payroll-line-panel" id="tab-adjustments" role="tabpanel" hidden>
-    <div class="payroll-line-detail-grid">
-      <section class="payroll-line-card">
-        <div class="payroll-line-card__header">
-          <h2>Manual adjustments</h2>
-          <span class="page-header__meta" th:text="|${#lists.size(entry.adjustments)} item(s)|">0 item(s)</span>
-        </div>
-        <div th:if="${#lists.isEmpty(entry.adjustments)}" class="payroll-line-empty">
-          No manual adjustments recorded for this staff member.
-        </div>
-        <ul class="payslip-adjustments__list" th:if="${!#lists.isEmpty(entry.adjustments)}">
-          <li class="payslip-adjustment-item" th:each="adj : ${entry.adjustments}">
-            <div class="payslip-adjustment-item__info">
-              <strong th:text="${(adj.amount.signum() > 0 ? '+' : '') + T(com.example.logistics.common.ui.MoneyDisplay).vnd(adj.amount)}">+100.000 ₫</strong>
-              <span th:text="${adj.reason}">Reason</span>
-              <small th:if="${adj.sourcePeriodLabel != null}"
-                     th:text="|From period: ${adj.sourcePeriodLabel}|">From period</small>
-              <small th:if="${adj.createdByEmail != null}"
-                     th:text="|By ${adj.createdByEmail}|">By</small>
-            </div>
-            <form th:if="${period.status.name() == 'DRAFT'}" method="post"
-                  th:action="@{/payroll/periods/{id}/lines/{lineId}/adjustments/{adjId}/delete(id=${period.id}, lineId=${line.id}, adjId=${adj.id}, returnTo='line')}"
-                  onsubmit="return confirm('Remove this adjustment?')">
-              <button class="text-action payslip-adjustment-item__remove" type="submit">Remove</button>
-            </form>
-          </li>
-        </ul>
-      </section>
-
-      <section class="payroll-line-card" data-paged-container="OTHER" data-page-size="25">
-        <div class="payroll-line-card__header">
-          <h2>Bonuses, allowances &amp; penalties</h2>
-          <span class="page-header__meta" th:text="|${staffDetail.otherCount} item(s)|">0 item(s)</span>
-        </div>
-        <div class="payroll-paged-toolbar">
-          <input class="input payroll-paged-search" type="search" placeholder="Search type or reference…"
-                 aria-label="Search other items" data-paged-search>
-        </div>
-        <table class="payslip-table">
-          <thead>
-          <tr>
-            <th>Type</th>
-            <th>Reference</th>
-            <th>Policy</th>
-            <th class="num">Amount</th>
-          </tr>
-          </thead>
-          <tbody data-paged-tbody>
-          <tr><td colspan="4" class="empty-state">Select this tab to load items.</td></tr>
-          </tbody>
-        </table>
-        <div class="payroll-pagination" data-paged-footer>
-          <span class="payroll-pagination__info" data-paged-info>—</span>
-          <div class="payroll-pagination__controls">
-            <button class="btn btn--secondary btn--sm" type="button" data-paged-prev disabled>Previous</button>
-            <button class="btn btn--secondary btn--sm" type="button" data-paged-next disabled>Next</button>
-          </div>
-        </div>
-      </section>
     </div>
+
+    <footer class="pagination-bar" id="ps-pagination" hidden>
+      <span id="ps-pagination-info">Showing 0 items</span>
+      <nav class="pagination-pages" aria-label="Pagination">
+        <button type="button" class="pagination-link" id="ps-page-prev">← Prev</button>
+        <span class="pagination-pages" id="ps-page-numbers"></span>
+        <button type="button" class="pagination-link" id="ps-page-next">Next →</button>
+        <span class="pagination-size">20 per page</span>
+      </nav>
+    </footer>
   </div>
 
-  <!-- Traceability Drawer (sticky header + search, scrollable body, sticky pagination footer) -->
-  <div class="drawer-backdrop" data-trace-drawer-close></div>
-  <aside class="drawer payroll-trace-drawer" id="payroll-trace-drawer"
-         aria-hidden="true" aria-labelledby="payroll-trace-drawer-title" aria-modal="true" role="dialog">
-    <header class="drawer__header payslip-header">
-      <div class="payslip-header__top">
-        <span class="payslip-kicker">KARGO · SOURCE TRACE</span>
-        <button class="btn btn--ghost btn--sm payroll-drawer-close" type="button"
-                data-trace-drawer-close aria-label="Close source details">×</button>
+  <!-- ================= PRINT-ONLY LAYOUT (A4 portrait, ALL lines) ================= -->
+  <article class="ps-print-sheet" aria-label="Payslip print document">
+    <header class="ps-print-head">
+      <div>
+        <h1 class="ps-print-title">PAYSLIP</h1>
+        <p class="ps-print-subtitle"
+           th:text="|Salary slip of ${staffName} for ${#temporals.format(period.fromDate, 'MM/yyyy')}|">Salary slip of Staff for 12/2026</p>
       </div>
-      <div class="payslip-header__staff">
-        <h2 class="drawer__title" id="payroll-trace-drawer-title">Source details</h2>
-        <div class="drawer__meta" id="payroll-trace-drawer-subtitle"></div>
-      </div>
-      <div class="payroll-trace-toolbar" id="payroll-trace-toolbar">
-        <input class="input payroll-paged-search" type="search" id="payroll-trace-search"
-               placeholder="Search waybill, recipient, trip code…" aria-label="Search source records">
+      <div class="ps-print-brand">
+        <svg class="brand__mark" width="32" height="32" aria-hidden="true"><use href="#kargo-mark"/></svg>
+        <span class="brand__word">KARGO</span>
       </div>
     </header>
-    <div class="drawer__body payslip-body payroll-trace-body" id="payroll-trace-drawer-body"></div>
-    <footer class="payroll-trace-footer" id="payroll-trace-footer" hidden>
-      <span class="payroll-pagination__info" id="payroll-trace-info">—</span>
-      <div class="payroll-pagination__controls">
-        <button class="btn btn--secondary btn--sm" type="button" id="payroll-trace-prev" disabled>Previous</button>
-        <button class="btn btn--secondary btn--sm" type="button" id="payroll-trace-next" disabled>Next</button>
+
+    <table class="ps-print-info" aria-label="Employee and period information">
+      <tbody>
+      <tr>
+        <th>Name</th>
+        <td th:text="${staffName}">Nguyen Van A</td>
+        <th>Role</th>
+        <td th:text="${staffRole}">DRIVER</td>
+      </tr>
+      <tr>
+        <th>Staff code</th>
+        <td class="num-left" th:text="${staffCode}">DRV-001</td>
+        <th>Hub</th>
+        <td th:text="${staffHub}">Hub</td>
+      </tr>
+      <tr>
+        <th>Email</th>
+        <td th:text="${staff.user.email}">driver@kargo.vn</td>
+        <th>Status</th>
+        <td th:text="${statusLabel}">Draft</td>
+      </tr>
+      <tr>
+        <th>Date from</th>
+        <td class="num-left" th:text="${#temporals.format(period.fromDate, 'dd/MM/yyyy')}">01/12/2026</td>
+        <th>Date to</th>
+        <td class="num-left" th:text="${#temporals.format(period.toDate, 'dd/MM/yyyy')}">31/12/2026</td>
+      </tr>
+      <tr>
+        <th>Pay date</th>
+        <td class="num-left" th:text="${period.payDate != null ? #temporals.format(period.payDate, 'dd/MM/yyyy') : '—'}">10/01/2027</td>
+        <th>Period</th>
+        <td class="num-left" th:text="|#${period.id}|">#1</td>
+      </tr>
+      </tbody>
+    </table>
+
+    <h2 class="ps-print-section-title">Summary by category</h2>
+    <table class="ps-print-table" aria-label="Summary by category">
+      <thead>
+      <tr>
+        <th>Category</th>
+        <th class="num ps-print-qty">Quantity</th>
+        <th class="num ps-print-amt">Amount (đ)</th>
+      </tr>
+      </thead>
+      <tbody id="ps-print-summary-tbody">
+      <tr>
+        <td>Order pay</td>
+        <td class="num" data-ps-qty="ORDER" th:text="${staffDetail.orderCount}">0</td>
+        <td class="num" th:text="${period.calculatedAt == null ? '—' : T(com.example.logistics.common.ui.MoneyDisplay).vndText(line.orderAmount)}">0 đ</td>
+      </tr>
+      <tr>
+        <td>Trip pay</td>
+        <td class="num" data-ps-qty="TRIP" th:text="${staffDetail.tripCount}">0</td>
+        <td class="num" th:text="${period.calculatedAt == null ? '—' : T(com.example.logistics.common.ui.MoneyDisplay).vndText(line.tripAmount)}">0 đ</td>
+      </tr>
+      <tr>
+        <td>Bonus</td>
+        <td class="num" data-ps-qty="BONUS">—</td>
+        <td class="num" th:text="${period.calculatedAt == null ? '—' : T(com.example.logistics.common.ui.MoneyDisplay).vndText(line.bonusAmount)}">0 đ</td>
+      </tr>
+      <tr>
+        <td>Allowance</td>
+        <td class="num" data-ps-qty="ALLOWANCE">—</td>
+        <td class="num" th:text="${period.calculatedAt == null ? '—' : T(com.example.logistics.common.ui.MoneyDisplay).vndText(line.allowanceAmount)}">0 đ</td>
+      </tr>
+      <tr>
+        <td>Adjustments</td>
+        <td class="num" data-ps-qty="ADJUSTMENT" th:text="${#lists.size(entry.adjustments)}">0</td>
+        <td class="num" th:text="${entry.adjustmentTotal.signum() == 0 ? '0 đ' : (entry.adjustmentTotal.signum() > 0 ? '+' : '') + T(com.example.logistics.common.ui.MoneyDisplay).vndText(entry.adjustmentTotal)}">0 đ</td>
+      </tr>
+      <tr>
+        <td>Penalties</td>
+        <td class="num" data-ps-qty="PENALTY">—</td>
+        <td class="num" th:text="${period.calculatedAt == null ? '—' : (line.penaltyAmount != null and line.penaltyAmount.signum() > 0 ? '− ' + T(com.example.logistics.common.ui.MoneyDisplay).vndText(line.penaltyAmount) : T(com.example.logistics.common.ui.MoneyDisplay).vndText(line.penaltyAmount))}">0 đ</td>
+      </tr>
+      </tbody>
+      <tfoot>
+      <tr class="ps-print-subtotal">
+        <td colspan="2">Gross pay</td>
+        <td class="num" th:text="${period.calculatedAt == null ? '—' : T(com.example.logistics.common.ui.MoneyDisplay).vndText(entry.grossPay)}">0 đ</td>
+      </tr>
+      <tr class="ps-print-subtotal">
+        <td colspan="2">Total deductions</td>
+        <td class="num" th:text="${period.calculatedAt == null ? '—' : (line.penaltyAmount != null and line.penaltyAmount.signum() > 0 ? '− ' + T(com.example.logistics.common.ui.MoneyDisplay).vndText(line.penaltyAmount) : T(com.example.logistics.common.ui.MoneyDisplay).vndText(line.penaltyAmount))}">0 đ</td>
+      </tr>
+      <tr class="ps-print-net">
+        <td colspan="2">Net pay</td>
+        <td class="num" th:text="${period.calculatedAt == null ? 'Not calculated' : T(com.example.logistics.common.ui.MoneyDisplay).vndText(line.netPay)}">0 đ</td>
+      </tr>
+      </tfoot>
+    </table>
+
+    <h2 class="ps-print-section-title">Payslip lines</h2>
+    <table class="ps-print-table ps-print-lines" aria-label="Payslip lines">
+      <thead>
+      <tr>
+        <th class="ps-pcol-date">Date</th>
+        <th class="ps-pcol-type">Type</th>
+        <th class="ps-pcol-ref">Reference</th>
+        <th>Description</th>
+        <th class="num ps-pcol-amt">Earnings</th>
+        <th class="num ps-pcol-amt">Deductions</th>
+      </tr>
+      </thead>
+      <tbody id="ps-print-lines-tbody">
+      <tr><td colspan="6" class="ps-print-empty">No lines loaded.</td></tr>
+      </tbody>
+    </table>
+
+    <footer class="ps-print-signatures">
+      <div class="ps-print-sig">
+        <p class="ps-print-sig__label">Employee signature</p>
+        <div class="ps-print-sig__line"></div>
+        <p class="ps-print-sig__name" th:text="${staffName}">Nguyen Van A</p>
+      </div>
+      <div class="ps-print-sig">
+        <p class="ps-print-sig__label">Authorized signature</p>
+        <div class="ps-print-sig__line"></div>
+        <p class="ps-print-sig__name">KARGO</p>
       </div>
     </footer>
-  </aside>
+  </article>
 
-  <!-- Only manual adjustments stay inline (typically 0-5 rows) -->
-  <template id="trace-adjustments">
-    <p class="payroll-trace-empty" th:if="${#lists.isEmpty(entry.adjustments)}">No manual adjustments recorded for this staff member.</p>
-    <ul class="payslip-adjustments__list" th:if="${!#lists.isEmpty(entry.adjustments)}">
-      <li class="payslip-adjustment-item" th:each="adj : ${entry.adjustments}">
-        <div class="payslip-adjustment-item__info">
-          <strong th:text="${(adj.amount.signum() > 0 ? '+' : '') + T(com.example.logistics.common.ui.MoneyDisplay).vnd(adj.amount)}">+100.000 ₫</strong>
-          <span th:text="${adj.reason}">Reason</span>
-          <small th:if="${adj.sourcePeriodLabel != null}"
-                 th:text="|From period: ${adj.sourcePeriodLabel}|">From period</small>
-          <small th:if="${adj.createdByEmail != null}"
-                 th:text="|By ${adj.createdByEmail}|">By</small>
-        </div>
-        <form th:if="${period.status.name() == 'DRAFT'}" method="post"
-              th:action="@{/payroll/periods/{id}/lines/{lineId}/adjustments/{adjId}/delete(id=${period.id}, lineId=${line.id}, adjId=${adj.id}, returnTo='line')}"
-              onsubmit="return confirm('Remove this adjustment?')">
-          <button class="text-action payslip-adjustment-item__remove" type="submit">Remove</button>
-        </form>
-      </li>
-    </ul>
-  </template>
+  <!-- Inline manual adjustments serialized safely for client-side merge -->
+  <div id="ps-adjustments-data" hidden>
+    <span th:each="adj : ${entry.adjustments}"
+          data-ps-adj
+          th:data-amount="${adj.amount}"
+          th:data-reason="${adj.reason}"
+          th:data-source="${adj.sourcePeriodLabel != null ? adj.sourcePeriodLabel : ''}"
+          th:data-by="${adj.createdByEmail != null ? adj.createdByEmail : ''}"></span>
+  </div>
 
-  <dialog th:replace="~{accountant/components/payroll-payment-dialog :: dialog}"></dialog>
-  <dialog th:replace="~{accountant/components/payroll-adjustment-dialog :: dialog(${closedSourcePeriods})}"></dialog>
-
-  <script th:src="@{/accountant/scripts/payroll-dialogs.js}" defer></script>
   <script th:src="@{/accountant/scripts/payroll-line-detail.js}" defer></script>
 </section>
 </body>
