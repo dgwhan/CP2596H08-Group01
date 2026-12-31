@@ -147,12 +147,14 @@
               class="ar-clickable-row"
               data-ar-detail-kind="adjustment"
               th:data-direction="${a.direction}"
+              th:data-reference="${a.reference}"
               th:data-reason="${a.reason}"
               th:data-status="${a.status}"
               th:data-amount="${a.amount}"
               th:data-doc-url="${a.hasDocument ? '/receivables/invoices/' + invoiceId + '/documents/adjustments/' + a.id : ''}">
             <td class="ar-col-direction" th:text="${a.direction}"></td>
             <td class="ar-col-text">
+              <span class="subtext" th:text="|Ref. ${a.reference}|"></span>
               <span class="ar-clamp-2" th:text="${a.reason}"></span>
             </td>
             <td class="ar-col-status" th:text="${a.status}"></td>
@@ -168,6 +170,7 @@
         <span th:each="a : ${detail.adjustments}"
               data-ar-item="adjustment"
               th:data-direction="${a.direction}"
+              th:data-reference="${a.reference}"
               th:data-reason="${a.reason}"
               th:data-status="${a.status}"
               th:data-amount="${a.amount}"
@@ -366,7 +369,7 @@
               </div>
               <div class="money-input">
                 <input max="999999999999" class="input" id="ar-payment-amount" type="number" name="amount"
-                       min="0.01" step="0.01" required
+                       min="0.01" step="0.01" data-money-input required
                        th:value="${paymentForm != null ? paymentForm.amount : ''}">
                 <span class="money-input__suffix">VND</span>
               </div>
@@ -466,7 +469,7 @@
               </label>
               <div class="money-input">
                 <input max="999999999999" class="input" id="ar-adjustment-amount" type="number" name="amount"
-                       min="0.01" step="0.01" required
+                       min="0.01" step="0.01" data-money-input required
                        th:value="${adjustmentForm != null ? adjustmentForm.amount : ''}">
                 <span class="money-input__suffix">VND</span>
               </div>

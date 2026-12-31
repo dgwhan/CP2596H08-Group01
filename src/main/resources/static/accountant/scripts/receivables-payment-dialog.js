@@ -59,7 +59,8 @@
   const fillBtn = paymentDialog?.querySelector("[data-ar-fill-balance]");
   fillBtn?.addEventListener("click", () => {
     if (!amountInput) return;
-    amountInput.value = fillBtn.dataset.balance || "";
+    if (window.KargoMoneyInput) window.KargoMoneyInput.setValue(amountInput, fillBtn.dataset.balance || "");
+    else amountInput.value = fillBtn.dataset.balance || "";
     amountInput.focus();
   });
 })();

@@ -31,8 +31,15 @@ public interface CompensationRepository extends JpaRepository<Compensation, Long
     List<Compensation> findAvailableForStatement(@Param("customerId") Long customerId,
                                                   @Param("status") CompensationStatus status);
 
-    @EntityGraph(attributePaths = "complaint.order.customer")
+    @EntityGraph(attributePaths = {"complaint.order.customer", "invoice", "statement"})
     List<Compensation> findByStatusOrderById(CompensationStatus status);
+
+    @EntityGraph(attributePaths = {"complaint.order.customer", "approvedBy", "invoice", "statement"})
+    @Query("select c from Compensation c where c.id = :id")
+    Optional<Compensation> findDetail(@Param("id") Long id);
+
+    @EntityGraph(attributePaths = "complaint")
+    List<Compensation> findByInvoiceId(Long invoiceId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select c from Compensation c where c.id = :id")

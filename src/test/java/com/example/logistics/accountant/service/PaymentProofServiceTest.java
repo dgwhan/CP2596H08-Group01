@@ -1,6 +1,8 @@
 package com.example.logistics.accountant.service;
 
 import com.example.logistics.accountant.dto.RecordPaymentRequest;
+import com.example.logistics.accountant.dto.ConfirmPaymentProofRequest;
+import com.example.logistics.accountant.repository.ArPaymentRepository;
 import com.example.logistics.accountant.exception.ArBillingException;
 import com.example.logistics.accountant.repository.PaymentProofRepository;
 import com.example.logistics.auth.repository.UserAccountRepository;
@@ -28,7 +30,9 @@ class PaymentProofServiceTest {
     private final SenderBillingService billing = mock(SenderBillingService.class);
     private final ArPaymentService payments = mock(ArPaymentService.class);
     private final UserAccountRepository users = mock(UserAccountRepository.class);
-    private final PaymentProofService service = new PaymentProofService(proofs, billing, payments, users, mock(AuditService.class));
+    private final ArPaymentRepository recorded = mock(ArPaymentRepository.class);
+    private final PaymentProofService service = new PaymentProofService(proofs, billing, payments, users, mock(AuditService.class), recorded);
+    private final ConfirmPaymentProofRequest confirmation = new ConfirmPaymentProofRequest(new BigDecimal("350"), DAY, "BANK1", 0L);
     private final PaymentProof proof = new PaymentProof();
 
     @BeforeEach
@@ -43,6 +47,8 @@ class PaymentProofServiceTest {
         proof.setPaidOn(DAY);
         proof.setReferenceNo("FT1");
         proof.setDocumentUrl("a.pdf");
+        proof.setVersion(0L);
+        when(payments.record(any(), any())).thenReturn(12L);
         when(proofs.lockById(9L)).thenReturn(Optional.of(proof));
         when(proofs.customerId(9L)).thenReturn(7L);
     }
@@ -64,10 +70,10 @@ class PaymentProofServiceTest {
 
     @Test
     void approvingRecordsExactlyOnePayment() {
-        service.approve("acc@test", 9L);
-        verify(payments).record(new RecordPaymentRequest(7L, 5L, new BigDecimal("400"), DAY, "BANK_TRANSFER", "FT1", "a.pdf"), "acc@test");
+        service.approve("acc@test", 9L, confirmation);
+        verify(payments).record(new RecordPaymentRequest(7L, 5L, new BigDecimal("350"), DAY, "BANK_TRANSFER", "BANK1", "a.pdf"), "acc@test");
         assertThat(proof.getStatus()).isEqualTo(RequestStatus.APPROVED);
-        assertThatThrownBy(() -> service.approve("acc@test", 9L)).hasMessageContaining("already reviewed");
+        assertThatThrownBy(() -> service.approve("acc@test", 9L, confirmation)).hasMessageContaining("already reviewed");
         assertThatThrownBy(() -> service.reject("acc@test", 9L, "x")).hasMessageContaining("already reviewed");
         verify(payments, times(1)).record(any(), any());
     }
@@ -75,7 +81,7 @@ class PaymentProofServiceTest {
     @Test
     void slipStaysPendingWhenThePaymentCannotBeRecorded() {
         when(payments.record(any(), any())).thenThrow(new ArBillingException("exceeds"));
-        assertThatThrownBy(() -> service.approve("acc@test", 9L)).hasMessageContaining("exceeds");
+        assertThatThrownBy(() -> service.approve("acc@test", 9L, confirmation)).hasMessageContaining("exceeds");
         assertThat(proof.getStatus()).isEqualTo(RequestStatus.PENDING);
         assertThatThrownBy(() -> service.reject("acc@test", 9L, " ")).hasMessageContaining("Reason");
     }

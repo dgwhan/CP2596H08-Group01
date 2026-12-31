@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Bank verification', 'acc-bank', ~{::section})}">
+<body>
+<section class="pricing-page payroll-ui receivables-page">
+  <div class="page-header"><div><h1>Bank verification</h1>
+    <p class="page-header__meta">Review changes to customer COD payout accounts.</p></div></div>
+  <div th:replace="~{shared/components/toast-region :: toastRegion}"></div>
+  <div class="surface workspace-section">
+    <form class="filter-bar" method="get" th:action="@{/bank-verifications}">
+      <label>Search <input class="input" type="search" name="q" maxlength="100" th:value="${query}"
+                           placeholder="Request, customer, or bank"></label>
+      <input type="hidden" name="tab" th:value="${selected}">
+      <button class="btn btn--secondary" type="submit">Filter</button>
+      <a class="btn btn--ghost" th:href="@{/bank-verifications(tab=${selected})}">Clear</a>
+    </form>
+    <nav class="tab-strip tab-strip--flush" aria-label="Bank request status">
+      <a class="tab-strip__item" th:classappend="${selected == 'PENDING'} ? 'is-active'"
+         th:attr="aria-current=${selected == 'PENDING' ? 'page' : null}"
+         th:href="@{/bank-verifications(tab='PENDING',q=${query})}">Pending</a>
+      <a class="tab-strip__item" th:classappend="${selected == 'APPROVED'} ? 'is-active'"
+         th:attr="aria-current=${selected == 'APPROVED' ? 'page' : null}"
+         th:href="@{/bank-verifications(tab='APPROVED',q=${query})}">Approved</a>
+      <a class="tab-strip__item" th:classappend="${selected == 'REJECTED'} ? 'is-active'"
+         th:attr="aria-current=${selected == 'REJECTED' ? 'page' : null}"
+         th:href="@{/bank-verifications(tab='REJECTED',q=${query})}">Rejected</a>
+    </nav>
+    <div th:replace="~{shared/components/data-table :: table(~{::#bank-head}, ~{::#bank-body}, 'bank-verifications-table')}">
+      <table>
+        <thead id="bank-head"><tr><th>Request ref.</th><th>Customer</th><th>Bank</th><th>Account number</th>
+          <th>Submitted</th><th>Status</th><th class="table-action-col">Action</th></tr></thead>
+        <tbody id="bank-body">
+          <tr th:if="${#lists.isEmpty(rows)}"><td colspan="7" class="table-empty-state"><strong>No bank requests found.</strong></td></tr>
+          <tr th:each="row : ${rows}">
+            <td class="identifier-cell" th:text="|BNK-${row.id}|"></td>
+            <td class="entity-cell"><strong th:text="${row.customer}"></strong><span class="subtext" th:text="${row.customerCode}"></span></td>
+            <td th:text="${row.bank}"></td><td class="identifier-cell" th:text="${row.maskedNumber}"></td>
+            <td class="date-cell" th:text="${#temporals.format(row.submittedAt, 'dd/MM/yyyy')}"></td>
+            <td><span th:replace="~{fragments/status-badge :: status(${row.status.name()}, ${#strings.capitalize(#strings.toLowerCase(row.status.name()))})}"></span></td>
+            <td class="table-action-col"><a class="table-action__link" th:href="@{/bank-verifications/{id}(id=${row.id})}">Detail</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <footer class="pagination-bar" data-client-paginate="#bank-body" data-page-size="20" data-noun="requests" hidden></footer>
+  </div>
+</section>
+</body>
+</html>

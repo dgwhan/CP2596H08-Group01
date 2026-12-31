@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Receivables', 'acc-receivables-compensations', ~{::section})}">
+<body>
+<section class="pricing-page payroll-ui receivables-page workspace-page" th:with="compensation=${row.compensation}">
+  <div class="page-header">
+    <div>
+      <h1 th:text="${compensation.complaint.complaintNo}">Compensation detail</h1>
+      <p class="page-header__meta" th:text="|${compensation.complaint.order.customer.name} · ${compensation.complaint.order.waybillNo}|"></p>
+    </div>
+    <div class="page-header__actions"><a class="btn btn--secondary" th:href="@{/receivables/compensations}">Back to compensation</a></div>
+  </div>
+  <div th:replace="~{shared/components/toast-region :: toastRegion}"></div>
+  <div class="summary-strip" aria-label="Compensation summary">
+    <article class="summary-strip__item"><span>Approved amount</span>
+      <strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(compensation.amount)}"></strong></article>
+    <article class="summary-strip__item"><span>Complaint type</span><strong th:text="${compensation.complaint.complaintType.label}"></strong></article>
+    <article class="summary-strip__item"><span>Method</span><strong th:text="${compensation.method}"></strong></article>
+    <article class="summary-strip__item"><span>Status</span>
+      <strong th:text="${compensation.status.name() == 'ISSUED' ? 'Processed' : 'Approved'}"></strong></article>
+  </div>
+  <div class="surface workspace-section" th:if="${compensation.status.name() == 'ISSUED'}">
+    <div class="page-header"><div><h2>Booked on invoice</h2></div></div>
+    <a class="table-action__link" th:href="@{/receivables/invoices/{id}(id=${compensation.invoice.id},view='adjustments')}"
+       th:text="${compensation.invoice.invoiceNo}"></a>
+    <a class="btn btn--secondary" th:href="@{/receivables/compensations(tab='PROCESSED')}">Back to processed</a>
+  </div>
+  <div class="surface workspace-section" th:unless="${compensation.status.name() == 'ISSUED'}">
+    <div class="page-header"><div><h2>Book on invoice</h2>
+      <p class="page-header__meta">Choose an open invoice with enough outstanding balance for the approved decrease.</p></div></div>
+    <p th:if="${#lists.isEmpty(row.invoices)}" class="table-empty-state">No open invoice covers this amount.</p>
+    <form class="document-form" method="post" th:unless="${#lists.isEmpty(row.invoices)}"
+          th:action="@{/receivables/compensations/{id}/book(id=${compensation.id})}">
+      <label>Invoice
+        <select class="input select" name="invoiceId" required>
+          <option value="">Select invoice</option>
+          <option th:each="item : ${row.invoices}" th:value="${item.invoice.id}"
+                  th:text="|${item.invoice.invoiceNo} · Balance ${T(com.example.logistics.common.ui.MoneyDisplay).vnd(item.balance)}|"></option>
+        </select>
+      </label>
+      <label>Reason <input class="input" name="reason" maxlength="230" required></label>
+      <div class="document-form__actions">
+        <a class="btn btn--secondary" th:href="@{/receivables/compensations}">Cancel</a>
+        <button class="btn btn--primary" type="submit">Create adjustment</button>
+      </div>
+    </form>
+  </div>
+</section>
+</body>
+</html>

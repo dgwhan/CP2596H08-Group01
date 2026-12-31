@@ -1,6 +1,11 @@
 package com.example.logistics.accountant.controller;
 
 import com.example.logistics.common.util.Forms;
+import com.example.logistics.accountant.service.BankVerificationService;
+import com.example.logistics.entities.enums.ChangeRequestStatus;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+import java.util.Locale;
 import com.example.logistics.sender.service.ChangeRequestService;
 import com.example.logistics.sender.service.ChangeReviewService;
 import lombok.RequiredArgsConstructor;
@@ -24,15 +29,27 @@ import java.security.Principal;
 public class BankVerificationController {
     static final String PAGE = "/bank-verifications";
     private final ChangeReviewService reviews;
+    private final BankVerificationService verification;
 
     @GetMapping
-    public String page(Model model) {
-        model.addAttribute("title", "Bank verification");
-        model.addAttribute("menu", "acc-bank");
-        model.addAttribute("base", PAGE);
-        model.addAttribute("pending", reviews.waiting(ChangeRequestService.BANK));
-        model.addAttribute("done", reviews.recentlyReviewed(ChangeRequestService.BANK));
-        return "review/account-requests";
+    public String page(@RequestParam(defaultValue = "PENDING") String tab,
+                       @RequestParam(defaultValue = "") String q, Model model) {
+        ChangeRequestStatus status = switch (tab.toUpperCase(Locale.ROOT)) {
+            case "APPROVED" -> ChangeRequestStatus.APPROVED;
+            case "REJECTED" -> ChangeRequestStatus.REJECTED;
+            default -> ChangeRequestStatus.PENDING;
+        };
+        model.addAttribute("rows", verification.list(status, q));
+        model.addAttribute("selected", status.name());
+        model.addAttribute("query", q);
+        return "accountant/pages/bank-verifications";
+    }
+
+    @GetMapping("/{id}")
+    public String detail(@PathVariable Long id, Model model) {
+        model.addAttribute("bankRequest", verification.detail(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
+        return "accountant/pages/bank-verification-detail";
     }
 
     @PostMapping("/{id}/approve")

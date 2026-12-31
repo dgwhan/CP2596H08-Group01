@@ -9,6 +9,7 @@ import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.Instant;
 
 /** Chứng từ chuyển khoản Sender gửi cho một hóa đơn, chưa tính là đã trả cho tới khi được duyệt. */
 @Getter
@@ -50,4 +51,18 @@ public class PaymentProof extends BaseEntity {
 
     @Column(length = 255)
     private String reviewNote;
+
+    @Version
+    @Column(nullable = false)
+    private Long version;
+
+    @Column
+    private Instant reviewedAt;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "payment_id")
+    private Payment payment;
+
+    @Column(length = 50)
+    private String bankReference;
 }

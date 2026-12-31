@@ -103,7 +103,8 @@
       drawerMeta.textContent = `${data.direction || "—"} · ${data.status || "—"}`;
       parties.append(
         createParty("Direction", data.direction),
-        createParty("Status", data.status)
+        createParty("Status", data.status),
+        createParty("Reference", data.reference)
       );
       noteLbl.textContent = "Reason";
       noteText.textContent = data.reason || "—";
@@ -222,7 +223,8 @@
         if (dateVal && item.isoDate !== dateVal) return false;
         return true;
       }
-      if (query && !(item.reason || "").toLowerCase().includes(query)) return false;
+      if (query && !(item.reason || "").toLowerCase().includes(query)
+          && !(item.reference || "").toLowerCase().includes(query)) return false;
       if (f1 && item.direction !== f1) return false;
       if (f2 && item.status !== f2) return false;
       return true;
@@ -278,6 +280,10 @@
             const span = document.createElement("span");
             span.className = "ar-clamp-2";
             span.textContent = item.reason || "—";
+            const reference = document.createElement("span");
+            reference.className = "subtext";
+            reference.textContent = item.reference ? `Ref. ${item.reference}` : "";
+            c2.appendChild(reference);
             c2.appendChild(span);
             const c3 = document.createElement("td");
             c3.className = "ar-col-status";
@@ -318,7 +324,7 @@
     }
     if (modalSearch) {
       modalSearch.value = "";
-      modalSearch.placeholder = isPayments ? "Search reference..." : "Search reason...";
+      modalSearch.placeholder = isPayments ? "Search reference..." : "Search reference or reason...";
     }
     if (modalDate) modalDate.value = "";
 
