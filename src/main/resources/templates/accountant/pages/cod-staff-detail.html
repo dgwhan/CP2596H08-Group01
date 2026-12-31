@@ -4,6 +4,7 @@
 <body>
 <section class="pricing-page payroll-ui cod-workflow cod-staff-detail-page">
   <link rel="stylesheet" th:href="@{/accountant/styles/cod-staff-detail.css}">
+  <link rel="stylesheet" th:href="@{/accountant/styles/payroll-payment-dialog.css}">
 
   <div class="page-header">
     <div>
@@ -11,8 +12,10 @@
       <h1><span th:text="${staff.employeeCode}">NV-0012</span> · <span th:text="${staff.fullName}">Staff name</span></h1>
     </div>
     <div class="page-header__actions">
-      <a class="btn btn--primary" th:if="${pendingCount > 0}"
-         th:href="@{/accountant/cod/staff/{staffId}/remittance(staffId=${staff.id},businessDate=${throughDate})}">Create remittance</a>
+      <button class="btn btn--primary" type="button" th:if="${pendingCount > 0}"
+              data-cod-remittance-open
+              aria-controls="cod-remittance-dialog"
+              aria-haspopup="dialog">Create remittance</button>
     </div>
   </div>
 
@@ -213,6 +216,74 @@
       <button class="btn btn--secondary" type="button" data-cod-order-close>Close</button>
     </footer>
   </aside>
+
+  <!-- Create COD remittance popup modal -->
+  <dialog class="payment-dialog cod-remittance-dialog" id="cod-remittance-dialog"
+          th:if="${pendingCount > 0}"
+          aria-labelledby="cod-remittance-dialog-title">
+    <div class="payment-dialog__surface">
+      <header class="payment-dialog__header">
+        <div>
+          <h2 id="cod-remittance-dialog-title" th:text="|Create remittance for ${staff.employeeCode}|">Create remittance</h2>
+          <p class="page-header__meta" th:text="|${staff.fullName} · Through ${#temporals.format(throughDate, 'dd/MM/yyyy')}|">Staff · Date</p>
+        </div>
+        <button class="btn btn--ghost btn--sm payment-dialog__close" type="button"
+                data-cod-remittance-close aria-label="Close create remittance">×</button>
+      </header>
+
+      <div class="summary-strip cod-dialog-summary" aria-label="Remittance scope">
+        <article class="summary-strip__item">
+          <span>Pending orders</span>
+          <strong th:text="${pendingCount}">0</strong>
+        </article>
+        <article class="summary-strip__item summary-strip__item--accent">
+          <span>Expected total</span>
+          <strong th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(pendingTotal)}">0 đ</strong>
+        </article>
+      </div>
+
+      <form class="payment-dialog__form" id="cod-remittance-dialog-form" method="post"
+            th:action="@{/accountant/cod/staff/{id}/remittance(id=${staff.id})}"
+            th:attr="data-expected-raw=${pendingTotal}">
+        <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <input type="hidden" name="businessDate" th:value="${throughDate}">
+        <input type="hidden" name="expectedShown" th:value="${pendingTotal}">
+        <input type="hidden" name="receivedTotal" id="cod-remittance-received-raw" th:value="${pendingTotal}">
+
+        <section class="payment-form-section">
+          <header class="payment-form-section__header">
+            <h3>Amount received</h3>
+            <p th:text="|Includes all ${pendingCount} pending COD orders for ${staff.employeeCode} through ${#temporals.format(throughDate, 'dd/MM/yyyy')}.|">Scope description</p>
+          </header>
+
+          <div class="payment-form-grid payment-form-grid--two">
+            <label>
+              <span>Business date</span>
+              <input class="input" type="text" readonly
+                     th:value="${#temporals.format(throughDate, 'dd/MM/yyyy')}">
+            </label>
+            <label>
+              <span>Received amount (VND) <span class="required-mark" aria-label="required">*</span></span>
+              <input class="input" type="text" id="cod-remittance-received-display"
+                     name="receivedTotalDisplay" inputmode="decimal" autocomplete="off" required
+                     th:value="${#numbers.formatDecimal(pendingTotal, 1, 'POINT', 0, 'COMMA')}">
+            </label>
+          </div>
+
+          <p class="cod-dialog-shortage" aria-live="polite">
+            <span>Shortage:</span>
+            <strong id="cod-remittance-shortage">0 đ</strong>
+            <span id="cod-remittance-shortage-note">Paid in full.</span>
+          </p>
+        </section>
+
+        <div class="payment-dialog__actions">
+          <button class="btn btn--secondary" type="button" data-cod-remittance-close>Cancel</button>
+          <button class="btn btn--primary" type="submit">Confirm remittance</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
 
   <script th:src="@{/accountant/scripts/cod-staff-detail.js}" defer></script>
 </section>

@@ -165,6 +165,7 @@
     formDivisor.value = defaultDivisor;
     formDivisor.readOnly = false;
 
+    drawer.classList.add("is-modal");
     openDrawerShell();
     setTimeout(() => formCode.focus(), 50);
   }
@@ -204,6 +205,7 @@
     detailDuplicateForm.hidden = isDraft;
     detailDuplicateForm.action = "/price-table-list/" + data.id + "/duplicate";
 
+    drawer.classList.remove("is-modal");
     openDrawerShell();
   }
 
@@ -260,6 +262,7 @@
       formDuplicateForm.action = "/price-table-list/" + data.id + "/duplicate";
     }
 
+    drawer.classList.add("is-modal");
     openDrawerShell();
     if (isDraft) setTimeout(() => formName.focus(), 50);
   }

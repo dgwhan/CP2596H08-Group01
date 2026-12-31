@@ -67,20 +67,25 @@
          th:href="@{/receivables/aging/{id}(id=${detail.sender.id},asOf=${#temporals.format(detail.asOf, 'dd/MM/yyyy')},bucket=${detail.bucket},size=${detail.page.size})}">Clear</a>
     </form>
     <div class="shared-data-table">
-      <table class="shared-data-table__table">
+      <table class="shared-data-table__table ar-aging-table">
         <thead><tr><th>Invoice no.</th><th>Issue date</th><th class="num">Age (days)</th>
-          <th>Age range</th><th class="num">Balance</th><th class="report-action">Action</th></tr></thead>
-        <tbody>
-          <tr th:if="${detail.page.empty}"><td colspan="6">No outstanding invoices match this filter.</td></tr>
-          <tr th:each="line : ${detail.page.content}">
-            <td class="identifier-cell amount-emphasis" th:text="${line.reference}"></td>
-            <td th:text="${#temporals.format(line.issueDate, 'dd/MM/yyyy')}"></td>
+          <th>Age range</th><th class="num ar-aging-balance-col">Balance</th></tr></thead>
+        <tbody id="ar-aging-tbody">
+          <tr th:if="${detail.page.empty}"><td colspan="5">No outstanding invoices match this filter.</td></tr>
+          <tr class="ar-aging-row" th:each="line : ${detail.page.content}">
+            <td class="identifier-cell">
+              <a class="ar-aging-ref-link"
+                 th:href="@{/receivables/invoices/{id}(id=${line.invoiceId})}"
+                 data-aging-detail
+                 th:text="${line.reference}"></a>
+            </td>
+            <td class="tabular" th:text="${#temporals.format(line.issueDate, 'dd/MM/yyyy')}"></td>
             <td class="num" th:text="${line.days}"></td>
             <td><span class="badge" th:text="${line.bucket.label()}"></span></td>
-            <td class="num amount-emphasis" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(line.balance)}"></td>
-            <td class="report-action"><a class="table-action__link"
-                th:href="@{/receivables/invoices/{id}(id=${line.invoiceId})}"
-                data-aging-detail>Detail</a></td>
+            <td class="num amount-emphasis ar-aging-balance-col">
+              <span th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vnd(line.balance)}"></span>
+              <span class="ar-aging-chevron" aria-hidden="true">›</span>
+            </td>
           </tr>
         </tbody>
       </table>
@@ -101,6 +106,14 @@
     </th:block>
 
     <script th:src="@{/accountant/scripts/receivables-aging-detail.js}" defer></script>
+    <script>
+      document.addEventListener("click", (event) => {
+        const row = event.target.closest("#ar-aging-tbody tr.ar-aging-row");
+        if (!row || event.target.closest("a, button, input") || window.getSelection()?.toString()) return;
+        const link = row.querySelector("a[data-aging-detail]");
+        if (link) link.click();
+      });
+    </script>
   </div>
 </section>
 </body>

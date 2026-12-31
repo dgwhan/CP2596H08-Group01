@@ -1,335 +1,318 @@
 (() => {
-  const page = document.querySelector(".payroll-line-detail-page");
-  if (!page) return;
+  const root = document.querySelector(".payslip-page");
+  if (!root) return;
 
-  const itemsUrl = page.dataset.itemsUrl;
-  const formatMoney = (value, signed = false) => {
-    if (value === "" || value == null) return "—";
+  const PAGE_SIZE = 20;
+  const FETCH_SIZE = 200;
+  const itemsUrl = root.dataset.itemsUrl;
+
+  const tbody = document.getElementById("ps-screen-tbody");
+  const printLinesBody = document.getElementById("ps-print-lines-tbody");
+  const searchInput = document.getElementById("ps-search");
+  const typeSelect = document.getElementById("ps-type-filter");
+  const clearBtn = document.getElementById("ps-clear-filter");
+  const paginationBar = document.getElementById("ps-pagination");
+  const paginationInfo = document.getElementById("ps-pagination-info");
+  const pageNumbers = document.getElementById("ps-page-numbers");
+  const prevBtn = document.getElementById("ps-page-prev");
+  const nextBtn = document.getElementById("ps-page-next");
+
+  const formatMoney = (value) => {
     const num = Number(value) || 0;
-    const formatted = `${new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 0 }).format(num)}\u00a0₫`;
-    return signed && num > 0 ? `+${formatted}` : formatted;
+    return `${new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 0 }).format(Math.abs(Math.round(num)))} đ`;
   };
 
-  const el = (tag, className, text) => {
+  const makeEl = (tag, className, text) => {
     const node = document.createElement(tag);
     if (className) node.className = className;
     if (text != null) node.textContent = text;
     return node;
   };
 
-  const fetchItemsPage = async (category, q, pageIndex, size) => {
-    const params = new URLSearchParams({
-      category,
-      q: q || "",
-      page: String(pageIndex),
-      size: String(size),
-    });
-    const res = await fetch(`${itemsUrl}?${params.toString()}`, {
-      headers: { Accept: "application/json" },
-    });
-    if (!res.ok) throw new Error("Failed to load payroll items");
-    return res.json();
+  const typeLabel = (t) => {
+    const map = {
+      ORDER: "Order",
+      TRIP: "Trip",
+      BONUS: "Bonus",
+      ALLOWANCE: "Allowance",
+      ADJUSTMENT: "Adjustment",
+      PENALTY: "Penalty"
+    };
+    return map[t] || t || "—";
   };
 
-  const formatRange = (data) => {
-    if (!data || data.totalElements === 0) return "0 items";
-    const start = data.page * data.size + 1;
-    const end = Math.min(data.totalElements, start + data.items.length - 1);
-    return `${start}–${end} of ${new Intl.NumberFormat("vi-VN").format(data.totalElements)}`;
+  const readAdjustments = () => {
+    return Array.from(document.querySelectorAll("#ps-adjustments-data [data-ps-adj]")).map((el) => {
+      const amount = Number(el.dataset.amount) || 0;
+      const parts = [el.dataset.reason || "Manual adjustment"];
+      if (el.dataset.source) parts.push(`From ${el.dataset.source}`);
+      if (el.dataset.by) parts.push(`by ${el.dataset.by}`);
+      return {
+        date: el.dataset.source || "—",
+        type: "ADJUSTMENT",
+        reference: "ADJ",
+        description: parts.join(" · "),
+        earnings: amount > 0 ? amount : 0,
+        deductions: amount < 0 ? Math.abs(amount) : 0
+      };
+    });
   };
 
-  // Safe DOM renderers for tabs
-  const renderTabRows = (tbody, category, data) => {
+  const normalizeItem = (category, item) => {
+    const rawType = (item.itemType || category || "").toUpperCase();
+    let type = "OTHER";
+    if (rawType.includes("ORDER") || category === "ORDER") type = "ORDER";
+    else if (rawType.includes("TRIP") || category === "TRIP") type = "TRIP";
+    else if (rawType.includes("BONUS")) type = "BONUS";
+    else if (rawType.includes("ALLOWANCE")) type = "ALLOWANCE";
+    else if (rawType.includes("PENALTY")) type = "PENALTY";
+    else type = rawType || "OTHER";
+
+    const amount = Number(item.amount) || 0;
+    const isDeduction = type === "PENALTY" || amount < 0;
+
+    let date = item.policyDate || "—";
+    let reference = item.code || "—";
+    let description = "";
+
+    if (type === "ORDER") {
+      reference = item.code || (item.subCode ? `Order ${item.subCode}` : "—");
+      description = [item.primaryText, item.secondaryText, item.status].filter(Boolean).join(" · ");
+    } else if (type === "TRIP") {
+      date = item.primaryText || item.policyDate || "—";
+      reference = item.code || "—";
+      description = [item.subCode, item.secondaryText, item.status].filter(Boolean).join(" · ");
+    } else {
+      reference = item.code || rawType || "—";
+      description = [item.primaryText, item.secondaryText].filter(Boolean).join(" · ");
+    }
+
+    return {
+      date: date || "—",
+      type,
+      reference: reference || "—",
+      description: description || "—",
+      earnings: isDeduction ? 0 : Math.abs(amount),
+      deductions: isDeduction ? Math.abs(amount) : 0
+    };
+  };
+
+  const fetchAllCategory = async (category) => {
+    if (!itemsUrl) return [];
+    const results = [];
+    let page = 0;
+    let totalPages = 1;
+    while (page < totalPages && page < 50) {
+      const params = new URLSearchParams({
+        category,
+        q: "",
+        page: String(page),
+        size: String(FETCH_SIZE)
+      });
+      const res = await fetch(`${itemsUrl}?${params.toString()}`, {
+        headers: { Accept: "application/json" }
+      });
+      if (!res.ok) break;
+      const data = await res.json();
+      if (Array.isArray(data.items)) {
+        data.items.forEach((item) => results.push(normalizeItem(category, item)));
+      }
+      totalPages = Number(data.totalPages || 1);
+      page += 1;
+    }
+    return results;
+  };
+
+  const createLineRow = (line, forPrint = false) => {
+    const tr = makeEl("tr");
+    tr.appendChild(makeEl("td", forPrint ? "ps-pcol-date" : "ps-col-date", line.date));
+    const typeTd = makeEl("td", forPrint ? "ps-pcol-type" : "ps-col-type");
+    if (forPrint) {
+      typeTd.textContent = typeLabel(line.type);
+    } else {
+      typeTd.appendChild(makeEl("span", "ps-type-badge", typeLabel(line.type)));
+    }
+    tr.appendChild(typeTd);
+    tr.appendChild(makeEl("td", forPrint ? "ps-pcol-ref tabular" : "ps-col-ref tabular", line.reference));
+    tr.appendChild(makeEl("td", "", line.description));
+
+    const earnTd = makeEl("td", forPrint ? "num ps-pcol-amt" : "num ps-col-amt");
+    if (line.earnings > 0) {
+      earnTd.textContent = formatMoney(line.earnings);
+    } else {
+      if (!forPrint) earnTd.classList.add("ps-amt-zero");
+      earnTd.textContent = "—";
+    }
+    tr.appendChild(earnTd);
+
+    const dedTd = makeEl("td", forPrint ? "num ps-pcol-amt" : "num ps-col-amt");
+    if (line.deductions > 0) {
+      if (!forPrint) dedTd.classList.add("ps-amt-deduct");
+      dedTd.textContent = `− ${formatMoney(line.deductions)}`;
+    } else {
+      if (!forPrint) dedTd.classList.add("ps-amt-zero");
+      dedTd.textContent = "—";
+    }
+    tr.appendChild(dedTd);
+
+    return tr;
+  };
+
+  let allLines = [];
+  let filteredLines = [];
+  let currentPage = 1;
+
+  const updatePrintCounts = () => {
+    const counts = { ORDER: 0, TRIP: 0, BONUS: 0, ALLOWANCE: 0, ADJUSTMENT: 0, PENALTY: 0 };
+    allLines.forEach((line) => {
+      if (counts[line.type] != null) counts[line.type] += 1;
+    });
+    Object.entries(counts).forEach(([key, count]) => {
+      const cell = document.querySelector(`[data-ps-qty="${key}"]`);
+      if (cell) cell.textContent = String(count);
+    });
+  };
+
+  const renderPrintLines = () => {
+    if (!printLinesBody) return;
+    printLinesBody.replaceChildren();
+    if (!allLines.length) {
+      const tr = makeEl("tr");
+      const td = makeEl("td", "ps-print-empty", "No payslip lines in this period.");
+      td.colSpan = 6;
+      tr.appendChild(td);
+      printLinesBody.appendChild(tr);
+      return;
+    }
+    const frag = document.createDocumentFragment();
+    allLines.forEach((line) => frag.appendChild(createLineRow(line, true)));
+    printLinesBody.appendChild(frag);
+  };
+
+  const renderPagination = (total, totalPages, start, end) => {
+    if (!paginationBar) return;
+    if (total === 0) {
+      paginationBar.hidden = true;
+      return;
+    }
+    paginationBar.hidden = false;
+    if (paginationInfo) {
+      paginationInfo.textContent = `Showing ${start + 1}–${end} of ${total} items`;
+    }
+    if (prevBtn) {
+      prevBtn.disabled = currentPage <= 1;
+      prevBtn.classList.toggle("is-disabled", currentPage <= 1);
+    }
+    if (nextBtn) {
+      nextBtn.disabled = currentPage >= totalPages;
+      nextBtn.classList.toggle("is-disabled", currentPage >= totalPages);
+    }
+    if (pageNumbers) {
+      pageNumbers.replaceChildren();
+      const pages = [];
+      for (let p = 1; p <= totalPages; p += 1) {
+        if (p === 1 || p === totalPages || (p >= currentPage - 1 && p <= currentPage + 1)) {
+          pages.push(p);
+        }
+      }
+      let last = 0;
+      pages.forEach((p) => {
+        if (last && p - last > 1) {
+          pageNumbers.appendChild(makeEl("span", "pagination-gap", "…"));
+        }
+        if (p === currentPage) {
+          const cur = makeEl("span", "pagination-current", String(p));
+          cur.setAttribute("aria-current", "page");
+          pageNumbers.appendChild(cur);
+        } else {
+          const btn = makeEl("button", "pagination-link", String(p));
+          btn.type = "button";
+          btn.addEventListener("click", () => {
+            currentPage = p;
+            renderScreen();
+          });
+          pageNumbers.appendChild(btn);
+        }
+        last = p;
+      });
+    }
+  };
+
+  const renderScreen = () => {
+    if (!tbody) return;
     tbody.replaceChildren();
-    const colSpan = category === "OTHER" ? 4 : 8;
-    if (!data.items || data.items.length === 0) {
-      const tr = el("tr");
-      const td = el("td", "empty-state", "No matching records found.");
-      td.colSpan = colSpan;
+    const total = filteredLines.length;
+    if (total === 0) {
+      const tr = makeEl("tr");
+      const td = makeEl("td", "table-empty-state", "No payslip lines match this filter.");
+      td.colSpan = 6;
       tr.appendChild(td);
       tbody.appendChild(tr);
+      renderPagination(0, 1, 0, 0);
       return;
     }
 
-    data.items.forEach((item, idx) => {
-      const tr = el("tr");
-      const rowNum = data.page * data.size + idx + 1;
+    const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    currentPage = Math.min(Math.max(1, currentPage), totalPages);
+    const start = (currentPage - 1) * PAGE_SIZE;
+    const end = Math.min(total, start + PAGE_SIZE);
 
-      if (category === "ORDER") {
-        tr.appendChild(el("td", "payroll-row-number", String(rowNum)));
-        const waybillTd = el("td");
-        waybillTd.appendChild(el("strong", "", item.code || "—"));
-        if (item.subCode) waybillTd.appendChild(el("small", "subtext", `Order ${item.subCode}`));
-        tr.appendChild(waybillTd);
-        tr.appendChild(el("td", "", item.primaryText || "—"));
-        tr.appendChild(el("td", "", item.secondaryText || "—"));
-        const statusTd = el("td");
-        statusTd.appendChild(el("span", "badge payroll-status", item.status || "—"));
-        tr.appendChild(statusTd);
-        tr.appendChild(el("td", "num", item.codAmount != null ? formatMoney(item.codAmount) : "—"));
-        tr.appendChild(el("td", "", item.policyDate || "—"));
-        tr.appendChild(el("td", "num payroll-item-amount", formatMoney(item.amount)));
-      } else if (category === "TRIP") {
-        tr.appendChild(el("td", "payroll-row-number", String(rowNum)));
-        const codeTd = el("td");
-        codeTd.appendChild(el("strong", "", item.code || "—"));
-        tr.appendChild(codeTd);
-        tr.appendChild(el("td", "", item.subCode || "—"));
-        tr.appendChild(el("td", "", item.primaryText || "—"));
-        tr.appendChild(el("td", "", item.secondaryText || "—"));
-        const statusTd = el("td");
-        statusTd.appendChild(el("span", "badge payroll-status", item.status || "—"));
-        tr.appendChild(statusTd);
-        tr.appendChild(el("td", "", item.policyDate || "—"));
-        tr.appendChild(el("td", "num payroll-item-amount", formatMoney(item.amount)));
-      } else {
-        const typeTd = el("td");
-        typeTd.appendChild(el("span", "badge payroll-status", item.itemType || "—"));
-        tr.appendChild(typeTd);
-        tr.appendChild(el("td", "", item.primaryText || "—"));
-        tr.appendChild(el("td", "", item.policyDate || "—"));
-        tr.appendChild(el("td", "num payroll-item-amount", formatMoney(item.amount)));
-      }
-
-      tbody.appendChild(tr);
-    });
+    const frag = document.createDocumentFragment();
+    filteredLines.slice(start, end).forEach((line) => frag.appendChild(createLineRow(line, false)));
+    tbody.appendChild(frag);
+    renderPagination(total, totalPages, start, end);
   };
 
-  // Setup lazy-loaded paginated tabs
-  const containerControllers = new Map();
-  page.querySelectorAll("[data-paged-container]").forEach((container) => {
-    const category = container.dataset.pagedContainer;
-    const size = Number(container.dataset.pageSize || 25);
-    const tbody = container.querySelector("[data-paged-tbody]");
-    const searchInput = container.querySelector("[data-paged-search]");
-    const infoEl = container.querySelector("[data-paged-info]");
-    const prevBtn = container.querySelector("[data-paged-prev]");
-    const nextBtn = container.querySelector("[data-paged-next]");
-    const colSpan = category === "OTHER" ? 4 : 8;
-    const state = { page: 0, q: "", loaded: false };
-
-    const load = async (targetPage = state.page) => {
-      state.page = Math.max(0, targetPage);
-      if (tbody) {
-        const loadingTr = el("tr");
-        const loadingTd = el("td", "empty-state", "Loading…");
-        loadingTd.colSpan = colSpan;
-        loadingTr.appendChild(loadingTd);
-        tbody.replaceChildren(loadingTr);
-      }
-      try {
-        const data = await fetchItemsPage(category, state.q, state.page, size);
-        state.loaded = true;
-        renderTabRows(tbody, category, data);
-        if (infoEl) infoEl.textContent = formatRange(data);
-        if (prevBtn) prevBtn.disabled = data.page <= 0;
-        if (nextBtn) nextBtn.disabled = data.page + 1 >= data.totalPages;
-      } catch {
-        const errTr = el("tr");
-        const errTd = el("td", "empty-state", "Could not load records. Please try again.");
-        errTd.colSpan = colSpan;
-        errTr.appendChild(errTd);
-        tbody?.replaceChildren(errTr);
-      }
-    };
-
-    let timer = null;
-    searchInput?.addEventListener("input", () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        state.q = searchInput.value.trim();
-        load(0);
-      }, 220);
+  const applyFilters = () => {
+    const q = (searchInput?.value || "").trim().toLowerCase();
+    const type = typeSelect?.value || "ALL";
+    filteredLines = allLines.filter((line) => {
+      if (type !== "ALL" && line.type !== type) return false;
+      if (!q) return true;
+      return `${line.reference} ${line.description} ${line.date} ${typeLabel(line.type)}`.toLowerCase().includes(q);
     });
-    prevBtn?.addEventListener("click", () => load(state.page - 1));
-    nextBtn?.addEventListener("click", () => load(state.page + 1));
+    currentPage = 1;
+    renderScreen();
+  };
 
-    containerControllers.set(category, { load, isLoaded: () => state.loaded });
+  searchInput?.addEventListener("input", applyFilters);
+  typeSelect?.addEventListener("change", applyFilters);
+  clearBtn?.addEventListener("click", () => {
+    if (searchInput) searchInput.value = "";
+    if (typeSelect) typeSelect.value = "ALL";
+    applyFilters();
+  });
+  prevBtn?.addEventListener("click", () => {
+    if (currentPage > 1) {
+      currentPage -= 1;
+      renderScreen();
+    }
+  });
+  nextBtn?.addEventListener("click", () => {
+    const totalPages = Math.max(1, Math.ceil(filteredLines.length / PAGE_SIZE));
+    if (currentPage < totalPages) {
+      currentPage += 1;
+      renderScreen();
+    }
   });
 
-  // Tab switching
-  const tabs = [...page.querySelectorAll("[data-payroll-tab]")];
-  const panels = [...page.querySelectorAll(".payroll-line-panel")];
-  const activateTab = (tabId) => {
-    tabs.forEach((tab) => {
-      const active = tab.dataset.payrollTab === tabId;
-      tab.classList.toggle("is-active", active);
-      tab.setAttribute("aria-selected", active ? "true" : "false");
-      if (active && tab.dataset.lazyCategory) {
-        const ctrl = containerControllers.get(tab.dataset.lazyCategory);
-        if (ctrl && !ctrl.isLoaded()) ctrl.load(0);
-      }
-    });
-    panels.forEach((panel) => {
-      panel.hidden = panel.id !== tabId;
-    });
-  };
-  tabs.forEach((tab) => {
-    tab.addEventListener("click", () => activateTab(tab.dataset.payrollTab));
-  });
-
-  // Traceability drawer (paginated & searchable)
-  const drawer = page.querySelector("#payroll-trace-drawer");
-  const backdrop = page.querySelector(".drawer-backdrop[data-trace-drawer-close]");
-  const titleEl = page.querySelector("#payroll-trace-drawer-title");
-  const subtitleEl = page.querySelector("#payroll-trace-drawer-subtitle");
-  const toolbarEl = page.querySelector("#payroll-trace-toolbar");
-  const searchEl = page.querySelector("#payroll-trace-search");
-  const bodyEl = page.querySelector("#payroll-trace-drawer-body");
-  const footerEl = page.querySelector("#payroll-trace-footer");
-  const infoEl = page.querySelector("#payroll-trace-info");
-  const prevBtn = page.querySelector("#payroll-trace-prev");
-  const nextBtn = page.querySelector("#payroll-trace-next");
-  if (!drawer || !backdrop || !bodyEl) return;
-
-  const DRAWER_PAGE_SIZE = 20;
-  const drawerState = { category: null, page: 0, q: "", lastTrigger: null, seq: 0 };
-
-  const renderDrawerTable = (category, data) => {
-    bodyEl.replaceChildren();
-    if (!data.items || data.items.length === 0) {
-      bodyEl.appendChild(el("p", "payroll-trace-empty", "No matching records found."));
-      return;
-    }
-
-    const table = el("table", "payslip-table");
-    const thead = el("thead");
-    const hrow = el("tr");
-    if (category === "ORDER") {
-      ["Waybill", "Recipient", "Status", "Amount"].forEach((h, i) => {
-        hrow.appendChild(el("th", i === 3 ? "num" : "", h));
-      });
-    } else if (category === "TRIP") {
-      ["Trip", "Date / Shift", "Status", "Amount"].forEach((h, i) => {
-        hrow.appendChild(el("th", i === 3 ? "num" : "", h));
-      });
-    } else {
-      ["Type", "Reference", "Policy", "Amount"].forEach((h, i) => {
-        hrow.appendChild(el("th", i === 3 ? "num" : "", h));
-      });
-    }
-    thead.appendChild(hrow);
-    table.appendChild(thead);
-
-    const tbody = el("tbody");
-    data.items.forEach((item) => {
-      const tr = el("tr");
-      if (category === "ORDER") {
-        const td1 = el("td");
-        td1.appendChild(el("strong", "", item.code || "—"));
-        td1.appendChild(el("small", "subtext", [item.subCode, item.secondaryText].filter(Boolean).join(" · ")));
-        tr.appendChild(td1);
-        tr.appendChild(el("td", "", item.primaryText || "—"));
-        const td3 = el("td");
-        td3.appendChild(el("span", "badge payroll-status", item.status || "—"));
-        tr.appendChild(td3);
-        tr.appendChild(el("td", "num payroll-item-amount", formatMoney(item.amount)));
-      } else if (category === "TRIP") {
-        const td1 = el("td");
-        td1.appendChild(el("strong", "", item.code || "—"));
-        if (item.subCode) td1.appendChild(el("small", "subtext", item.subCode));
-        tr.appendChild(td1);
-        const td2 = el("td");
-        td2.appendChild(el("span", "", item.primaryText || "—"));
-        if (item.secondaryText && item.secondaryText !== "—") td2.appendChild(el("small", "subtext", item.secondaryText));
-        tr.appendChild(td2);
-        const td3 = el("td");
-        td3.appendChild(el("span", "badge payroll-status", item.status || "—"));
-        tr.appendChild(td3);
-        tr.appendChild(el("td", "num payroll-item-amount", formatMoney(item.amount)));
-      } else {
-        const td1 = el("td");
-        td1.appendChild(el("span", "badge payroll-status", item.itemType || "—"));
-        tr.appendChild(td1);
-        tr.appendChild(el("td", "", item.primaryText || "—"));
-        tr.appendChild(el("td", "", item.policyDate || "—"));
-        tr.appendChild(el("td", "num payroll-item-amount", formatMoney(item.amount)));
-      }
-      tbody.appendChild(tr);
-    });
-    table.appendChild(tbody);
-    bodyEl.appendChild(table);
-    bodyEl.scrollTop = 0;
-  };
-
-  const loadDrawerPage = async (targetPage = drawerState.page) => {
-    const reqId = ++drawerState.seq;
-    drawerState.page = Math.max(0, targetPage);
-    bodyEl.replaceChildren(el("p", "payroll-trace-empty", "Loading…"));
+  const init = async () => {
+    const adjustments = readAdjustments();
     try {
-      const data = await fetchItemsPage(drawerState.category, drawerState.q, drawerState.page, DRAWER_PAGE_SIZE);
-      if (reqId !== drawerState.seq) return;
-      renderDrawerTable(drawerState.category, data);
-      if (infoEl) infoEl.textContent = formatRange(data);
-      if (prevBtn) prevBtn.disabled = data.page <= 0;
-      if (nextBtn) nextBtn.disabled = data.page + 1 >= data.totalPages;
+      const [orders, trips, others] = await Promise.all([
+        fetchAllCategory("ORDER"),
+        fetchAllCategory("TRIP"),
+        fetchAllCategory("OTHER")
+      ]);
+      allLines = [...orders, ...trips, ...others, ...adjustments];
     } catch {
-      if (reqId !== drawerState.seq) return;
-      bodyEl.replaceChildren(el("p", "payroll-trace-empty", "Could not load records. Please try again."));
+      allLines = [...adjustments];
     }
+    updatePrintCounts();
+    renderPrintLines();
+    filteredLines = allLines.slice();
+    renderScreen();
   };
 
-  let drawerTimer = null;
-  searchEl?.addEventListener("input", () => {
-    clearTimeout(drawerTimer);
-    drawerTimer = setTimeout(() => {
-      drawerState.q = searchEl.value.trim();
-      loadDrawerPage(0);
-    }, 220);
-  });
-  prevBtn?.addEventListener("click", () => loadDrawerPage(drawerState.page - 1));
-  nextBtn?.addEventListener("click", () => loadDrawerPage(drawerState.page + 1));
-
-  const closeDrawer = () => {
-    drawer.classList.remove("is-open");
-    backdrop.classList.remove("is-open");
-    drawer.setAttribute("aria-hidden", "true");
-    if (drawerState.lastTrigger?.isConnected) drawerState.lastTrigger.focus();
-  };
-
-  page.querySelectorAll("[data-trace-drawer-open]").forEach((button) => {
-    button.addEventListener("click", () => {
-      const category = button.dataset.traceDrawerOpen;
-      drawerState.lastTrigger = button;
-      drawerState.category = category;
-      drawerState.q = "";
-      drawerState.page = 0;
-
-      if (titleEl) titleEl.textContent = button.dataset.traceTitle || "Source details";
-      if (subtitleEl) {
-        const prefix = button.dataset.tracePrefix;
-        const amount = button.dataset.traceAmount;
-        const signed = button.dataset.traceSigned === "true";
-        subtitleEl.textContent = amount === "" || amount == null
-          ? "Not calculated"
-          : (prefix ? `${prefix}: ${formatMoney(amount, signed)}` : formatMoney(amount, signed));
-      }
-
-      if (category === "ADJUSTMENTS") {
-        const tpl = page.querySelector("#trace-adjustments");
-        bodyEl.replaceChildren(tpl ? tpl.content.cloneNode(true) : el("p", "payroll-trace-empty", "No adjustments."));
-        if (toolbarEl) toolbarEl.hidden = true;
-        if (footerEl) footerEl.hidden = true;
-      } else {
-        if (toolbarEl) toolbarEl.hidden = false;
-        if (footerEl) footerEl.hidden = false;
-        if (searchEl) searchEl.value = "";
-        loadDrawerPage(0);
-      }
-
-      drawer.classList.add("is-open");
-      backdrop.classList.add("is-open");
-      drawer.setAttribute("aria-hidden", "false");
-      drawer.querySelector("[data-trace-drawer-close]")?.focus();
-    });
-  });
-
-  page.querySelectorAll("[data-trace-drawer-close]").forEach((node) => {
-    node.addEventListener("click", closeDrawer);
-  });
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && drawer.classList.contains("is-open")) {
-      closeDrawer();
-    }
-  });
+  init();
 })();

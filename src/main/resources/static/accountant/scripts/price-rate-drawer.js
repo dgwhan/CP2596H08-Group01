@@ -160,6 +160,7 @@
     formBasePrice.value = "";
     formExtraPrice.value = "";
 
+    drawer.classList.add("is-modal");
     openDrawerShell();
     setTimeout(() => formFromZone.focus(), 50);
   }
@@ -195,6 +196,7 @@
 
     btnDetailEdit.hidden = !isParentDraft;
 
+    drawer.classList.remove("is-modal");
     openDrawerShell();
   }
 
@@ -247,6 +249,7 @@
       btnFormSubmit.hidden = true;
     }
 
+    drawer.classList.add("is-modal");
     openDrawerShell();
     if (isParentDraft) setTimeout(() => formFromZone.focus(), 50);
   }

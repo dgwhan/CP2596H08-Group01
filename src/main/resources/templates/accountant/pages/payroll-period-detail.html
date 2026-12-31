@@ -70,13 +70,17 @@
     <span>This draft contains the selected staff group. Pay is calculated automatically once the period starts.</span>
   </div>
 
-  <section class="payroll-calculation-notice" role="alert" th:if="${missingPolicyWork != null and !#lists.isEmpty(missingPolicyWork)}">
-    <strong>Work has no applicable pay policy</strong>
-    <p>Add policy coverage for these work dates before closing the period.</p>
-    <ul>
-      <li th:each="work : ${missingPolicyWork}"
-          th:text="|${work.staffEmail} · ${work.activityType} #${work.activityId != null ? work.activityId : 'period-end rules'} · ${#temporals.format(work.workDate, 'dd/MM/yyyy')}|">driver@example.com · ORDER · 01/01/2027</li>
-    </ul>
+  <section class="payroll-calculation-notice payroll-policy-alert" role="alert" th:if="${missingPolicyWork != null and !#lists.isEmpty(missingPolicyWork)}">
+    <details class="payroll-policy-alert__details">
+      <summary class="payroll-policy-alert__summary">
+        <span th:text="|${#lists.size(missingPolicyWork)} ${#lists.size(missingPolicyWork) == 1 ? 'work item has' : 'work items have'} no applicable pay policy.|">13 work items have no applicable pay policy.</span>
+        <span class="payroll-policy-alert__toggle">Show items</span>
+      </summary>
+      <ul class="payroll-policy-alert__list">
+        <li th:each="work : ${missingPolicyWork}"
+            th:text="|${work.staffEmail} · ${work.activityType} #${work.activityId != null ? work.activityId : 'period-end rules'} · ${#temporals.format(work.workDate, 'dd/MM/yyyy')}|">driver@example.com · ORDER · 01/01/2027</li>
+      </ul>
+    </details>
   </section>
 
   <div class="payroll-roster">
@@ -96,20 +100,22 @@
           <th class="num">Deductions</th>
           <th class="num">Net pay</th>
           <th>Status</th>
-          <th class="payroll-detail-action table-action-col">Action</th>
+          <th class="payroll-detail-action table-action-col"
+              th:if="${detail.period.status.name() == 'DRAFT' or detail.period.status.name() == 'CLOSED'}">Action</th>
         </tr>
         </thead>
-        <tbody>
-        <tr th:if="${#lists.isEmpty(detail.lines)}"><td colspan="8" class="empty-state">No staff lines in this period.</td></tr>
-        <tr data-shared-search-empty hidden><td colspan="8" class="empty-state">No staff match your search.</td></tr>
+        <tbody id="payroll-staff-tbody">
+        <tr th:if="${#lists.isEmpty(detail.lines)}"><td th:attr="colspan=${detail.period.status.name() == 'DRAFT' or detail.period.status.name() == 'CLOSED' ? 8 : 7}" class="empty-state">No staff lines in this period.</td></tr>
+        <tr data-shared-search-empty hidden><td th:attr="colspan=${detail.period.status.name() == 'DRAFT' or detail.period.status.name() == 'CLOSED' ? 8 : 7}" class="empty-state">No staff match your search.</td></tr>
         <th:block th:each="entry, rowStat : ${detail.lines}">
-          <tr class="payroll-detail-row" data-shared-search-item
+          <tr class="payroll-detail-row payroll-clickable-row" data-shared-search-item
               th:data-staff="${entry.line.staff.fullName != null and !#strings.isEmpty(entry.line.staff.fullName) ? entry.line.staff.fullName + ' (' + entry.line.staff.user.email + ')' : entry.line.staff.user.email}"
               th:data-net-pay="${detail.period.calculatedAt == null ? '' : entry.line.netPay}">
             <td class="payroll-row-number" th:text="${rowStat.count}">1</td>
             <td>
-              <strong class="payroll-staff-name"
-                      th:text="${entry.line.staff.fullName != null and !#strings.isEmpty(entry.line.staff.fullName) ? entry.line.staff.fullName : entry.line.staff.user.email}">Nguyen Van A</strong>
+              <a class="payroll-staff-link"
+                 th:href="@{/payroll/periods/{id}/lines/{lineId}(id=${detail.period.id}, lineId=${entry.line.id})}"
+                 th:text="${entry.line.staff.fullName != null and !#strings.isEmpty(entry.line.staff.fullName) ? entry.line.staff.fullName : entry.line.staff.user.email}">Nguyen Van A</a>
               <small class="subtext payroll-staff-email"
                      th:if="${entry.line.staff.fullName != null and !#strings.isEmpty(entry.line.staff.fullName)}"
                      th:text="${entry.line.staff.user.email}">driver@example.com</small>
@@ -132,8 +138,11 @@
                     th:title="|${entry.line.paymentMethod} · ${entry.line.paymentRef}|">Paid</span>
               <span th:if="${entry.line.paidAt == null}" class="badge payroll-status"
                     th:text="${detail.period.status.name() == 'CLOSED' ? 'Unpaid' : #strings.capitalize(#strings.toLowerCase(detail.period.status.name()))}">Unpaid</span>
+              <span class="payroll-row-chevron" aria-hidden="true"
+                    th:if="${detail.period.status.name() != 'DRAFT' and detail.period.status.name() != 'CLOSED'}">›</span>
             </td>
-            <td class="payroll-detail-action table-action-col">
+            <td class="payroll-detail-action table-action-col"
+                th:if="${detail.period.status.name() == 'DRAFT' or detail.period.status.name() == 'CLOSED'}">
               <div class="payroll-detail-actions">
                 <button th:if="${detail.period.status.name() == 'DRAFT'}"
                         class="table-action__link text-action"
@@ -142,15 +151,14 @@
                         aria-controls="payroll-adjustment-dialog"
                         aria-haspopup="dialog"
                         th:data-adjust-action="@{/payroll/periods/{id}/lines/{lineId}/adjustments(id=${detail.period.id}, lineId=${entry.line.id})}">Adjust</button>
-              <button th:if="${detail.period.status.name() == 'CLOSED' and entry.line.paidAt == null and entry.line.netPay.signum() != 0}"
+                <button th:if="${detail.period.status.name() == 'CLOSED' and entry.line.paidAt == null and entry.line.netPay.signum() != 0}"
                         class="table-action__link text-action"
                         type="button"
                         data-payment-dialog-open
                         aria-controls="payroll-payment-dialog"
                         aria-haspopup="dialog"
                         th:data-pay-action="@{/payroll/periods/{id}/lines/{lineId}/pay(id=${detail.period.id}, lineId=${entry.line.id})}">Confirm payment</button>
-                <a class="table-action__link text-action"
-                   th:href="@{/payroll/periods/{id}/lines/{lineId}(id=${detail.period.id}, lineId=${entry.line.id})}">View details</a>
+                <span class="payroll-row-chevron" aria-hidden="true">›</span>
               </div>
             </td>
           </tr>
@@ -170,6 +178,14 @@
   <dialog th:replace="~{accountant/components/payroll-adjustment-dialog :: dialog(${closedSourcePeriods})}"></dialog>
 
   <script th:src="@{/accountant/scripts/payroll-dialogs.js}" defer></script>
+  <script>
+    document.addEventListener("click", (event) => {
+      const row = event.target.closest("#payroll-staff-tbody tr.payroll-clickable-row");
+      if (!row || event.target.closest("a, button, input") || window.getSelection()?.toString()) return;
+      const link = row.querySelector("a.payroll-staff-link");
+      if (link) link.click();
+    });
+  </script>
 </section>
 </body>
 </html>

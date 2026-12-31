@@ -1,6 +1,50 @@
 .receivables-page .ar-preview-date-error { color: var(--danger); }
 
-.receivables-page .ar-preview-table { min-width: 700px; }
+.receivables-page .ar-preview-table { min-width: 520px; }
+
+.receivables-page .ar-preview-waybill-link {
+  color: var(--accent, #1d4ed8);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.receivables-page .ar-preview-waybill-link:hover,
+.receivables-page .ar-preview-waybill-link:focus-visible {
+  text-decoration: underline;
+}
+
+.receivables-page .ar-preview-row {
+  cursor: pointer;
+}
+
+.receivables-page .ar-preview-row:hover td {
+  background: var(--bg-subtle, #f8fafc);
+}
+
+.receivables-page .ar-preview-total-col {
+  padding-right: var(--space-4);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.receivables-page .ar-preview-table td.ar-preview-total-col {
+  font-weight: 700;
+}
+
+.receivables-page .ar-preview-chevron {
+  display: inline-block;
+  margin-left: var(--space-3);
+  color: var(--text-muted, #94a3b8);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1;
+  vertical-align: -1px;
+}
+
+.receivables-page .ar-preview-row:hover .ar-preview-chevron {
+  color: var(--accent, #1d4ed8);
+}
 
 .receivables-page .ar-preview-summary {
   grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
@@ -20,6 +64,20 @@
   min-width: 0;
   min-height: var(--height-control-compact);
   gap: var(--space-2);
+}
+
+.receivables-page .ar-preview-carried {
+  display: inline-block;
+  margin-left: var(--space-2);
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid #f59e0b55;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: var(--fs-caption);
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
 }
 
 @media (max-width: 800px) {

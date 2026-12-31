@@ -626,6 +626,25 @@
     }
 }
 
+/* Convert Add/Edit Rate into centered popup modal while keeping Details as drawer */
+#price-rate-drawer.is-modal {
+    top: 50%;
+    right: auto;
+    bottom: auto;
+    left: 50%;
+    width: min(560px, calc(100vw - 32px));
+    max-height: calc(100dvh - 32px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
+    transform: translate(-50%, -50%);
+    transition: none;
+}
+
+#price-rate-drawer.is-modal.is-open {
+    transform: translate(-50%, -50%);
+}
+
 /* Surcharge detail drawer */
 .surcharge-detail-drawer {
     display: flex;

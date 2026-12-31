@@ -4,7 +4,7 @@
 <body>
 <section class="pricing-page payroll-ui receivables-page report-page ar-report-list">
   <nav th:replace="~{shared/components/breadcrumb :: trail(${breadcrumbs})}"></nav>
-  <div class="page-header"><div><h1>Reconciliation</h1>
+  <div class="page-header"><div><h1>Customer statements</h1>
     <p class="page-header__meta" th:text="|${#temporals.format(from, 'dd/MM/yyyy')} – ${#temporals.format(to, 'dd/MM/yyyy')}|"></p>
   </div></div>
   <div class="report-summary">

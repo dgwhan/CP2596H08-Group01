@@ -99,18 +99,18 @@
           </button>
           <ul class="sidebar__tree-children" id="finance-cod-links"
               th:hidden="${active == null or (!active.startsWith('acc-cod-') and active != 'acc-settlements')}">
-            <li><a class="sidebar__link sidebar__tree-child" th:href="@{/accountant/settlements}"
-                   th:classappend="${active == 'acc-settlements'} ? 'is-active'"
-                   th:aria-current="${active == 'acc-settlements'} ? 'page'">Sender reconciliation</a></li>
             <li><a class="sidebar__link sidebar__tree-child" th:href="@{/accountant/cod/staff}"
                    th:classappend="${active == 'acc-cod-staff'} ? 'is-active'"
-                   th:aria-current="${active == 'acc-cod-staff'} ? 'page'">Staff holding COD</a></li>
+                   th:aria-current="${active == 'acc-cod-staff'} ? 'page'">Cash on hand</a></li>
             <li><a class="sidebar__link sidebar__tree-child" th:href="@{/accountant/cod/remittances}"
                    th:classappend="${active == 'acc-cod-remittances'} ? 'is-active'"
-                   th:aria-current="${active == 'acc-cod-remittances'} ? 'page'">COD remittances</a></li>
+                   th:aria-current="${active == 'acc-cod-remittances'} ? 'page'">Cash handovers</a></li>
             <li><a class="sidebar__link sidebar__tree-child" th:href="@{/accountant/cod/debts}"
                    th:classappend="${active == 'acc-cod-debts'} ? 'is-active'"
-                   th:aria-current="${active == 'acc-cod-debts'} ? 'page'">Staff debts</a></li>
+                   th:aria-current="${active == 'acc-cod-debts'} ? 'page'">Cash shortages</a></li>
+            <li><a class="sidebar__link sidebar__tree-child" th:href="@{/accountant/settlements}"
+                   th:classappend="${active == 'acc-settlements'} ? 'is-active'"
+                   th:aria-current="${active == 'acc-settlements'} ? 'page'">Sender settlements</a></li>
           </ul>
         </li>
         <li class="sidebar__tree" th:classappend="${active != null and active.startsWith('acc-receivables-')} ? 'is-expanded'">
@@ -123,24 +123,24 @@
           </button>
           <ul class="sidebar__tree-children" id="finance-receivables-links"
               th:hidden="${active == null or !active.startsWith('acc-receivables-')}">
+            <li><a class="sidebar__link sidebar__tree-child" th:href="@{/receivables/unbilled}"
+                   th:classappend="${active == 'acc-receivables-unbilled'} ? 'is-active'"
+                   th:aria-current="${active == 'acc-receivables-unbilled'} ? 'page'">Unbilled orders</a></li>
             <li><a class="sidebar__link sidebar__tree-child" th:href="@{/receivables/invoices}"
                    th:classappend="${active == 'acc-receivables-invoices'} ? 'is-active'"
                    th:aria-current="${active == 'acc-receivables-invoices'} ? 'page'">Invoices</a></li>
             <li><a class="sidebar__link sidebar__tree-child" th:href="@{/receivables/payment-proofs}"
                    th:classappend="${active == 'acc-receivables-proofs'} ? 'is-active'"
-                   th:aria-current="${active == 'acc-receivables-proofs'} ? 'page'">Payment slips</a></li>
-            <li><a class="sidebar__link sidebar__tree-child" th:href="@{/receivables/unbilled}"
-                   th:classappend="${active == 'acc-receivables-unbilled'} ? 'is-active'"
-                   th:aria-current="${active == 'acc-receivables-unbilled'} ? 'page'">Unbilled orders</a></li>
+                   th:aria-current="${active == 'acc-receivables-proofs'} ? 'page'">Payment verification</a></li>
             <li><a class="sidebar__link sidebar__tree-child" th:href="@{/receivables/reconciliation}"
                    th:classappend="${active == 'acc-receivables-reconciliation'} ? 'is-active'"
-                   th:aria-current="${active == 'acc-receivables-reconciliation'} ? 'page'">Reconciliation</a></li>
+                   th:aria-current="${active == 'acc-receivables-reconciliation'} ? 'page'">Customer statements</a></li>
             <li><a class="sidebar__link sidebar__tree-child" th:href="@{/receivables/aging}"
                    th:classappend="${active == 'acc-receivables-aging'} ? 'is-active'"
                    th:aria-current="${active == 'acc-receivables-aging'} ? 'page'">Aging report</a></li>
             <li><a class="sidebar__link sidebar__tree-child" th:href="@{/receivables/compensations}"
                    th:classappend="${active == 'acc-receivables-compensations'} ? 'is-active'"
-                   th:aria-current="${active == 'acc-receivables-compensations'} ? 'page'">Unbooked compensation</a></li>
+                   th:aria-current="${active == 'acc-receivables-compensations'} ? 'page'">Pending compensation</a></li>
           </ul>
         </li>
         <li class="sidebar__tree" th:classappend="${active == 'acc-payroll-periods' or active == 'acc-payroll-policies'} ? 'is-expanded'">
@@ -153,12 +153,13 @@
           </button>
           <ul class="sidebar__tree-children" id="finance-payroll-links"
               th:hidden="${active != 'acc-payroll-periods' and active != 'acc-payroll-policies'}">
-            <li><a class="sidebar__link sidebar__tree-child" th:href="@{/payroll/periods}"
-                   th:classappend="${active == 'acc-payroll-periods'} ? 'is-active'"
-                   th:aria-current="${active == 'acc-payroll-periods'} ? 'page'">Payroll periods</a></li>
             <li><a class="sidebar__link sidebar__tree-child" th:href="@{/payroll/policies}"
                    th:classappend="${active == 'acc-payroll-policies'} ? 'is-active'"
                    th:aria-current="${active == 'acc-payroll-policies'} ? 'page'">Pay policies</a></li>
+            <li><a class="sidebar__link sidebar__tree-child" th:href="@{/payroll/periods}"
+                   th:classappend="${active == 'acc-payroll-periods'} ? 'is-active'"
+                   th:aria-current="${active == 'acc-payroll-periods'} ? 'page'">Payroll periods</a></li>
+
           </ul>
         </li>
         <li th:replace="~{shared/layout/sidebar :: item('acc-bank', '/bank-verifications', 'i-bank', 'Bank verification')}"></li>

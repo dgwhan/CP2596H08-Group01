@@ -101,7 +101,10 @@ public class ArPaymentController {
      */
     @PostMapping
     public String record(@ModelAttribute RecordPaymentRequest request, BindingResult bindingResult,
-                         @RequestParam(required = false) MultipartFile file, Principal principal, RedirectAttributes flash) {
+                         @RequestParam(required = false) MultipartFile file,
+                         @RequestParam(required = false) String returnTo,
+                         Principal principal, RedirectAttributes flash) {
+        boolean returnToInvoice = "invoice".equals(returnTo) && request.invoiceId() != null;
         try {
             if (bindingResult.hasErrors()) {
                 throw new ArBillingException("Enter a valid amount and payment date (dd/MM/yyyy).");
@@ -110,8 +113,15 @@ public class ArPaymentController {
                     request.customerId(), request.invoiceId(), request.amount(), request.paidDate(),
                     request.method(), request.referenceNo(), name), principal.getName()));
             flash.addFlashAttribute("message", "Payment recorded.");
-            return "redirect:/receivables/invoices";
+            return returnToInvoice
+                    ? "redirect:/receivables/invoices/" + request.invoiceId()
+                    : "redirect:/receivables/invoices";
         } catch (ArBillingException e) {
+            if (returnToInvoice) {
+                flash.addFlashAttribute("paymentError", e.getMessage());
+                flash.addFlashAttribute("paymentForm", request);
+                return "redirect:/receivables/invoices/" + request.invoiceId();
+            }
             flash.addFlashAttribute("error", e.getMessage());
             flash.addFlashAttribute("paymentForm", request);
             return "redirect:/receivables/payments/new";

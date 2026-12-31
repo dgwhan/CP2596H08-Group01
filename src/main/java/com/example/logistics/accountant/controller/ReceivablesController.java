@@ -2,6 +2,8 @@ package com.example.logistics.accountant.controller;
 
 import com.example.logistics.accountant.dto.ArReceivablesListView;
 import com.example.logistics.accountant.service.ArInvoiceService;
+import com.example.logistics.accountant.service.ArPaymentService;
+import com.example.logistics.entities.enums.AdjustmentDirection;
 import com.example.logistics.entities.enums.InvoiceStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
@@ -199,6 +201,9 @@ public class ReceivablesController {
         boolean showLines = "lines".equals(params.tab());
         model.addAttribute("showLines", showLines);
         model.addAttribute("invoiceId", id);
+        model.addAttribute("paymentMethods", ArPaymentService.METHODS);
+        model.addAttribute("adjustmentDirections", AdjustmentDirection.values());
+        model.addAttribute("todayDate", LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")));
         if (showLines) {
             int pageSize = Integer.valueOf(50).equals(params.size()) ? 50 : 20;
             int pageNumber = pageNumber(params.page());
