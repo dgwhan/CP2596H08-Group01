@@ -16,10 +16,13 @@ public class AccountRequestService {
     @Transactional
     public void request(Long staffId) {
         var rows = jdbc.queryForList("""
-                SELECT employee_code, full_name, staff_type::text AS staff_type, user_id
-                FROM staff_profile WHERE id = ? AND staff_type IS NOT NULL""", staffId);
+                SELECT employee_code, full_name, staff_type::text AS staff_type,
+                       status::text AS status, user_id
+                FROM staff_profile WHERE id = ? AND staff_type IN ('DRIVER', 'DELIVERY')""", staffId);
         if (rows.isEmpty()) throw new IllegalArgumentException("Staff profile not found.");
         var row = rows.get(0);
+        if ("INACTIVE".equals(row.get("status")))
+            throw new IllegalArgumentException("Cannot request an account for an inactive staff member.");
         if (row.get("user_id") != null) throw new IllegalArgumentException("This person already has an account.");
         if (requestedStaffIds().contains(staffId)) throw new IllegalArgumentException("An account request was already sent.");
 

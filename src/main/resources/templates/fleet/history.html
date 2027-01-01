@@ -16,18 +16,63 @@
     <div class="card__body">
       <div class="table-wrap">
         <table class="table">
-          <thead><tr><th>Resource</th><th>Available / active</th><th>Unavailable</th></tr></thead>
+          <thead><tr><th>Resource</th><th>Available / active</th><th>On a trip</th><th>Unavailable</th></tr></thead>
           <tbody>
-            <tr><td>Drivers</td><td th:text="${summary.active_drivers}"></td><td th:text="${summary.unavailable_drivers}"></td></tr>
-            <tr><td>Couriers</td><td th:text="${summary.active_shippers}"></td><td th:text="${summary.unavailable_shippers}"></td></tr>
-            <tr><td>Vehicles</td><td th:text="${summary.available_vehicles}"></td><td th:text="${summary.unavailable_vehicles}"></td></tr>
+            <tr><td>Drivers</td><td th:text="${summary.active_drivers}"></td><td>-</td><td th:text="${summary.unavailable_drivers}"></td></tr>
+            <tr><td>Couriers</td><td th:text="${summary.active_shippers}"></td><td>-</td><td th:text="${summary.unavailable_shippers}"></td></tr>
+            <tr><td>Vehicles</td><td th:text="${summary.available_vehicles}"></td><td th:text="${summary.in_use_vehicles}"></td><td th:text="${summary.unavailable_vehicles}"></td></tr>
           </tbody>
         </table>
       </div>
-      <p class="page-header__meta">
-        This is a status summary, not trip utilization. Trip-based utilization and assignment history
-        will be connected when DSP-3 is implemented.
-      </p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card__header"><h2>Resource utilization</h2></div>
+    <div class="card__body">
+      <h3>Drivers &amp; Couriers</h3>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr><th>Code</th><th>Name</th><th>Type</th><th>Hub</th><th>Status</th><th>Active trips</th><th>Completed</th><th>Total trips</th></tr>
+          </thead>
+          <tbody>
+            <tr th:each="u : ${staffUtilization}">
+              <td th:text="${u.code}"></td>
+              <td th:text="${u.name}"></td>
+              <td th:text="${u.type}"></td>
+              <td th:text="${u.hub_name}"></td>
+              <td th:text="${u.status}"></td>
+              <td th:text="${u.active_trips}"></td>
+              <td th:text="${u.completed_trips}"></td>
+              <td th:text="${u.total_trips}"></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(staffUtilization)}"><td colspan="8">No staff profiles found.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Vehicles</h3>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr><th>Plate</th><th>Type</th><th>License</th><th>Hub</th><th>Status</th><th>Active trips</th><th>Completed</th><th>Total trips</th></tr>
+          </thead>
+          <tbody>
+            <tr th:each="v : ${vehicleUtilization}">
+              <td th:text="${v.code}"></td>
+              <td th:text="${v.name}"></td>
+              <td th:text="${v.license_class}"></td>
+              <td th:text="${v.hub_name}"></td>
+              <td th:text="${v.status}"></td>
+              <td th:text="${v.active_trips}"></td>
+              <td th:text="${v.completed_trips}"></td>
+              <td th:text="${v.total_trips}"></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(vehicleUtilization)}"><td colspan="8">No vehicles found.</td></tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 
@@ -38,7 +83,7 @@
         <select class="input" name="type" aria-label="Filter resource type">
           <option value="ALL" th:selected="${type == 'ALL'}">All resources</option>
           <option value="DRIVER" th:selected="${type == 'DRIVER'}">Drivers</option>
-          <option value="SHIPPER" th:selected="${type == 'SHIPPER'}">Couriers</option>
+          <option value="DELIVERY" th:selected="${type == 'DELIVERY'}">Couriers</option>
           <option value="VEHICLE" th:selected="${type == 'VEHICLE'}">Vehicles</option>
         </select>
         <button class="btn btn--secondary" type="submit">Filter</button>

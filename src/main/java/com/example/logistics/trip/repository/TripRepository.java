@@ -17,6 +17,9 @@ import java.util.List;
 import java.util.Optional;
 
 public interface TripRepository extends JpaRepository<Trip, Long> {
+    @EntityGraph(attributePaths = {"vehicle", "primaryStaff", "assistantStaff"})
+    List<Trip> findByHub_IdOrderByTripDateDescIdDesc(Long hubId);
+
     @EntityGraph(attributePaths = {"vehicle", "primaryStaff"})
     Page<Trip> findByHubId(Long hubId, Pageable page);
 
@@ -56,6 +59,15 @@ public interface TripRepository extends JpaRepository<Trip, Long> {
               and t.vehicle.id = :vehicleId
             """)
     boolean isVehicleBusy(@Param("vehicleId") Long vehicleId, @Param("date") LocalDate date, @Param("shift") String shift);
+
+    @Query("""
+            select count(t) > 0 from Trip t left join t.assistantStaff a
+            where t.id <> :tripId and t.tripDate = :date and t.shiftCode = :shift
+            and cast(t.status as string) <> 'CANCELLED'
+            and (t.primaryStaff.id in :staffIds or a.id in :staffIds)
+            """)
+    boolean isStaffBusyExcept(@Param("staffIds") List<Long> staffIds, @Param("date") LocalDate date,
+                              @Param("shift") String shift, @Param("tripId") Long tripId);
 
     @Query("select v from Vehicle v where v.hub.id = :hubId and cast(v.status as string) = 'AVAILABLE' order by v.plateNo")
     List<Vehicle> availableVehicles(@Param("hubId") Long hubId);

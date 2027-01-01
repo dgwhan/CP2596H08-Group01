@@ -59,7 +59,11 @@ public class Vehicle extends BaseEntity {
     }
 
     public boolean isDocumentExpiringSoon() {
-        LocalDate limit = LocalDate.now().plusDays(30);
+        return isDocumentExpiringSoon(30);
+    }
+
+    public boolean isDocumentExpiringSoon(int warningDays) {
+        LocalDate limit = LocalDate.now().plusDays(Math.max(0, warningDays));
         return !isDocumentExpired()
                 && ((inspectionExpiry != null && !inspectionExpiry.isAfter(limit))
                 || (insuranceExpiry != null && !insuranceExpiry.isAfter(limit)));

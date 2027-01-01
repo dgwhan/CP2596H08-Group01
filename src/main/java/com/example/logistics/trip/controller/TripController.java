@@ -77,10 +77,20 @@ public class TripController {
     @GetMapping("/{id}")
     public String detail(Principal p, @PathVariable Long id, Model model) {
         Long hubId = service.staffOf(p.getName()).getHub().getId();
-        model.addAttribute("trip", trips.findWithCrewById(id).filter(t -> t.getHub().getId().equals(hubId))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
+        var trip = trips.findWithCrewById(id).filter(t -> t.getHub().getId().equals(hubId))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        model.addAttribute("trip", trip);
+        if (trip.getStatus() == com.example.logistics.entities.enums.TripStatus.DRAFT) {
+            model.addAttribute("crew", service.crew(hubId));
+        }
         model.addAttribute("stops", stops.findByTripIdOrderByStopSeq(id));
         return "trip/detail";
+    }
+
+    @PostMapping("/{id}/reassign")
+    public String reassign(Principal p, @PathVariable Long id, @RequestParam Long primaryId,
+                           @RequestParam(required = false) Long assistantId, RedirectAttributes ra) {
+        return Forms.submit(ra, "/trips/" + id, () -> service.reassign(p.getName(), id, primaryId, assistantId));
     }
 
     @PostMapping("/{id}/cancel")

@@ -105,7 +105,9 @@ public class TripService {
         trip.setPrimaryStaff(primary);
         trip.setAssistantStaff(crew.stream().filter(s -> s != primary).findFirst().orElse(null));
         trip.setVehicle(vehicle);
-        trip.setStatus(TripStatus.ASSIGNED);
+        trip.setStatus(TripStatus.DRAFT);
+        trip.setPrimaryStaffResponse("PENDING");
+        trip.setAssistantStaffResponse(assistantId == null ? "ACCEPTED" : "PENDING");
         trips.save(trip);
         trip.setTripCode("TRP-" + trip.getId());
         short seq = 1;
@@ -126,11 +128,64 @@ public class TripService {
         Long hubId = staffOf(email).getHub().getId();
         Trip trip = trips.lockById(tripId).filter(t -> t.getHub().getId().equals(hubId))
                 .orElseThrow(() -> new IllegalArgumentException("Trip not found."));
-        if (trip.getStatus() != TripStatus.ASSIGNED) {
+        if (trip.getStatus() != TripStatus.ASSIGNED && trip.getStatus() != TripStatus.DRAFT) {
             throw new IllegalStateException("Only a trip that has not started can be cancelled.");
         }
         trip.setNote(Forms.required(reason, 255, "Reason"));
         trip.setStatus(TripStatus.CANCELLED);
+    }
+
+    @Transactional
+    public void respond(String email, Long tripId, boolean accepted, String reason) {
+        StaffProfile me = staffOf(email);
+        Trip trip = trips.lockById(tripId).filter(t -> t.hasCrew(me))
+                .orElseThrow(() -> new IllegalArgumentException("Trip not found."));
+        if (trip.getStatus() != TripStatus.DRAFT) throw new IllegalStateException("This trip is no longer awaiting responses.");
+        boolean primary = trip.getPrimaryStaff() != null && trip.getPrimaryStaff().getId().equals(me.getId());
+        String current = primary ? trip.getPrimaryStaffResponse() : trip.getAssistantStaffResponse();
+        if (!"PENDING".equals(current)) throw new IllegalStateException("You have already responded.");
+        String why = accepted ? null : Forms.required(reason, 255, "Rejection reason");
+        if (primary) {
+            trip.setPrimaryStaffResponse(accepted ? "ACCEPTED" : "REJECTED");
+            trip.setPrimaryStaffRejectReason(why);
+        } else {
+            trip.setAssistantStaffResponse(accepted ? "ACCEPTED" : "REJECTED");
+            trip.setAssistantStaffRejectReason(why);
+        }
+        if ("ACCEPTED".equals(trip.getPrimaryStaffResponse()) && "ACCEPTED".equals(trip.getAssistantStaffResponse())) {
+            trip.setStatus(TripStatus.ASSIGNED);
+        }
+    }
+
+    @Transactional
+    public void reassign(String email, Long tripId, Long primaryId, Long assistantId) {
+        Hub hub = staffOf(email).getHub();
+        Trip trip = trips.lockById(tripId).filter(t -> t.getHub().getId().equals(hub.getId()))
+                .orElseThrow(() -> new IllegalArgumentException("Trip not found."));
+        if (trip.getStatus() != TripStatus.DRAFT) throw new IllegalStateException("Only draft trips can be reassigned.");
+        if (primaryId == null || primaryId.equals(assistantId)) throw new IllegalArgumentException("Choose different crew members.");
+        List<Long> ids = Stream.of(primaryId, assistantId).filter(Objects::nonNull).sorted().toList();
+        List<StaffProfile> crew = trips.lockStaff(ids);
+        if (crew.size() != ids.size()) throw new IllegalArgumentException("Choose valid staff.");
+        crew.forEach(s -> checkStaff(s, hub, trip.getTripDate()));
+        if (trips.isStaffBusyExcept(ids, trip.getTripDate(), trip.getShiftCode(), tripId)) {
+            throw new IllegalStateException("A crew member already has a trip in this shift.");
+        }
+        StaffProfile primary = crew.stream().filter(s -> s.getId().equals(primaryId)).findFirst().orElseThrow();
+        StaffProfile assistant = crew.stream().filter(s -> s.getId().equals(assistantId)).findFirst().orElse(null);
+        if (!Objects.equals(trip.getPrimaryStaff().getId(), primaryId)) {
+            trip.setPrimaryStaff(primary);
+            trip.setPrimaryStaffResponse("PENDING");
+            trip.setPrimaryStaffRejectReason(null);
+        }
+        if (!Objects.equals(trip.getAssistantStaff() == null ? null : trip.getAssistantStaff().getId(), assistantId)) {
+            trip.setAssistantStaff(assistant);
+            trip.setAssistantStaffResponse(assistant == null ? "ACCEPTED" : "PENDING");
+            trip.setAssistantStaffRejectReason(null);
+        }
+        if ("ACCEPTED".equals(trip.getPrimaryStaffResponse()) && "ACCEPTED".equals(trip.getAssistantStaffResponse())) {
+            trip.setStatus(TripStatus.ASSIGNED);
+        }
     }
 
     private static void checkStaff(StaffProfile s, Hub hub, LocalDate date) {

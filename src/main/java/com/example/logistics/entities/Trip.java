@@ -53,8 +53,20 @@ public class Trip extends BaseEntity {
     @Column(length = 255)
     private String note;
 
+    @Column(name = "primary_staff_response", nullable = false, length = 20)
+    private String primaryStaffResponse = "PENDING";
+
+    @Column(name = "assistant_staff_response", nullable = false, length = 20)
+    private String assistantStaffResponse = "PENDING";
+
+    @Column(name = "primary_staff_reject_reason", length = 255)
+    private String primaryStaffRejectReason;
+
+    @Column(name = "assistant_staff_reject_reason", length = 255)
+    private String assistantStaffRejectReason;
+
     public boolean hasCrew(StaffProfile s) {
-        return primaryStaff.getId().equals(s.getId())
+        return (primaryStaff != null && primaryStaff.getId().equals(s.getId()))
                 || (assistantStaff != null && assistantStaff.getId().equals(s.getId()));
     }
 }

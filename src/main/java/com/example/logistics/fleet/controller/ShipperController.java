@@ -28,35 +28,44 @@ public class ShipperController {
     private final AccountRequestService accountRequests;
 
     @GetMapping
-    public String list(@RequestParam(required = false) Long hubId,
+    public String list(@RequestParam(defaultValue = "") String q,
+                       @RequestParam(required = false) Long hubId,
                        @RequestParam(required = false) Long edit,
                        Principal principal, Model model) {
+        var hubList = hubs.findByIsActiveTrueOrderByName();
         var editing = edit == null ? null : staff.findOne(edit, StaffType.DELIVERY).orElse(null);
-        if (editing != null) hubId = editing.getHub().getId();
-        if (hubId == null) hubId = dispatchers.findByLoginEmail(principal.getName())
-                .map(s -> s.getHub().getId()).orElse(null);
+        if (hubId == null && editing != null) hubId = editing.getHub().getId();
+        if (hubId == null && principal != null) {
+            hubId = dispatchers.findByLoginEmail(principal.getName())
+                    .map(s -> s.getHub().getId()).orElse(null);
+        }
+        if (hubId == null && !hubList.isEmpty()) {
+            hubId = hubList.get(0).getId();
+        }
 
+        model.addAttribute("q", q);
         model.addAttribute("hubId", hubId);
         model.addAttribute("editing", editing);
-        model.addAttribute("hubs", hubs.findByIsActiveTrueOrderByName());
+        model.addAttribute("hubs", hubList);
         model.addAttribute("wards", hubId == null ? List.of() : service.wardsOfHub(hubId));
         model.addAttribute("selected", editing == null ? List.of() : service.wardIdsOf(edit));
-        model.addAttribute("shippers", staff.search(StaffType.DELIVERY, ""));
+        model.addAttribute("shippers", staff.search(StaffType.DELIVERY, q.trim()));
+        model.addAttribute("wardNames", service.wardNamesByStaff());
         model.addAttribute("statuses", StaffStatus.values());
         model.addAttribute("requested", accountRequests.requestedStaffIds());
         return "fleet/shippers";
     }
 
     @PostMapping
-    public String save(@RequestParam(required = false) Long id, @RequestParam Long hubId,
+    public String save(@RequestParam(required = false) Long id, @RequestParam(required = false) Long hubId,
                        @RequestParam String employeeCode, @RequestParam String fullName,
                        @RequestParam String phone, @RequestParam String vehicleType,
-                       @RequestParam int dailyCapacity,
+                       @RequestParam(required = false) Integer dailyCapacity,
                        @RequestParam(required = false) List<Long> wardIds,
-                       @RequestParam StaffStatus status,
+                       @RequestParam(required = false) StaffStatus status,
                        @RequestParam(required = false) String statusNote,
                        RedirectAttributes ra) {
-        String back = "/staff/shippers?" + (id == null ? "hubId=" + hubId : "edit=" + id);
+        String back = "/staff/shippers" + (id != null ? "?edit=" + id : (hubId != null ? "?hubId=" + hubId : ""));
         return Forms.submit(ra, back, () -> service.save(id, hubId, employeeCode, fullName, phone,
                 vehicleType, dailyCapacity, wardIds, status, statusNote));
     }

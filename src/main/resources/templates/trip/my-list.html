@@ -7,13 +7,32 @@
   <div th:replace="~{fragments/flash :: flash}"></div>
 
   <div class="my-trip-list">
-    <a class="my-trip-item" th:each="t : ${trips}" th:href="@{/my/trips/{id}(id=${t.id})}">
+    <div th:each="t : ${trips}">
+    <a class="my-trip-item" th:href="@{/my/trips/{id}(id=${t.id})}">
       <span class="my-trip-item__top">
         <strong class="my-trip-item__code" th:text="${t.tripCode}"></strong>
         <span class="badge" th:classappend="${t.status.name() == 'COMPLETED'} ? 'badge--delivered' : (${t.status.name() == 'IN_PROGRESS'} ? 'badge--out-for-delivery' : 'badge--pending')" th:text="${t.status.label}"></span>
       </span>
       <span class="my-trip-item__meta" th:text="|${t.tripType.label} · ${#temporals.format(t.tripDate, 'dd/MM/yyyy')}${t.shiftCode == null ? '' : ' · ' + #strings.capitalize(#strings.toLowerCase(t.shiftCode)) + ' shift'}|"></span>
     </a>
+    <div class="my-trip-controls" th:if="${t.status.name() == 'DRAFT'}"
+         th:with="primary=${t.primaryStaff != null and t.primaryStaff.id == staffId}, assistant=${t.assistantStaff != null and t.assistantStaff.id == staffId}">
+      <th:block th:if="${primary or assistant}">
+        <p th:text="|Your response: ${primary ? t.primaryStaffResponse : t.assistantStaffResponse}|"></p>
+        <div th:if="${(primary ? t.primaryStaffResponse : t.assistantStaffResponse) == 'PENDING'}">
+          <form method="post" th:action="@{/my/trips/{id}/response(id=${t.id})}">
+            <input type="hidden" name="accepted" value="true">
+            <button class="btn btn--primary" type="submit">Accept trip</button>
+          </form>
+          <form method="post" th:action="@{/my/trips/{id}/response(id=${t.id})}">
+            <input type="hidden" name="accepted" value="false">
+            <label>Reason <input class="input" name="reason" required maxlength="255"></label>
+            <button class="btn btn--secondary" type="submit">Reject trip</button>
+          </form>
+        </div>
+      </th:block>
+    </div>
+    </div>
     <div class="empty-state" th:if="${trips.empty}">
       <svg class="icon" aria-hidden="true"><use href="#i-route"/></svg>
       <p>No trips yet.</p>

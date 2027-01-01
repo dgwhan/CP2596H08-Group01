@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Create trip', 'dsp-trips', ~{::section})}">
+<body>
+<section class="trip-create">
+<link rel="stylesheet" th:href="@{/css/trip-create.css}">
+    <div class="page-header">
+        <div>
+            <h1>Create trip</h1>
+            <p>Plan a trip, select orders and assign resources.</p>
+        </div>
+        <a class="btn btn--secondary" th:href="@{/trips}">Back to trips</a>
+    </div>
+
+    <div th:replace="~{fragments/flash :: flash}"></div>
+
+    <div th:if="${errorMessage}" class="alert alert--danger"
+         th:text="${errorMessage}"></div>
+
+    <form th:action="@{/trips}" th:object="${form}"
+          method="post" id="tripCreateForm">
+
+        <!-- Progress -->
+        <nav class="trip-wizard-progress" aria-label="Trip creation steps">
+            <button type="button" class="trip-step-indicator is-active"
+                    data-step-indicator="0" aria-current="step">
+                <span>01</span>
+                <span>Basic info</span>
+            </button>
+
+            <button type="button" class="trip-step-indicator"
+                    data-step-indicator="1">
+                <span>02</span>
+                <span>Select orders</span>
+            </button>
+
+            <button type="button" class="trip-step-indicator"
+                    data-step-indicator="2">
+                <span>03</span>
+                <span>Driver/Delivery</span>
+            </button>
+
+            <button type="button" class="trip-step-indicator"
+                    data-step-indicator="3">
+                <span>04</span>
+                <span>Vehicle</span>
+            </button>
+
+            <button type="button" class="trip-step-indicator"
+                    data-step-indicator="4">
+                <span>05</span>
+                <span>Review</span>
+            </button>
+        </nav>
+
+        <div class="trip-wizard-layout">
+
+            <!-- Main wizard -->
+            <div class="trip-wizard-main">
+
+                <!-- Step 1 -->
+                <div class="trip-wizard-panel is-active"
+                     data-step="0">
+
+                    <div class="trip-panel-heading">
+                        <p class="trip-step-number">STEP 01</p>
+                        <h2>Basic Trip Information</h2>
+                        <p>Choose the trip type, date and operating shift.</p>
+                    </div>
+
+                    <div class="field">
+                        <label class="field__label">Trip type *</label>
+
+                        <div class="trip-type-options">
+                            <label class="trip-type-option"
+                                   th:each="type : ${tripTypes}">
+                                <input type="radio"
+                                       th:field="*{tripType}"
+                                       th:value="${type}"
+                                       required>
+
+                                <span class="trip-type-option__content">
+                                    <strong th:text="${type.label}">Delivery</strong>
+                                    <small th:switch="${type.name()}">
+                                        <span th:case="'PICKUP'">Collect parcels from sender locations.</span>
+                                        <span th:case="'LINEHAUL'">Transport shipments between hubs.</span>
+                                        <span th:case="'DELIVERY'">Deliver shipments to recipients.</span>
+                                    </small>
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="trip-form-grid">
+                        <div class="field">
+                            <label class="field__label" for="tripDate">
+                                Departure date *
+                            </label>
+                            <input class="input" id="tripDate"
+                                   type="date" th:field="*{tripDate}" required>
+                        </div>
+
+                        <div class="field">
+                            <label class="field__label" for="shiftCode">
+                                Scheduled shift
+                            </label>
+                            <select class="input" id="shiftCode"
+                                    th:field="*{shiftCode}">
+                                <option value="">Choose shift</option>
+                                <option value="MORNING">Morning</option>
+                                <option value="AFTERNOON">Afternoon</option>
+                                <option value="NIGHT">Night</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label class="field__label" for="note">
+                            Dispatch notes (optional)
+                        </label>
+                        <textarea class="input" id="note"
+                                  th:field="*{note}" rows="3"
+                                  maxlength="255"
+                                  placeholder="Enter additional trip information"></textarea>
+                    </div>
+                </div>
+
+                <!-- Step 2 -->
+                <div class="trip-wizard-panel"
+                     data-step="1" hidden>
+
+                    <div class="trip-panel-heading">
+                        <p class="trip-step-number">STEP 02</p>
+                        <h2>Select shipments</h2>
+                        <p>Select confirmed orders that have not been assigned to another trip.</p>
+                    </div>
+
+                    <div class="trip-selection-toolbar">
+                        <span>
+                            Selected:
+                            <strong data-selected-count>0</strong>
+                            shipments
+                        </span>
+                    </div>
+
+                    <div class="table-wrap">
+                        <table class="table">
+                            <thead>
+                            <tr>
+                                <th>Select</th>
+                                <th>Waybill</th>
+                                <th>Pickup date</th>
+                                <th>Packages</th>
+                                <th>Weight (kg)</th>
+                                <th>Pickup ward</th>
+                            </tr>
+                            </thead>
+
+                            <tbody>
+                            <tr th:each="order : ${availableOrders}">
+                                <td>
+                                    <input type="checkbox"
+                                           th:field="*{orderIds}"
+                                           th:value="${order.id}"
+                                           th:attr="data-weight=${order.actualWeightKg != null ? order.actualWeightKg : 0}"
+                                           th:aria-label="${'Select order ' + order.waybillNo}">
+                                </td>
+
+                                <td th:text="${order.waybillNo}"></td>
+
+                                <td th:text="${order.pickupDate != null ? #temporals.format(order.pickupDate, 'dd/MM/yyyy') : '-'}"></td>
+
+                                <td th:text="${order.packageCount}"></td>
+
+                                <td th:text="${order.actualWeightKg != null ? order.actualWeightKg : 0}"></td>
+
+                                <td th:text="${order.pickupWard != null ? order.pickupWard.name : '-'}"></td>
+                            </tr>
+
+                            <tr th:if="${#lists.isEmpty(availableOrders)}">
+                                <td colspan="6">No available orders found.</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Step 3 -->
+                <div class="trip-wizard-panel"
+                     data-step="2" hidden>
+
+                    <div class="trip-panel-heading">
+                        <p class="trip-step-number">STEP 03</p>
+                        <h2>Assign Driver and Delivery</h2>
+                        <p>Choose the staff members responsible for this trip.</p>
+                    </div>
+
+                    <div class="field">
+                        <label class="field__label" for="driverId">
+                            Driver *
+                        </label>
+                        <select class="input" id="driverId"
+                                th:field="*{driverId}" required>
+                            <option value="">Choose a driver</option>
+                            <option th:each="driver : ${drivers}"
+                                    th:value="${driver.id}"
+                                    th:text="${driver.employeeCode + ' - ' + driver.fullName}">
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label class="field__label" for="deliveryId">
+                            Delivery *
+                        </label>
+                        <select class="input" id="deliveryId"
+                                th:field="*{deliveryId}" required>
+                            <option value="">Choose a delivery staff member</option>
+                            <option th:each="delivery : ${deliveries}"
+                                    th:value="${delivery.id}"
+                                    th:text="${delivery.employeeCode + ' - ' + delivery.fullName}">
+                            </option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Step 4 -->
+                <div class="trip-wizard-panel"
+                     data-step="3" hidden>
+
+                    <div class="trip-panel-heading">
+                        <p class="trip-step-number">STEP 04</p>
+                        <h2>Select vehicle</h2>
+                        <p>Choose an available vehicle for the selected shipments.</p>
+                    </div>
+
+                    <div class="field">
+                        <label class="field__label" for="vehicleId">
+                            Vehicle *
+                        </label>
+                        <select class="input" id="vehicleId"
+                                th:field="*{vehicleId}" required>
+                            <option value="">Choose a vehicle</option>
+
+                            <option th:each="vehicle : ${vehicles}"
+                                    th:value="${vehicle.id}"
+                                    th:attr="data-payload=${vehicle.payloadKg}"
+                                    th:text="${vehicle.plateNo + ' - ' + vehicle.vehicleType
+                                    + ' (' + vehicle.payloadKg + ' kg)'}">
+                            </option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Step 5 -->
+                <div class="trip-wizard-panel"
+                     data-step="4" hidden>
+
+                    <div class="trip-panel-heading">
+                        <p class="trip-step-number">STEP 05</p>
+                        <h2>Review and confirm</h2>
+                        <p>Review the selected information before creating this trip.</p>
+                    </div>
+
+                    <div class="trip-review-list">
+                        <div>
+                            <span>Trip type</span>
+                            <strong data-review-type>-</strong>
+                        </div>
+                        <div>
+                            <span>Departure date</span>
+                            <strong data-review-date>-</strong>
+                        </div>
+                        <div>
+                            <span>Shift</span>
+                            <strong data-review-shift>-</strong>
+                        </div>
+                        <div>
+                            <span>Selected shipments</span>
+                            <strong data-review-orders>0</strong>
+                        </div>
+                        <div>
+                            <span>Driver</span>
+                            <strong data-review-driver>-</strong>
+                        </div>
+                        <div>
+                            <span>Delivery</span>
+                            <strong data-review-delivery>-</strong>
+                        </div>
+                        <div>
+                            <span>Vehicle</span>
+                            <strong data-review-vehicle>-</strong>
+                        </div>
+                    </div>
+
+                    <p class="trip-review-note">
+                        The trip will be created with status Assigned.
+                    </p>
+
+                    <button class="btn btn--primary" type="submit">
+                        Create trip
+                    </button>
+                </div>
+
+                <!-- Navigation -->
+                <div class="trip-wizard-actions">
+                    <a class="btn btn--secondary"
+                       th:href="@{/trips}" data-cancel>
+                        Cancel
+                    </a>
+
+                    <button class="btn btn--secondary"
+                            type="button" data-previous hidden>
+                        Previous
+                    </button>
+
+                    <button class="btn btn--primary"
+                            type="button" data-next>
+                        Next: Select orders
+                    </button>
+                </div>
+            </div>
+
+            <!-- Summary -->
+            <aside class="trip-summary">
+                <p class="trip-summary__eyebrow">DRAFT TRIP</p>
+                <h2>Trip summary</h2>
+
+                <div class="trip-summary__details">
+                    <div>
+                        <span>Trip type</span>
+                        <strong data-summary-type>Delivery</strong>
+                    </div>
+                    <div>
+                        <span>Departure</span>
+                        <strong data-summary-date>-</strong>
+                    </div>
+                    <div>
+                        <span>Shift</span>
+                        <strong data-summary-shift>-</strong>
+                    </div>
+                </div>
+
+                <div class="trip-summary__stats">
+                    <div>
+                        <span>Orders</span>
+                        <strong data-summary-orders>0</strong>
+                    </div>
+                    <div>
+                        <span>Stops</span>
+                        <strong data-summary-stops>0</strong>
+                    </div>
+                    <div>
+                        <span>Total weight</span>
+                        <strong data-summary-weight>0 kg</strong>
+                    </div>
+                    <div>
+                        <span>Vehicle load</span>
+                        <strong data-summary-payload>-</strong>
+                    </div>
+                </div>
+
+                <p class="trip-summary__hint">
+                    Complete all 5 steps to create this trip and assign its resources.
+                </p>
+            </aside>
+        </div>
+    </form>
+<script th:src="@{/js/trip-create.js}" defer></script>
+</section>
+</body>
+</html>

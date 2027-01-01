@@ -55,7 +55,11 @@ public class StaffProfile extends BaseEntity {
     }
 
     public boolean isLicenseExpiringSoon() {
+        return isLicenseExpiringSoon(30);
+    }
+
+    public boolean isLicenseExpiringSoon(int warningDays) {
         return !isLicenseExpired() && licenseExpiry != null
-                && !licenseExpiry.isAfter(LocalDate.now().plusDays(30));
+                && !licenseExpiry.isAfter(LocalDate.now().plusDays(Math.max(0, warningDays)));
     }
 }

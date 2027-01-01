@@ -13,6 +13,8 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
+import com.example.logistics.tracking.dto.TransportDemandRow;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -91,4 +93,168 @@ public interface ShipmentOrderRepository extends JpaRepository<ShipmentOrder, Lo
 
     @Query(value = "select 'KG' || lpad(nextval('waybill_no_seq')::text, 10, '0')", nativeQuery = true)
     String nextWaybillNo();
+
+    // Đếm đơn Pickup theo ngày, trạng thái và danh sách phường
+    long countByPickupDateAndStatusAndPickupWard_IdIn(
+            LocalDate pickupDate,
+            OrderStatus status,
+            Collection<Long> wardIds
+    );
+
+    // Tổng hợp nhu cầu vận chuyển theo Hub, phường và ngày lấy hàng.
+    @Query(value = """
+            WITH effective_network AS (
+                SELECT pickup_date, network_version_id
+                FROM (
+                    SELECT
+                        dates.pickup_date,
+                        nv.id AS network_version_id,
+                        ROW_NUMBER() OVER (
+                            PARTITION BY dates.pickup_date
+                            ORDER BY nv.effective_from DESC, nv.version_no DESC
+                        ) AS rn
+                    FROM (
+                        SELECT DISTINCT pickup_date
+                        FROM shipment_order
+                        WHERE status = 'CONFIRMED'
+                    ) dates
+                    JOIN network_version nv
+                        ON nv.status = 'PUBLISHED'
+                       AND nv.effective_from <= dates.pickup_date
+                ) ranked
+                WHERE rn = 1
+            )
+            SELECT
+                h.id AS "hubId",
+                h.code AS "hubCode",
+                h.name AS "hubName",
+                w.id AS "pickupWardId",
+                w.code AS "pickupWardCode",
+                w.name AS "pickupWardName",
+                p.name AS "pickupProvinceName",
+                so.pickup_date AS "pickupDate",
+                COUNT(so.id) AS "totalShipments",
+                COALESCE(SUM(so.package_count), 0) AS "totalPackages",
+                COALESCE(SUM(so.actual_weight_kg), 0) AS "totalWeightKg",
+                COALESCE(SUM(so.cod_amount), 0) AS "totalCod"
+            FROM shipment_order so
+            JOIN effective_network en
+                ON en.pickup_date = so.pickup_date
+            JOIN service_area sa
+                ON sa.ward_id = so.pickup_ward_id
+               AND sa.network_version_id = en.network_version_id
+            JOIN hub h ON h.id = sa.hub_id
+            JOIN ward_catalog w ON w.id = so.pickup_ward_id
+            JOIN province p ON p.id = w.province_id
+            WHERE so.status = 'CONFIRMED'
+            AND h.id = :hubId
+            GROUP BY
+                h.id, h.code, h.name,
+                w.id, w.code, w.name,
+                p.name, so.pickup_date
+            ORDER BY
+                so.pickup_date, h.code, w.code
+            """, nativeQuery = true)
+    List<TransportDemandRow> aggregateConfirmedTransportDemand(
+            @Param("hubId") Long hubId
+    );
+
+    // Lấy các đơn đã xác nhận nhưng chưa được đưa vào Trip
+    @EntityGraph(attributePaths = {
+            "pickupWard.province",
+            "deliveryWard.province"
+    })
+    @Query("""
+            SELECT o
+            FROM ShipmentOrder o
+            WHERE o.status = :status
+              AND NOT EXISTS (
+                  SELECT ts.id
+                  FROM TripShipment ts
+                  WHERE ts.order = o
+              )
+            ORDER BY o.pickupDate ASC, o.id ASC
+            """)
+    List<ShipmentOrder> findAvailableForTrip(
+            @Param("status") OrderStatus status
+    );
+
+    // Đếm đơn chờ xác nhận thuộc Hub theo mạng lưới đang có hiệu lực
+    @Query(value = """
+            WITH effective_network AS (
+                SELECT pickup_date, network_version_id
+                FROM (
+                    SELECT
+                        dates.pickup_date,
+                        nv.id AS network_version_id,
+                        ROW_NUMBER() OVER (
+                            PARTITION BY dates.pickup_date
+                            ORDER BY nv.effective_from DESC, nv.version_no DESC
+                        ) AS rn
+                    FROM (
+                        SELECT DISTINCT pickup_date
+                        FROM shipment_order
+                        WHERE status = 'PENDING'
+                    ) dates
+                    JOIN network_version nv
+                        ON nv.status = 'PUBLISHED'
+                       AND nv.effective_from <= dates.pickup_date
+                ) ranked
+                WHERE rn = 1
+            )
+            SELECT COUNT(so.id)
+            FROM shipment_order so
+            JOIN effective_network en
+                ON en.pickup_date = so.pickup_date
+            JOIN service_area sa
+                ON sa.ward_id = so.pickup_ward_id
+               AND sa.network_version_id = en.network_version_id
+            WHERE so.status = 'PENDING'
+              AND sa.hub_id = :hubId
+            """, nativeQuery = true)
+    long countPendingByHub(@Param("hubId") Long hubId);
+
+    // Lấy đơn CONFIRMED chưa được gán Trip thuộc Hub của Dispatcher
+    @Query(value = """
+            WITH effective_network AS (
+                SELECT pickup_date, network_version_id
+                FROM (
+                    SELECT
+                        dates.pickup_date,
+                        nv.id AS network_version_id,
+                        ROW_NUMBER() OVER (
+                            PARTITION BY dates.pickup_date
+                            ORDER BY nv.effective_from DESC, nv.version_no DESC
+                        ) AS rn
+                    FROM (
+                        SELECT DISTINCT pickup_date
+                        FROM shipment_order
+                        WHERE status = 'CONFIRMED'
+                    ) dates
+                    JOIN network_version nv
+                        ON nv.status = 'PUBLISHED'
+                       AND nv.effective_from <= dates.pickup_date
+                ) ranked
+                WHERE rn = 1
+            )
+            SELECT so.*
+            FROM shipment_order so
+            JOIN effective_network en
+                ON en.pickup_date = so.pickup_date
+            JOIN service_area sa
+                ON sa.ward_id = so.pickup_ward_id
+               AND sa.network_version_id = en.network_version_id
+            WHERE so.status = 'CONFIRMED'
+              AND sa.hub_id = :hubId
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM trip_shipment ts
+                  WHERE ts.order_id = so.id
+              )
+            ORDER BY so.pickup_date ASC, so.id ASC
+            """, nativeQuery = true)
+    List<ShipmentOrder> findAvailableForTripByHub(
+            @Param("hubId") Long hubId
+    );
+
 }

@@ -16,6 +16,7 @@
                 <span th:text="${schedule.toDate}">2026-12-27</span>
             </span>
         </div>
+
         <a th:href="@{/dispatch/schedules}" class="btn btn--secondary">
             Back to Schedules
         </a>
@@ -84,6 +85,89 @@
                     + Assign Shift
                 </button>
             </form>
+        </div>
+    </div>
+
+    <!-- Smart Schedule Generator -->
+    <div class="card">
+        <div class="card__header">
+            <h2>Smart Schedule Generator</h2>
+            <p>
+                Automatically assign available staff based on actual
+                confirmed Pickup orders and employee capacity.
+            </p>
+        </div>
+
+        <div class="card__body">
+            <div class="alert alert--success">
+                <strong>Automatic staffing:</strong>
+                The system calculates daily Pickup demand from confirmed
+                orders and maps pickup wards to this hub through the
+                published network version.
+                Driver assignments are based on daily capacity.
+                At least one available Delivery staff member is assigned
+                per day.
+            </div>
+
+            <form th:action="@{/dispatch/schedules/{id}/shifts/auto-generate(id=${schedule.id})}"
+                  method="post">
+
+                <div class="form-grid">
+                    <div class="field">
+                        <label class="field__label" for="autoShiftCode">
+                            Shift
+                        </label>
+                        <select class="input"
+                                id="autoShiftCode"
+                                name="shiftCode"
+                                required>
+                            <option value="MORNING">Morning</option>
+                            <option value="AFTERNOON">Afternoon</option>
+                            <option value="NIGHT">Night</option>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label class="field__label" for="autoStartTime">
+                            Start time
+                        </label>
+                        <input class="input"
+                               type="time"
+                               id="autoStartTime"
+                               name="startTime"
+                               value="08:00"
+                               required>
+                    </div>
+
+                    <div class="field">
+                        <label class="field__label" for="autoEndTime">
+                            End time
+                        </label>
+                        <input class="input"
+                               type="time"
+                               id="autoEndTime"
+                               name="endTime"
+                               value="16:00"
+                               required>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn--primary">
+                    Generate Smart Schedule
+                </button>
+            </form>
+
+            <div th:if="${autoWarnings != null and !#lists.isEmpty(autoWarnings)}"
+                 class="alert alert--error"
+                 style="margin-top: 16px;">
+
+                <strong>Some staffing requirements could not be met:</strong>
+
+                <ul>
+                    <li th:each="warning : ${autoWarnings}"
+                        th:text="${warning}"></li>
+                </ul>
+            </div>
         </div>
     </div>
 
@@ -159,10 +243,10 @@
                     <td th:text="${item.workDate}">2026-12-21</td>
                     <td th:text="${item.shiftCode}">MORNING</td>
                     <td th:text="${item.driverCount + ' / ' + item.driverMinimum}">
-                        0 / 2
+                        0 / 1
                     </td>
                     <td th:text="${item.deliveryCount + ' / ' + item.deliveryMinimum}">
-                        0 / 2
+                        0 / 1
                     </td>
                     <td>
                         <span th:if="${item.enoughStaff}"
@@ -211,7 +295,7 @@
                     <td th:text="${shift.workDate}">2026-12-21</td>
                     <td th:text="${shift.shiftCode}">MORNING</td>
                     <td th:text="${shift.startTime}">08:00</td>
-                    <td th:text="${shift.endTime}">12:00</td>
+                    <td th:text="${shift.endTime}">16:00</td>
                 </tr>
                 </tbody>
             </table>

@@ -63,9 +63,17 @@ public class MyTripController {
 
     @GetMapping
     public String list(Principal p, @RequestParam(defaultValue = "0") int page, Model model) {
-        model.addAttribute("trips", trips.findMine(tripService.staffOf(p.getName()).getId(),
+        Long staffId = tripService.staffOf(p.getName()).getId();
+        model.addAttribute("staffId", staffId);
+        model.addAttribute("trips", trips.findMine(staffId,
                 PageRequest.of(Math.max(page, 0), 20, Sort.by("tripDate", "id").descending())));
         return "trip/my-list";
+    }
+
+    @PostMapping("/{id}/response")
+    public String respond(Principal p, @PathVariable Long id, @RequestParam boolean accepted,
+                          @RequestParam(required = false) String reason, RedirectAttributes ra) {
+        return Forms.submit(ra, "/my/trips", () -> tripService.respond(p.getName(), id, accepted, reason));
     }
 
     @GetMapping("/{id}")

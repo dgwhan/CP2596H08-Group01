@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('My Trips', 'my-trips', ~{::section})}">
+<head>
+    <title>My Trips</title>
+</head>
+<body>
+<section>
+    <div class="container-fluid">
+
+        <div class="mb-4">
+            <h2>My Trips</h2>
+            <p class="text-muted">
+                View your assigned trips and respond to trip assignments.
+            </p>
+        </div>
+
+        <div th:if="${successMessage}"
+             class="alert alert-success"
+             th:text="${successMessage}"></div>
+
+        <div th:if="${errorMessage}"
+             class="alert alert-danger"
+             th:text="${errorMessage}"></div>
+
+        <div class="card shadow-sm">
+            <div class="card-header bg-white">
+                <h5 class="mb-0">Assigned Trips</h5>
+            </div>
+
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                        <tr>
+                            <th>Trip Code</th>
+                            <th>Type</th>
+                            <th>Trip Date</th>
+                            <th>Shift</th>
+                            <th>Vehicle</th>
+                            <th>My Response</th>
+                            <th>Action</th>
+                        </tr>
+                        </thead>
+
+                        <tbody>
+                        <tr th:each="trip : ${trips}">
+                            <td th:text="${trip.tripCode}"></td>
+                            <td th:text="${trip.tripType}"></td>
+                            <td th:text="${#temporals.format(trip.tripDate, 'dd/MM/yyyy')}"></td>
+                            <td th:text="${trip.shiftCode}"></td>
+                            <td th:text="${trip.vehicle != null ? trip.vehicle.plateNo : '-'}"></td>
+
+                            <td>
+                                <span class="badge"
+                                      th:with="isDriver=${trip.primaryStaff != null and #strings.equalsIgnoreCase(trip.primaryStaff.user.email, #authentication.name)},
+                                               isDelivery=${trip.assistantStaff != null and #strings.equalsIgnoreCase(trip.assistantStaff.user.email, #authentication.name)},
+                                               response=${isDriver ? trip.primaryStaffResponse : (isDelivery ? trip.assistantStaffResponse : '-')}"
+                                      th:classappend="${response == 'ACCEPTED'} ? 'bg-success' :
+                                                      (${response == 'REJECTED'} ? 'bg-danger' : 'bg-warning text-dark')"
+                                      th:text="${response}">
+                                </span>
+                            </td>
+
+                            <td>
+                                <div th:with="isDriver=${trip.primaryStaff != null and #strings.equalsIgnoreCase(trip.primaryStaff.user.email, #authentication.name)},
+                                             isDelivery=${trip.assistantStaff != null and #strings.equalsIgnoreCase(trip.assistantStaff.user.email, #authentication.name)},
+                                             myResponse=${isDriver ? trip.primaryStaffResponse : (isDelivery ? trip.assistantStaffResponse : '-')},
+                                             reason=${isDriver ? trip.primaryStaffRejectReason : (isDelivery ? trip.assistantStaffRejectReason : null)}">
+
+                                    <div th:if="${myResponse == 'PENDING' and trip.status.name() == 'DRAFT'}"
+                                         class="d-flex gap-2">
+
+                                        <form th:action="@{/my/trips/{id}/accept(id=${trip.id})}"
+                                              method="post">
+                                            <button type="submit" class="btn btn-sm btn-success">
+                                                Accept
+                                            </button>
+                                        </form>
+
+                                        <form th:action="@{/my/trips/{id}/reject(id=${trip.id})}"
+                                              method="post"
+                                              onsubmit="return confirm('Are you sure you want to reject this trip?');">
+                                            <input type="text"
+                                                   name="rejectReason"
+                                                   class="form-control form-control-sm mb-2"
+                                                   maxlength="255"
+                                                   placeholder="Reason for rejection"
+                                                   required>
+
+                                            <button type="submit" class="btn btn-sm btn-danger">
+                                                Reject
+                                            </button>
+                                        </form>
+                                    </div>
+
+                                    <span th:if="${myResponse == 'ACCEPTED'}"
+                                          class="text-success">
+                                        Accepted
+                                    </span>
+
+                                    <div th:if="${myResponse == 'REJECTED'}">
+                                        <span class="text-danger">Rejected</span>
+                                        <div class="small text-muted"
+                                             th:text="${reason}">
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr th:if="${#lists.isEmpty(trips)}">
+                            <td colspan="7" class="text-center text-muted py-4">
+                                You have no assigned trips yet.
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</section>
+</body>
+</html>
