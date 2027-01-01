@@ -17,6 +17,7 @@
          th:data-trip-count="${staffDetail.tripCount}"
          th:data-other-count="${staffDetail.otherCount}">
   <link rel="stylesheet" th:href="@{/accountant/styles/payroll-line-detail.css}">
+  <link rel="stylesheet" th:href="@{/accountant/styles/payroll-payment-dialog.css}">
 
   <!-- ================= SCREEN LAYOUT (matches Customer statements list style) ================= -->
   <div class="ps-screen">
@@ -38,11 +39,46 @@
       </div>
       <div class="page-header__actions">
         <a class="btn btn--secondary" th:href="@{/payroll/periods/{id}(id=${period.id})}">Back to period</a>
+        <button type="button" class="btn btn--secondary"
+                th:if="${period.status.name() == 'CLOSED' and line.paidAt == null and line.netPay.signum() != 0}"
+                onclick="document.getElementById('line-pay-dialog').showModal()">Payment</button>
         <button class="btn btn--primary" type="button" id="ps-print-btn" onclick="window.print()">Print payslip</button>
       </div>
     </div>
 
     <div th:replace="~{shared/components/toast-region :: toastRegion}"></div>
+
+    <dialog id="line-pay-dialog" class="line-pay-dialog" aria-label="Payment details"
+             th:if="${period.status.name() == 'CLOSED' and line.paidAt == null and line.netPay.signum() != 0}">
+      <div class="line-pay-dialog__header">
+        <button type="button" class="btn btn--secondary" onclick="this.closest('dialog').close()">Close</button>
+      </div>
+      <div class="payment-dialog__surface">
+        <form class="payment-dialog__form" method="post"
+              th:action="@{/payroll/periods/{id}/lines/{lineId}/pay(id=${period.id}, lineId=${line.id})}">
+          <input type="hidden" name="returnTo" value="line">
+          <div class="payment-form-grid payment-form-grid--two">
+            <label><span>Payment date</span>
+              <input class="input" type="date" name="paidDate" required
+                     th:value="${#temporals.format(#temporals.createToday(), 'yyyy-MM-dd')}"
+                     th:max="${#temporals.format(#temporals.createToday(), 'yyyy-MM-dd')}">
+            </label>
+            <label><span>Payment method</span>
+              <select class="input" name="method" required>
+                <option value="BANK_TRANSFER">Bank transfer</option>
+                <option value="CASH">Cash</option>
+              </select>
+            </label>
+          </div>
+          <div class="payment-form-grid payment-form-grid--single">
+            <label><span>Reference</span>
+              <input class="input" name="reference" maxlength="50" required placeholder="Transaction or receipt reference">
+            </label>
+          </div>
+          <div class="payment-dialog__actions"><button class="btn btn--primary" type="submit">Confirm payment</button></div>
+        </form>
+      </div>
+    </dialog>
 
     <div class="summary-strip ps-summary-strip" aria-label="Payslip summary">
       <article class="summary-strip__item">

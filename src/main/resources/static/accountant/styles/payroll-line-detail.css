@@ -6,6 +6,41 @@
   gap: var(--space-2);
 }
 
+/* Native payment dialog for this payslip. */
+.payslip-page .line-pay-dialog {
+  margin: auto;
+  width: min(640px, 92vw);
+  max-height: 90dvh;
+  padding: 24px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--surface-card);
+  color: var(--text);
+}
+
+.line-pay-dialog::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+.line-pay-dialog__header {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--space-3);
+}
+
+.payslip-page .line-pay-dialog .payment-dialog__surface {
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+}
+
+.payslip-page .line-pay-dialog .payment-dialog__form {
+  margin: 0;
+  gap: var(--space-3);
+}
+
 .payslip-page .ps-summary-strip {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
@@ -16,7 +51,31 @@
 
 .payslip-page .ps-filter-search {
   flex: 1 1 260px;
-  max-width: 360px;
+  max-width: 450px;
+}
+
+.payslip-page .ps-summary-strip {
+  padding: var(--space-4) var(--space-5);
+}
+
+.payslip-page .ps-summary-strip .summary-strip__item strong {
+  font-size: var(--fs-h2);
+}
+
+@media (max-width: 640px) {
+  .payslip-page .line-pay-dialog .payment-form-grid--two {
+    grid-template-columns: 1fr;
+  }
+
+  .payslip-page .ps-summary-strip {
+    grid-template-columns: 1fr;
+    gap: var(--space-3);
+  }
+
+  .payslip-page .ps-summary-strip .summary-strip__item {
+    padding: 0;
+    border: 0;
+  }
 }
 
 .payslip-page .ps-filter-search .input {

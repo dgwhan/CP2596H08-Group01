@@ -286,8 +286,5 @@ public class PayrollPeriodQueryService {
         return activity.lateRecordedWork();
     }
 
-    public boolean canClosePeriod(PayrollPeriod period) {
-        return !LocalDate.now(payrollClock).isBefore(period.getFromDate().plusMonths(1).withDayOfMonth(5));
-    }
 
 }

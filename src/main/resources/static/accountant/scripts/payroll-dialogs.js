@@ -1,5 +1,5 @@
 (() => {
-  const page = document.querySelector(".payroll-period-detail-page");
+  const page = document.querySelector(".payroll-period-detail-page, .payslip-page");
   if (!page) return;
 
   const formatMoney = (value) => value === "" || value == null
@@ -35,6 +35,8 @@
         lastPaymentTrigger = button;
         paymentForm.action = payAction;
         paymentForm.reset();
+        const returnTo = paymentForm.querySelector('[name="returnTo"]');
+        if (returnTo) returnTo.value = button.dataset.returnTo || "period";
         if (paymentDateInput?.max) {
           paymentDateInput.value = paymentDateInput.max;
         }

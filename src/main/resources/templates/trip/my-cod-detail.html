@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('COD details', 'exe-cod', ~{::section})}">
+<body>
+<section class="my-cod-page my-cod-detail">
+  <a class="my-trip-detail-link" th:href="@{/my/cod(page=${pageNumber},waybill=${waybill},status=${selectedStatus},from=${from},to=${to})}">Back to My COD</a>
+  <div class="page-header">
+    <div><h1 th:text="${row.waybillNo}"></h1><p class="page-header__meta" th:text="${row.recipientName}"></p></div>
+    <span class="badge" th:classappend="${row.status.name() == 'PENDING'} ? 'badge--pending' : 'badge--delivered'" th:text="${row.status}"></span>
+  </div>
+  <div class="my-cod-detail-grid">
+  <div class="order-detail-section">
+    <h2>Collection</h2>
+    <p th:text="|Expected: ${#numbers.formatDecimal(row.expectedAmount, 1, 'COMMA', 0, 'POINT')} ₫|"></p>
+    <p th:text="|Collected: ${#numbers.formatDecimal(row.collectedAmount, 1, 'COMMA', 0, 'POINT')} ₫|"></p>
+    <p th:text="|Difference: ${#numbers.formatDecimal(row.diffAmount, 1, 'COMMA', 0, 'POINT')} ₫|"></p>
+    <p th:text="|Collected at: ${#temporals.format(row.collectedAt.atZone(T(java.time.ZoneId).of('Asia/Ho_Chi_Minh')), 'dd/MM/yyyy HH:mm')}|"></p>
+  </div>
+  <div class="order-detail-section" th:if="${hasProof}">
+    <h2>Delivery photo</h2>
+    <a th:href="@{/my/cod/{id}/photo(id=${row.id})}"><img class="my-cod-photo" th:src="@{/my/cod/{id}/photo(id=${row.id})}" alt="Delivery proof"></a>
+  </div>
+  <p th:unless="${hasProof}">No delivery photo available.</p>
+  </div>
+</section>
+</body>
+</html>

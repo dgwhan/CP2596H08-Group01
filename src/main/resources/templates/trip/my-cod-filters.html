@@ -1,0 +1,13 @@
+<form xmlns:th="http://www.thymeleaf.org" th:fragment="form" method="get" th:action="@{/my/cod}" class="my-cod-filter-form">
+  <label>Waybill <input class="input" name="waybill" maxlength="20" th:value="${waybill}" placeholder="Search waybill"></label>
+  <label>Status <select class="select" name="status">
+    <option value="">All statuses</option>
+    <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.name()}" th:selected="${selectedStatus == s}"></option>
+  </select></label>
+  <label>From <input class="input" type="date" name="from" th:value="${from}"></label>
+  <label>To <input class="input" type="date" name="to" th:value="${to}"></label>
+  <div class="my-cod-filter-actions">
+    <button class="btn btn--secondary" type="submit">Filter</button>
+    <a class="btn btn--ghost" th:href="@{/my/cod}">Clear</a>
+  </div>
+</form>

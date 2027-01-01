@@ -12,6 +12,17 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 
 public interface PayrollLineItemRepository extends JpaRepository<PayrollLineItem, Long> {
+    @Query(value = """
+            select item from PayrollLineItem item
+            left join fetch item.order
+            left join fetch item.trip
+            left join fetch item.incident
+            left join fetch item.payPolicy
+            where item.payrollLine.id = :lineId
+            order by item.id asc
+            """, countQuery = "select count(item) from PayrollLineItem item where item.payrollLine.id = :lineId")
+    Page<PayrollLineItem> findPayslipItems(@Param("lineId") Long lineId, Pageable pageable);
+
     @Query("select count(item) from PayrollLineItem item where item.payrollLine.id = :lineId and item.itemType = :type")
     long countByLineIdAndType(@Param("lineId") Long lineId, @Param("type") ItemType type);
 

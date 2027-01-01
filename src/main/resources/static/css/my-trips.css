@@ -98,6 +98,7 @@
 }
 .order-history-row:last-child { border-bottom: 0; }
 .order-history-row time { color: var(--text-muted, #64748b); font-size: .875rem; }
+.my-cod-photo { display: block; max-width: min(100%, 480px); max-height: 480px; object-fit: contain; }
 
 @media (max-width: 480px) {
   .my-trip-item { padding: 12px 8px; }

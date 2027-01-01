@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('My COD', 'exe-cod', ~{::section})}">
+<body>
+<section class="my-cod-page">
+  <div class="my-cod-summary">
+    <div class="my-cod-summary__primary">
+      <span>COD to hand in</span>
+      <strong th:text="|${#numbers.formatDecimal(summary.pendingAmount, 1, 'COMMA', 0, 'POINT')} ₫|"></strong>
+      <span th:text="|${summary.pendingCount} orders awaiting handover|"></span>
+    </div>
+    <div class="my-cod-summary__handed"><span>Handed in</span>
+      <strong th:text="|${#numbers.formatDecimal(summary.handedInAmount, 1, 'COMMA', 0, 'POINT')} ₫|"></strong>
+    </div>
+  </div>
+  <div class="my-cod-filters-desktop"><form th:replace="~{trip/my-cod-filters :: form}"></form></div>
+  <details class="my-cod-filters" th:open="${!#strings.isEmpty(waybill) or selectedStatus != null or from != null or to != null}">
+    <summary>Search and filters</summary>
+    <form th:replace="~{trip/my-cod-filters :: form}"></form>
+  </details>
+  <div class="my-cod-list-heading">
+    <h2>Collections</h2>
+    <span th:if="${!rows.empty}" th:text="|${rows.number * rows.size + 1}–${rows.number * rows.size + rows.numberOfElements} of ${rows.totalElements}|"></span>
+    <span th:if="${rows.empty}" th:text="|${rows.totalElements} results|"></span>
+  </div>
+  <div class="my-cod-list">
+    <div class="my-cod-columns" aria-hidden="true">
+      <span>Waybill</span><span>Recipient</span><span>Status</span><span>Collected at</span><span>Amount</span>
+    </div>
+    <a class="my-cod-item" th:each="r : ${rows}"
+       th:href="@{/my/cod/{id}(id=${r.id},page=${rows.number},waybill=${waybill},status=${selectedStatus},from=${from},to=${to})}">
+      <strong class="my-cod-item__code" th:text="${r.waybillNo}"></strong>
+      <span class="my-cod-item__recipient" th:text="${r.recipientName}"></span>
+      <span class="badge my-cod-item__status" th:classappend="${r.status.name() == 'PENDING'} ? 'badge--pending' : 'badge--delivered'" th:text="${r.status}"></span>
+      <time class="my-cod-item__time" th:datetime="${r.collectedAt}" th:text="${#temporals.format(r.collectedAt.atZone(T(java.time.ZoneId).of('Asia/Ho_Chi_Minh')), 'dd/MM/yyyy HH:mm')}"></time>
+      <strong class="my-cod-item__amount" th:text="|${#numbers.formatDecimal(r.collectedAmount, 1, 'COMMA', 0, 'POINT')} ₫|"></strong>
+    </a>
+  </div>
+  <p th:if="${rows.empty}">No COD collections match your filters.</p>
+  <nav class="my-cod-pages" aria-label="COD pages" th:if="${rows.totalPages > 1}">
+    <a class="btn btn--secondary" th:if="${rows.hasPrevious()}" th:href="@{/my/cod(page=0,waybill=${waybill},status=${selectedStatus},from=${from},to=${to})}">First</a>
+    <a class="btn btn--secondary" th:if="${rows.hasPrevious()}" th:href="@{/my/cod(page=${rows.number - 1},waybill=${waybill},status=${selectedStatus},from=${from},to=${to})}">Previous</a>
+    <span th:text="|Page ${rows.number + 1} of ${rows.totalPages}|"></span>
+    <a class="btn btn--secondary" th:if="${rows.hasNext()}" th:href="@{/my/cod(page=${rows.number + 1},waybill=${waybill},status=${selectedStatus},from=${from},to=${to})}">Next</a>
+    <a class="btn btn--secondary" th:if="${rows.hasNext()}" th:href="@{/my/cod(page=${rows.totalPages - 1},waybill=${waybill},status=${selectedStatus},from=${from},to=${to})}">Last</a>
+    <form method="get" th:action="@{/my/cod}" class="my-cod-jump">
+      <input type="hidden" name="waybill" th:value="${waybill}">
+      <input type="hidden" name="status" th:value="${selectedStatus}">
+      <input type="hidden" name="from" th:value="${from}">
+      <input type="hidden" name="to" th:value="${to}">
+      <label>Go to page <input class="input" type="number" name="jump" min="1" th:max="${rows.totalPages}" th:value="${rows.number + 1}" required></label>
+      <button class="btn btn--secondary" type="submit">Go</button>
+    </form>
+  </nav>
+</section>
+</body>
+</html>

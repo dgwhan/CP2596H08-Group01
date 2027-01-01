@@ -62,7 +62,6 @@ public class PayrollPeriodController {
             }
             PayrollPeriodDetail detail = service.detail(id);
             model.addAttribute("detail", detail);
-            model.addAttribute("canClosePeriod", service.canClosePeriod(detail.period()));
             model.addAttribute("closedSourcePeriods", adjustmentService.listClosedSourcePeriods(id));
             model.addAttribute("pageTitle", "Payroll period details");
             model.addAttribute("activeMenu", "acc-payroll-periods");

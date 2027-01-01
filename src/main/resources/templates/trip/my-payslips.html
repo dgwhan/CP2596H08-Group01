@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Payslips', 'exe-payslips', ~{::section})}">
+<body>
+<section class="payslip-page">
+  <p class="payslip-muted" th:text="|${rows.totalElements} payslips|"></p>
+  <p th:if="${rows.content.isEmpty()}">No published payslips yet.</p>
+  <a class="payslip-row" th:each="slip : ${rows.content}"
+     th:href="@{/my/payslips/{id}(id=${slip.id},page=${rows.number})}">
+    <strong th:text="|#${slip.id}|"></strong>
+    <span class="payslip-badge" th:text="${slip.paymentStatus == 'PAID' ? 'Paid' : 'Awaiting payment'}"></span>
+    <span class="payslip-muted" th:text="|${#temporals.format(slip.fromDate, 'dd/MM/yyyy')} – ${#temporals.format(slip.toDate, 'dd/MM/yyyy')}|"></span>
+    <strong class="payslip-money" th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(slip.netPay)}"></strong>
+  </a>
+  <nav class="payslip-pages" th:if="${rows.totalPages > 1}" aria-label="Payslip pages">
+    <a class="btn btn--secondary" th:if="${rows.number > 0}" th:href="@{/my/payslips(page=${rows.number - 1})}">Previous</a>
+    <span th:text="|${rows.number + 1} / ${rows.totalPages}|"></span>
+    <a class="btn btn--secondary" th:if="${rows.number + 1 < rows.totalPages}" th:href="@{/my/payslips(page=${rows.number + 1})}">Next</a>
+  </nav>
+</section>
+</body>
+</html>

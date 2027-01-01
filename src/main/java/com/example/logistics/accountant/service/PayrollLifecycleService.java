@@ -83,10 +83,6 @@ public class PayrollLifecycleService {
         if (period.getStatus() != PayrollStatus.DRAFT) {
             throw new PayrollException("PERIOD_NOT_DRAFT", "Only a draft payroll period can be closed.");
         }
-        LocalDate allowedFrom = period.getFromDate().plusMonths(1).withDayOfMonth(5);
-        if (LocalDate.now(payrollClock).isBefore(allowedFrom)) {
-            throw new PayrollException("CLOSE_TOO_EARLY", "A payroll period can only be closed from the 5th of the following month.");
-        }
         List<PayrollMissingWork> missing = calculation.refresh(periodId);
         if (!missing.isEmpty()) {
             throw new PayrollException("MISSING_POLICY_WORK", "Add policies for all listed work dates before closing this payroll period.");

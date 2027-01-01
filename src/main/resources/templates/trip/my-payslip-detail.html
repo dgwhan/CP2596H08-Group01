@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Payslip details', 'exe-payslips', ~{::section})}">
+<body>
+<section class="payslip-page payslip-detail">
+  <a class="my-trip-detail-link payslip-back" th:href="@{/my/payslips(page=${pageNumber})}">Back to Payslips</a>
+  <article class="payslip-card">
+    <header class="payslip-header">
+      <div>
+        <h2 th:text="|Payslip #${slip.id}|"></h2>
+        <p class="payslip-muted" th:text="|${#temporals.format(slip.fromDate, 'dd/MM/yyyy')} – ${#temporals.format(slip.toDate, 'dd/MM/yyyy')}|"></p>
+      </div>
+      <span class="payslip-badge" th:text="${slip.paymentStatus == 'PAID' ? 'Paid' : 'Awaiting payment'}"></span>
+    </header>
+
+    <div class="payslip-summary">
+      <h3>Pay summary</h3>
+      <dl class="payslip-breakdown">
+        <div><dt>Order pay</dt><dd th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(slip.orderAmount)}"></dd></div>
+        <div><dt>Trip pay</dt><dd th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(slip.tripAmount)}"></dd></div>
+        <div><dt>Bonus</dt><dd th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(slip.bonusAmount)}"></dd></div>
+        <div><dt>Allowance</dt><dd th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(slip.allowanceAmount)}"></dd></div>
+        <div><dt>Penalties</dt><dd th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(slip.penaltyAmount)}"></dd></div>
+        <div><dt>Adjustments</dt><dd th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(slip.adjustmentTotal)}"></dd></div>
+        <div class="payslip-net"><dt>Net pay</dt><dd th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(slip.netPay)}"></dd></div>
+      </dl>
+      <p class="payslip-muted">Net pay = order pay + trip pay + bonus + allowance − penalties + adjustments.</p>
+    </div>
+
+    <div th:if="${!slip.adjustments.isEmpty()}">
+      <h3>Adjustment reasons</h3>
+      <div th:each="item : ${slip.adjustments}" class="payslip-adjustment">
+        <span th:text="${item.reason}"></span>
+        <span th:text="${T(com.example.logistics.common.ui.MoneyDisplay).vndText(item.amount)}"></span>
+      </div>
+    </div>
+
+    <div class="payslip-activity">
+      <h3>Activity breakdown</h3>
+      <p class="payslip-muted" th:text="|${items.totalElements} entries · amounts show their contribution to net pay.|"></p>
+      <div class="payslip-table-wrap">
+        <table class="payslip-table">
+          <thead>
+          <tr><th scope="col">Reference</th><th scope="col">Policy effective from</th><th scope="col">Amount</th></tr>
+          </thead>
+          <tbody>
+          <tr th:if="${items.content.isEmpty()}"><td colspan="3">No activity entries on this page.</td></tr>
+          <tr th:each="entry : ${items.content}">
+            <td>
+              <span th:text="${entry.reference != null ? entry.reference : '—'}"></span>
+              <small class="payslip-muted" th:text="${#strings.replace(entry.type.name(), '_', ' ')}"></small>
+            </td>
+            <td th:text="${entry.policyFrom != null ? #temporals.format(entry.policyFrom, 'dd/MM/yyyy') : '—'}"></td>
+            <td class="payslip-money" th:text="|${entry.contribution.signum() > 0 ? '+' : ''}${T(com.example.logistics.common.ui.MoneyDisplay).vndText(entry.contribution)}|"></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+      <nav class="payslip-pages" th:if="${items.totalPages > 1}" aria-label="Activity pages">
+        <a class="btn btn--secondary" th:if="${items.number > 0}"
+           th:href="@{/my/payslips/{id}(id=${slip.id},page=${pageNumber},itemPage=${items.number - 1})}">Previous</a>
+        <span th:text="|${items.number + 1} / ${items.totalPages}|"></span>
+        <a class="btn btn--secondary" th:if="${items.number + 1 < items.totalPages}"
+           th:href="@{/my/payslips/{id}(id=${slip.id},page=${pageNumber},itemPage=${items.number + 1})}">Next</a>
+      </nav>
+    </div>
+    <footer class="payslip-footer">
+      <p th:if="${slip.payDate != null}" th:text="|Pay date: ${#temporals.format(slip.payDate, 'dd/MM/yyyy')}|"></p>
+      <p th:if="${slip.paymentMethod != null}" th:text="|Payment method: ${slip.paymentMethod}|"></p>
+    </footer>
+  </article>
+</section>
+</body>
+</html>

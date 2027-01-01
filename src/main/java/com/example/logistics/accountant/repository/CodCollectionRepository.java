@@ -1,6 +1,7 @@
 package com.example.logistics.accountant.repository;
 
 import com.example.logistics.accountant.dto.StaffCodSummary;
+import com.example.logistics.accountant.dto.MyCodRow;
 import com.example.logistics.entities.CodCollection;
 import com.example.logistics.entities.enums.StatementStatus;
 import com.example.logistics.entities.enums.OrderStatus;
@@ -22,6 +23,37 @@ import java.util.Optional;
 
 @Repository("accountantCodCollectionRepository")
 public interface CodCollectionRepository extends JpaRepository<CodCollection, Long> {
+    @Query("""
+            select new com.example.logistics.accountant.dto.MyCodRow(c.id, o.waybillNo, o.recipientName, c.status,
+                c.expectedAmount, c.collectedAmount, c.diffAmount, c.collectedAt)
+            from CodCollection c join c.order o
+            where c.staff.id = :staffId and c.collectedAt >= :from and c.collectedAt < :until
+              and (:status = '' or cast(c.status as string) = :status)
+              and (:waybill = '' or locate(lower(:waybill), lower(o.waybillNo)) > 0)
+            order by c.collectedAt desc, c.id desc
+            """)
+    Page<MyCodRow> findMyCod(@Param("staffId") Long staffId, @Param("from") Instant from,
+                             @Param("until") Instant until, @Param("status") String status,
+                             @Param("waybill") String waybill, Pageable pageable);
+
+    @Query("""
+            select new com.example.logistics.accountant.dto.MyCodRow(c.id, o.waybillNo, o.recipientName, c.status,
+                c.expectedAmount, c.collectedAmount, c.diffAmount, c.collectedAt)
+            from CodCollection c join c.order o where c.id = :id and c.staff.id = :staffId
+            """)
+    Optional<MyCodRow> findMyCodDetail(@Param("staffId") Long staffId, @Param("id") Long id);
+
+    long countByStaffIdAndStatus(Long staffId, CodStatus status);
+
+    @Query("select coalesce(sum(c.collectedAmount), 0) from CodCollection c where c.staff.id = :staffId and c.status in :statuses")
+    BigDecimal sumMyCollected(@Param("staffId") Long staffId, @Param("statuses") List<CodStatus> statuses);
+
+    @Query("""
+            select p.fileUrl from DeliveryProof p join p.attempt a join CodCollection c on c.order = a.order
+            where c.id = :id and c.staff.id = :staffId and cast(a.result as string) = 'SUCCESS'
+              and p.proofType = 'PHOTO' order by p.id desc
+            """)
+    List<String> findMyProofNames(@Param("staffId") Long staffId, @Param("id") Long id);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select c from CodCollection c where c.order.id = :orderId")
     Optional<CodCollection> findWithLockByOrderId(@Param("orderId") Long orderId);

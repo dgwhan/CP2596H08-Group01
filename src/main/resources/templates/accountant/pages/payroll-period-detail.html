@@ -27,7 +27,7 @@
         <button class="btn btn--secondary" type="submit">Cancel period</button>
       </form>
 
-      <form th:if="${detail.period.status.name() == 'DRAFT' and canClosePeriod}" method="post"
+      <form th:if="${detail.period.status.name() == 'DRAFT'}" method="post"
             th:action="@{/payroll/periods/{id}/close(id=${detail.period.id})}"
             onsubmit="return confirm('Close this payroll period? Figures are recalculated one last time and then frozen.')">
         <button class="btn btn--primary" type="submit">Close period</button>
@@ -38,6 +38,7 @@
   </div>
 
   <div th:replace="~{shared/components/toast-region :: toastRegion}"></div>
+
 
   <div class="period-summary-strip" aria-label="Period summary"
        th:with="appliedPolicy=${#lists.isEmpty(detail.lines) ? null : detail.lines[0].line.payPolicy}">
@@ -151,13 +152,6 @@
                         aria-controls="payroll-adjustment-dialog"
                         aria-haspopup="dialog"
                         th:data-adjust-action="@{/payroll/periods/{id}/lines/{lineId}/adjustments(id=${detail.period.id}, lineId=${entry.line.id})}">Adjust</button>
-                <button th:if="${detail.period.status.name() == 'CLOSED' and entry.line.paidAt == null and entry.line.netPay.signum() != 0}"
-                        class="table-action__link text-action"
-                        type="button"
-                        data-payment-dialog-open
-                        aria-controls="payroll-payment-dialog"
-                        aria-haspopup="dialog"
-                        th:data-pay-action="@{/payroll/periods/{id}/lines/{lineId}/pay(id=${detail.period.id}, lineId=${entry.line.id})}">Confirm payment</button>
                 <span class="payroll-row-chevron" aria-hidden="true">›</span>
               </div>
             </td>

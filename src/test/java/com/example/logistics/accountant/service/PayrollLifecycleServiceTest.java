@@ -23,10 +23,7 @@ import java.time.ZoneId;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class PayrollLifecycleServiceTest {
@@ -45,20 +42,25 @@ class PayrollLifecycleServiceTest {
             users, audit, activity, em, calculation, access, clock);
 
     @Test
-    void blocksCloseBeforeTheFifthOfTheFollowingMonth() {
+    void closesWithoutWaitingForTheFollowingMonth() {
         PayrollPeriod period = period();
         PayrollLifecycleService earlyService = new PayrollLifecycleService(periods, lines, staff, policies,
                 users, audit, activity, em, calculation, access,
                 Clock.fixed(Instant.parse("2026-02-04T10:00:00Z"), ZoneId.of("Asia/Ho_Chi_Minh")));
         when(access.requireAccountant("acct@example.com")).thenReturn(new UserAccount());
         when(em.find(PayrollPeriod.class, 3L, LockModeType.PESSIMISTIC_WRITE)).thenReturn(period);
+        period.setCalculatedAt(Instant.parse("2026-02-04T00:00:00Z"));
+        PayrollLine line = new PayrollLine();
+        line.setNetPay(BigDecimal.ONE);
+        when(calculation.refresh(3L)).thenReturn(List.of());
+        when(lines.findAllDetailsByPeriodId(3L)).thenReturn(List.of(line));
 
-        assertThrows(PayrollException.class, () -> earlyService.close(3L, "acct@example.com"));
-        verify(calculation, never()).refresh(3L);
+        earlyService.close(3L, "acct@example.com");
+        assertEquals(PayrollStatus.CLOSED, period.getStatus());
     }
 
     @Test
-    void closesZeroValuePeriodDirectlyAsPaidOnOrAfterTheFifth() {
+    void closesZeroValuePeriodDirectlyAsPaid() {
         PayrollPeriod period = period();
         period.setCalculatedAt(Instant.parse("2026-02-05T00:00:00Z"));
         PayrollLine zero = new PayrollLine();

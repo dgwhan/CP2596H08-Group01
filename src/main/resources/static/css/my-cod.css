@@ -1,0 +1,88 @@
+.my-cod-page {
+  container-type: inline-size;
+  width: 100%;
+  min-width: 0;
+  max-width: 1100px;
+  margin-inline: auto;
+}
+
+.my-cod-summary {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  background: #f0f6ff;
+  border: 1px solid #dbeafe;
+  border-radius: 6px;
+  color: #1e3a5f;
+}
+.my-cod-summary__primary, .my-cod-summary__handed { display: grid; gap: 3px; min-width: 0; }
+.my-cod-summary__primary > strong { font-size: clamp(1.5rem, 5vw, 2rem); line-height: 1.2; overflow-wrap: anywhere; }
+.my-cod-summary__handed { padding-top: 8px; border-top: 1px solid #cbdcf2; font-size: .875rem; }
+.my-cod-filters-desktop, .my-cod-columns { display: none; }
+.my-cod-filters { margin: 12px 0; border-bottom: 1px solid #e2e8f0; }
+.my-cod-filters > summary { cursor: pointer; padding: 12px 0; font-weight: 600; }
+.my-cod-filter-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  align-items: end;
+  padding: 8px 0;
+}
+.my-cod-filter-form label { display: grid; gap: 4px; min-width: 0; font-size: .875rem; }
+.my-cod-filter-form label:first-child, .my-cod-filter-actions { grid-column: 1 / -1; }
+.my-cod-filter-form .input, .my-cod-filter-form .select { width: 100%; min-width: 0; }
+.my-cod-filter-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.my-cod-list-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; margin: 16px 0 6px; }
+.my-cod-list-heading h2 { margin: 0; font-size: 1.1rem; }
+.my-cod-list-heading span, .my-cod-item__time { color: var(--text-muted, #64748b); font-size: .875rem; }
+.my-cod-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'code status' 'recipient recipient' 'time amount';
+  align-items: baseline;
+  gap: 4px 8px;
+  padding: 12px 4px;
+  border-bottom: 1px solid #e2e8f0;
+  color: inherit;
+  text-decoration: none;
+}
+.my-cod-item:hover, .my-cod-item:focus-visible { background: #f8fafc; text-decoration: none; }
+.my-cod-item__code { grid-area: code; overflow-wrap: anywhere; }
+.my-cod-item__recipient { grid-area: recipient; overflow-wrap: anywhere; }
+.my-cod-item__status { grid-area: status; justify-self: end; border-radius: 4px; }
+.my-cod-item__time { grid-area: time; }
+.my-cod-item__amount { grid-area: amount; text-align: right; font-variant-numeric: tabular-nums; }
+.my-cod-pages { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: 16px 0; }
+.my-cod-pages > span { order: -1; flex-basis: 100%; text-align: center; }
+.my-cod-pages .btn { min-height: 44px; padding-inline: 10px; }
+.my-cod-jump { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; flex-basis: 100%; }
+.my-cod-jump label { display: flex; align-items: center; gap: 8px; }
+.my-cod-jump .input { width: 5rem; }
+.my-cod-detail-grid { display: grid; gap: 12px; }
+.my-cod-photo { max-width: 100%; height: auto; }
+
+@container (min-width: 640px) {
+  .my-cod-summary { grid-template-columns: 2fr 1fr; align-items: center; padding: 20px; }
+  .my-cod-summary__handed { border-top: 0; border-left: 1px solid #cbdcf2; padding: 8px 0 8px 20px; }
+  .my-cod-filters { display: none; }
+  .my-cod-filters-desktop { display: block; margin: 12px 0; border-bottom: 1px solid #e2e8f0; }
+  .my-cod-filter-form { grid-template-columns: minmax(120px, 2fr) repeat(3, minmax(90px, 1fr)); }
+  .my-cod-filter-form label:first-child { grid-column: auto; }
+  .my-cod-pages > span { order: 0; flex-basis: auto; }
+  .my-cod-jump { flex-basis: auto; }
+}
+
+@container (min-width: 760px) {
+  .my-cod-columns, .my-cod-item {
+    display: grid;
+    grid-template-columns: minmax(110px, 1.1fr) minmax(120px, 1.4fr) minmax(90px, .8fr) minmax(130px, 1.1fr) minmax(100px, 1fr);
+    grid-template-areas: 'code recipient status time amount';
+    align-items: center;
+    gap: 12px;
+    padding: 12px 8px;
+  }
+  .my-cod-columns { color: var(--text-muted, #64748b); font-size: .875rem; border-bottom: 1px solid #e2e8f0; }
+  .my-cod-columns span:last-child { text-align: right; }
+  .my-cod-item__status { justify-self: start; }
+  .my-cod-detail-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 24px; }
+}
