@@ -9,6 +9,7 @@ import com.example.logistics.entities.enums.OrderStatus;
 import com.example.logistics.order.repository.OrderStatusHistoryRepository;
 import com.example.logistics.tracking.repository.ShipmentOrderRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,6 +22,7 @@ public class OrderStatusService {
     private final ShipmentOrderRepository orders;
     private final OrderStatusHistoryRepository history;
     private final UserAccountRepository users;
+    private final ApplicationEventPublisher events;
 
     @Transactional
     public void confirm(String dispatcherEmail, String waybillNo) {
@@ -42,6 +44,14 @@ public class OrderStatusService {
         }
         record(o, o.getStatus(), to, actor, note);
         o.setStatus(to);
+        if (to == OrderStatus.RETURNING || to == OrderStatus.RETURNED) {
+            String email = o.getCustomer() == null ? null : o.getCustomer().getEmail();
+            if ((email == null || email.isBlank()) && o.getCustomer() != null) {
+                email = users.findFirstByCustomerIdOrderByIdAsc(o.getCustomer().getId())
+                        .map(UserAccount::getEmail).orElse(null);
+            }
+            events.publishEvent(new ReturnStatusChanged(o.getWaybillNo(), email, to));
+        }
     }
 
     /** Ghi một sự kiện vào hành trình mà không đổi trạng thái. */

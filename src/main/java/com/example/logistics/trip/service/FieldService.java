@@ -49,6 +49,10 @@ public class FieldService {
         if (trip.getTripDate().isAfter(LocalDate.now())) {
             throw new IllegalStateException("This trip is planned for a later date.");
         }
+        if (trip.getTripType() == TripType.DELIVERY) {
+            tripService.checkRedeliveryDate(stops.findByTripIdOrderByStopSeq(tripId).stream()
+                    .map(TripShipment::getOrder).toList(), LocalDate.now());
+        }
         Vehicle vehicle = trips.lockVehicle(trip.getVehicle().getId()).orElseThrow();
         if (vehicle.getStatus() != VehicleStatus.AVAILABLE) {
             throw new IllegalStateException("Vehicle " + vehicle.getPlateNo() + " is not available. Contact your dispatcher.");
@@ -134,6 +138,7 @@ public class FieldService {
     @Transactional
     public void deliveryFailed(String email, Long tripId, Long stopId, FailReason reason, String note,
                                MultipartFile photo, BigDecimal lat, BigDecimal lng) {
+        if (reason == null) throw new IllegalArgumentException("Choose a failure reason.");
         String detail = note == null || note.isBlank() ? null : Forms.required(note, 150, "Note");
         if (reason == FailReason.OTHER && detail == null) throw new IllegalArgumentException("Describe the reason.");
         Visit v = visit(email, tripId, stopId, OrderStatus.OUT_FOR_DELIVERY);

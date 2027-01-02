@@ -10,6 +10,7 @@ import com.example.logistics.entities.enums.TripStopStatus;
 import com.example.logistics.order.service.DeliveryRequestService;
 import com.example.logistics.order.repository.OrderItemRepository;
 import com.example.logistics.order.repository.OrderStatusHistoryRepository;
+import com.example.logistics.order.dto.OrderStep;
 import com.example.logistics.trip.repository.TripRepository;
 import com.example.logistics.trip.repository.CodCollectionRepository;
 import com.example.logistics.trip.repository.TripShipmentRepository;
@@ -122,7 +123,7 @@ public class MyTripController {
         model.addAttribute("stop", stop);
         model.addAttribute("order", stop.getOrder());
         model.addAttribute("items", items.findByOrderIdOrderById(orderId));
-        model.addAttribute("history", history.findByOrderIdOrderByIdDesc(orderId));
+        model.addAttribute("steps", history.findByOrderIdOrderByIdDesc(orderId).stream().map(OrderStep::of).toList());
         model.addAttribute("collection", codCollections.findByOrderIdIn(List.of(orderId)).stream().findFirst().orElse(null));
         model.addAttribute("returnPage", Math.max(0, page));
         model.addAttribute("returnQuery", query.length() <= 20 ? query : "");

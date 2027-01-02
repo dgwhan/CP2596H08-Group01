@@ -105,6 +105,37 @@ class FieldServiceTest {
     }
 
     @Test
+    void firstFailedDeliveryWaitsForRedeliveryAndDoesNotCollectCod() {
+        order.setStatus(OrderStatus.OUT_FOR_DELIVERY);
+        order.setFailedAttempts((short) 0);
+        service.deliveryFailed("me@test", 1L, 7L, FailReason.CUSTOMER_UNAVAILABLE, null, null, null, null);
+        assertThat(order.getFailedAttempts()).isEqualTo((short) 1);
+        verify(orderStatus).move(eq(order), eq(OrderStatus.DELIVERY_FAILED), any(), contains("1 of 3"));
+        verifyNoInteractions(cods, incidents);
+        assertThat(stop.getStopStatus()).isEqualTo(TripStopStatus.SKIPPED);
+    }
+
+    @Test
+    void returnCompletesWithoutCollectingCod() {
+        order.setStatus(OrderStatus.RETURNING);
+        order.setCodAmount(new BigDecimal("100000"));
+        service.returned("me@test", 1L, 7L);
+        verify(orderStatus).move(eq(order), eq(OrderStatus.RETURNED), any(), isNull());
+        verifyNoInteractions(cods, attempts);
+        assertThat(stop.getStopStatus()).isEqualTo(TripStopStatus.COMPLETED);
+    }
+
+    @Test
+    void failedReturnKeepsParcelReturning() {
+        order.setStatus(OrderStatus.RETURNING);
+        service.returnFailed("me@test", 1L, 7L, "Sender unavailable");
+        verify(orderStatus).addNote(eq(order), any(), contains("Sender unavailable"));
+        verify(orderStatus, never()).move(any(), any(), any(), any());
+        verifyNoInteractions(cods);
+        assertThat(stop.getStopStatus()).isEqualTo(TripStopStatus.SKIPPED);
+    }
+
+    @Test
     void thirdFailedDeliveryReturnsTheParcel() {
         order.setStatus(OrderStatus.OUT_FOR_DELIVERY);
         order.setFailedAttempts((short) 1);

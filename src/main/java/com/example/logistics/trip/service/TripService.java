@@ -5,6 +5,7 @@ import com.example.logistics.entities.*;
 import com.example.logistics.entities.enums.*;
 import com.example.logistics.fleet.repository.DriverRepository;
 import com.example.logistics.pricing.repository.NetworkVersionRepository;
+import com.example.logistics.order.repository.OrderChangeRequestRepository;
 import com.example.logistics.tracking.repository.ShipmentOrderRepository;
 import com.example.logistics.trip.repository.TripRepository;
 import com.example.logistics.trip.repository.TripShipmentRepository;
@@ -14,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Stream;
 
@@ -29,6 +31,30 @@ public class TripService {
     private final ShipmentOrderRepository orders;
     private final DriverRepository staff;
     private final NetworkVersionRepository networks;
+    private final OrderChangeRequestRepository changes;
+
+    /** Ngày giao lại mới nhất chỉ áp dụng đến khi có lần giao tiếp theo. */
+    public void checkRedeliveryDate(List<ShipmentOrder> selected, LocalDate tripDate) {
+        List<Long> ids = selected.stream()
+                .filter(o -> o.getStatus() == OrderStatus.DELIVERY_FAILED)
+                .map(ShipmentOrder::getId).toList();
+        if (ids.isEmpty()) return;
+        Map<Long, LocalDate> earliest = new HashMap<>();
+        for (OrderChangeRequest request : changes.redeliveries(ids)) {
+            Object from = request.getChangeDetail() == null ? null : request.getChangeDetail().get("from");
+            if (from != null) {
+                earliest.put(request.getOrder().getId(),
+                        LocalDate.parse(from.toString(), DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+            }
+        }
+        for (ShipmentOrder order : selected) {
+            LocalDate from = earliest.get(order.getId());
+            if (from != null && tripDate.isBefore(from)) {
+                throw new IllegalArgumentException("Order " + order.getWaybillNo()
+                        + " can be delivered again from " + from + ".");
+            }
+        }
+    }
 
     public StaffProfile staffOf(String email) {
         return staff.findByUserEmail(email)
@@ -85,6 +111,7 @@ public class TripService {
         if (chosen.size() != wanted.size()) {
             throw new IllegalStateException("Some orders are no longer available. Reload the page and choose again.");
         }
+        if (type == TripType.DELIVERY) checkRedeliveryDate(chosen, date);
         BigDecimal weight = chosen.stream().map(ShipmentOrder::getActualWeightKg).reduce(BigDecimal.ZERO, BigDecimal::add);
         if (weight.compareTo(vehicle.getPayloadKg()) > 0) {
             throw new IllegalArgumentException("The orders weigh " + weight.stripTrailingZeros().toPlainString()

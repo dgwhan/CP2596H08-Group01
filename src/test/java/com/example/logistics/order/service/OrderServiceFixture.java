@@ -51,7 +51,8 @@ abstract class OrderServiceFixture {
     private final SurchargeRepository surcharges = mock(SurchargeRepository.class);
     protected final SenderOrderAccess access = new SenderOrderAccess(orders, senders);
     protected final OrderFeeService feeService = new OrderFeeService(fees, wards, pricing, priceTables, surcharges);
-    protected final OrderStatusService statuses = new OrderStatusService(orders, history, users);
+    protected final OrderStatusService statuses = new OrderStatusService(orders, history, users,
+            org.mockito.Mockito.mock(org.springframework.context.ApplicationEventPublisher.class));
     protected final OrderCreationService creation = new OrderCreationService(orders, items, users, access, feeService, statuses, events);
     protected final OrderChangeService change = new OrderChangeService(orders, items, fees, changes, senders, users, access,
             feeService, statuses, audit);
