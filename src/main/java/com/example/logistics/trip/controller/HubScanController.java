@@ -25,6 +25,7 @@ public class HubScanController {
     private final HubScanService service;
     private final TripService tripService;
     private final ScanEventRepository scans;
+    private final com.example.logistics.trip.service.ScanAlertService alerts;
 
     @GetMapping
     public String page(Principal p, @RequestParam(defaultValue = "HUB_IN") ScanType type, Model model) {
@@ -37,6 +38,14 @@ public class HubScanController {
 
     @PostMapping
     public String scan(Principal p, @RequestParam String code, @RequestParam ScanType type, RedirectAttributes ra) {
-        return Forms.submit(ra, "/scan?type=" + type, () -> service.scan(p.getName(), code, type));
+        return Forms.submit(ra, "/scan?type=" + type, () -> {
+            try {
+                service.scan(p.getName(), code, type);
+            } catch (IllegalArgumentException | IllegalStateException e) {
+                // Giao dịch quét đã rollback, ghi cảnh báo riêng. Đơn đang chờ chuyến thì không phải quét sai.
+                if (!e.getMessage().contains("planned trip")) alerts.report(p.getName(), code, type.name(), e.getMessage());
+                throw e;
+            }
+        });
     }
 }

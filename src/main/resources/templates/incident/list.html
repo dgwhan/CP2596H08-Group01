@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Incidents', 'dsp-incidents', ~{::section})}">
+<body>
+<section>
+  <div class="page-header">
+    <div><h1>Incidents</h1><p class="page-header__meta">Track and assign problems at your hub.</p></div>
+    <button class="btn btn--primary" type="button" data-dialog-open="new-incident">New incident</button>
+  </div>
+  <div th:replace="~{fragments/flash :: flash}"></div>
+
+  <div class="btn-group" style="margin-bottom: 1rem">
+    <a th:each="x : ${ {'', 'OPEN', 'IN_PROGRESS', 'CLOSED'} }" class="btn btn--sm"
+       th:classappend="${status == x} ? 'btn--primary' : 'btn--secondary'"
+       th:href="@{/incidents(status=${x})}" th:text="${x == ''} ? 'All' : ${#strings.capitalize(#strings.toLowerCase(#strings.replace(x,'_',' ')))}"></a>
+  </div>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Incident</th><th>Order / Trip</th><th>Type</th><th>Severity</th><th>Status</th><th>Assignee</th><th>Deadline</th></tr></thead>
+        <tbody>
+          <tr th:each="i : ${incidents}">
+            <td><a class="code" th:href="@{/incidents/{id}(id=${i.id})}" th:text="${i.incident_no}"></a></td>
+            <td><span class="code" th:text="${i.waybill_no ?: i.trip_code}"></span></td>
+            <td th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(i.incident_type,'_',' ')))}"></td>
+            <td><span class="badge" th:classappend="${i.severity == 'CRITICAL'} ? 'badge--returned' : (${i.severity == 'HIGH'} ? 'badge--returning' : (${i.severity == 'MEDIUM'} ? 'badge--delivery-failed' : 'badge--draft'))" th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(i.severity,'_',' ')))}"></span></td>
+            <td><span class="badge" th:classappend="${i.status == 'OPEN'} ? 'badge--confirmed' : (${i.status == 'IN_PROGRESS'} ? 'badge--picked-up' : 'badge--delivered')" th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(i.status,'_',' ')))}"></span></td>
+            <td th:text="${i.assignee ?: 'Unassigned'}"></td>
+            <td th:text="${i.assignee_id == null ? '-' : i.due}"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="empty-state" th:if="${#lists.isEmpty(incidents)}"><p>No incidents.</p></div>
+  </div>
+
+  <dialog class="modal" id="new-incident" aria-label="New incident">
+    <form th:action="@{/incidents}" method="post">
+      <h2>New incident</h2>
+      <div class="field"><label class="field__label" for="code">Waybill or trip code</label>
+        <input class="input" id="code" name="code" required></div>
+      <div class="field"><label class="field__label" for="type">Type</label>
+          <select class="select" id="type" name="type"><option th:each="x : ${types}" th:value="${x}" th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(x,'_',' ')))}" th:selected="${x == 'DELAYED'}"></option></select></div>
+      <div class="field"><label class="field__label" for="severity">Severity</label>
+          <select class="select" id="severity" name="severity"><option th:each="x : ${severities}" th:value="${x}" th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(x,'_',' ')))}" th:selected="${x == 'MEDIUM'}"></option></select></div>
+      <div class="field"><label class="field__label" for="description">Description</label>
+        <input class="input" id="description" name="description" required maxlength="500"></div>
+      <div class="btn-group">
+        <button class="btn btn--primary" type="submit">Create incident</button>
+        <button class="btn btn--secondary" type="button" data-dialog-close>Cancel</button>
+      </div>
+    </form>
+  </dialog>
+</section>
+</body>
+</html>

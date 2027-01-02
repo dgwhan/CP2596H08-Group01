@@ -40,14 +40,32 @@
         </p>
       </div>
 
-      <div class="dispatch-stat-card">
+      <a class="dispatch-stat-card" style="text-decoration: none; color: inherit;" th:href="@{/incidents}">
         <div class="dispatch-stat-heading">
           Open incidents
           <span class="dispatch-stat-icon red">!</span>
         </div>
-        <div class="dispatch-stat-number">—</div>
-        <p>Incident tracking data is not available</p>
-      </div>
+        <div class="dispatch-stat-number" th:text="${openIncidents}">0</div>
+        <p>Open or in progress</p>
+      </a>
+
+      <a class="dispatch-stat-card" style="text-decoration: none; color: inherit;" th:href="@{/trips}">
+        <div class="dispatch-stat-heading">
+          Trips today
+          <span class="dispatch-stat-icon green">T</span>
+        </div>
+        <div class="dispatch-stat-number" th:text="${tripsToday}">0</div>
+        <p>Excluding cancelled trips</p>
+      </a>
+
+      <a class="dispatch-stat-card" style="text-decoration: none; color: inherit;" th:href="@{/trips/new}">
+        <div class="dispatch-stat-heading">
+          Unassigned orders
+          <span class="dispatch-stat-icon blue">U</span>
+        </div>
+        <div class="dispatch-stat-number" th:text="${#lists.size(waitingOrders)}">0</div>
+        <p>Waiting for a trip</p>
+      </a>
 
       <div class="dispatch-stat-card">
         <div class="dispatch-stat-heading">

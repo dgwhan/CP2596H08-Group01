@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Performance', 'dsp-performance', ~{::section})}">
+<body>
+<section>
+  <div class="page-header">
+    <div><h1>Performance</h1><p class="page-header__meta">Staff and vehicles at your hub.</p></div>
+    <a class="btn btn--primary" th:href="@{/dispatch/performance/excel(from=${from},to=${to})}">Export Excel</a>
+  </div>
+  <form th:action="@{/dispatch/performance}" method="get" style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-bottom: 1rem">
+    <input class="input" style="width: 12rem" type="date" name="from" th:value="${from}" aria-label="From">
+    <input class="input" style="width: 12rem" type="date" name="to" th:value="${to}" aria-label="To">
+    <button class="btn btn--secondary" type="submit">Apply</button>
+  </form>
+  <div class="card">
+    <div class="card__header"><h2>Staff</h2></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Staff</th><th>Trips</th><th>Completed</th><th>Delivered</th><th>Failed</th><th>Completed / trips</th></tr></thead>
+        <tbody>
+          <tr th:each="r : ${staff}">
+            <td th:text="${r.name}"></td><td th:text="${r.trips}"></td><td th:text="${r.completed}"></td><td th:text="${r.delivered}"></td><td th:text="${r.failed}"></td>
+            <td><progress th:value="${r.completed}" th:max="${r.trips == 0 ? 1 : r.trips}"></progress></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card__header"><h2>Vehicles</h2></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Vehicle</th><th>Trips</th><th>Completed</th><th>Orders</th><th>Incidents</th><th>Completed / trips</th></tr></thead>
+        <tbody>
+          <tr th:each="r : ${vehicles}">
+            <td th:text="${r.name}"></td><td th:text="${r.trips}"></td><td th:text="${r.completed}"></td><td th:text="${r.orders}"></td><td th:text="${r.incidents}"></td>
+            <td><progress th:value="${r.completed}" th:max="${r.trips == 0 ? 1 : r.trips}"></progress></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+</body>
+</html>

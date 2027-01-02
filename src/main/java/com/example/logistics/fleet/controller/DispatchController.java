@@ -28,6 +28,9 @@ public class DispatchController {
     private final ShipmentOrderRepository orders;
     private final TripRepository trips;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.example.logistics.trip.service.IncidentService incidents;
+
     @GetMapping("/dispatch")
     public String overview(Principal principal, Model model) {
         var hub = principal == null ? null
@@ -43,6 +46,8 @@ public class DispatchController {
             model.addAttribute("draftTrips", 0L);
             model.addAttribute("assignedTrips", 0L);
             model.addAttribute("activeTrips", 0L);
+            model.addAttribute("openIncidents", 0L);
+            model.addAttribute("tripsToday", 0L);
             model.addAttribute("completedTrips", 0L);
             model.addAttribute("driversCount", 0);
             model.addAttribute("deliveryCount", 0);
@@ -97,6 +102,11 @@ public class DispatchController {
 
         model.addAttribute("ordersToConfirm", orders.countPendingByHub(hubId));
         model.addAttribute("waitingOrders", waitingOrders);
+        model.addAttribute("openIncidents", incidents.countOpen(hubId));
+        var today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
+        model.addAttribute("tripsToday", hubTrips.stream()
+                .filter(t -> today.equals(t.getTripDate()) && t.getStatus() != TripStatus.CANCELLED)
+                .count());
         model.addAttribute("tripsInProgress", inProgress);
         model.addAttribute("draftTrips", draft);
         model.addAttribute("assignedTrips", assigned);

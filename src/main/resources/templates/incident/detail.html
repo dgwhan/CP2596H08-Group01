@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{shared/layout/base :: page('Incident', 'dsp-incidents', ~{::section})}">
+<body>
+<section>
+  <div class="page-header">
+    <div>
+      <h1><span class="code" th:text="${i.incident_no}"></span> <span class="badge" th:classappend="${i.status == 'OPEN'} ? 'badge--confirmed' : (${i.status == 'IN_PROGRESS'} ? 'badge--picked-up' : 'badge--delivered')" th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(i.status,'_',' ')))}"></span> <span class="badge" th:classappend="${i.severity == 'CRITICAL'} ? 'badge--returned' : (${i.severity == 'HIGH'} ? 'badge--returning' : (${i.severity == 'MEDIUM'} ? 'badge--delivery-failed' : 'badge--draft'))" th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(i.severity,'_',' ')))}"></span></h1>
+      <p class="page-header__meta" th:text="|${i.waybill_no != null ? 'Order ' + i.waybill_no : 'Trip ' + i.trip_code}|"></p>
+    </div>
+    <a class="btn btn--ghost" th:href="@{/incidents}">Back to incidents</a>
+  </div>
+  <div th:replace="~{fragments/flash :: flash}"></div>
+
+  <div class="card">
+    <div class="card__header"><h2>What happened</h2></div>
+    <div class="card__body">
+      <p th:text="${i.description}"></p>
+      <p th:if="${i.waybill_no != null}" th:text="|Last scan: ${i.last_scan ?: 'not scanned yet'}|"></p>
+      <p th:text="|Running trip: ${i.running_trip ?: 'none'}|"></p>
+      <p th:text="|Assignee: ${i.assignee ?: 'Unassigned'}${i.assignee_id == null ? '' : ', deadline ' + i.due}|"></p>
+    </div>
+  </div>
+
+  <div class="card" th:if="${i.status == 'OPEN' or i.status == 'IN_PROGRESS'}">
+    <div class="card__header"><h2>Classify and assign</h2></div>
+    <div class="card__body">
+      <form th:action="@{/incidents/{id}(id=${i.id})}" method="post">
+        <div class="form-grid">
+        <div class="field"><label class="field__label" for="type">Type</label>
+          <select class="select" id="type" name="type"><option th:each="x : ${types}" th:value="${x}" th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(x,'_',' ')))}" th:selected="${x == i.incident_type}"></option></select></div>
+        <div class="field"><label class="field__label" for="severity">Severity</label>
+          <select class="select" id="severity" name="severity"><option th:each="x : ${severities}" th:value="${x}" th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(x,'_',' ')))}" th:selected="${x == i.severity}"></option></select></div>
+        <div class="field"><label class="field__label" for="assigneeId">Assignee</label>
+          <select class="select" id="assigneeId" name="assigneeId">
+            <option value="">Unassigned</option>
+            <option th:each="s : ${staff}" th:value="${s.id}" th:text="|${s.full_name} (${s.staff_type})|" th:selected="${s.id == i.assignee_id}"></option>
+          </select></div>
+        <div class="field"><label class="field__label" for="dueAt">Deadline</label>
+          <input class="input" type="datetime-local" id="dueAt" name="dueAt" th:value="${i.assignee_id == null ? '' : i.due_input}"></div>
+        </div>
+        <div class="form-actions"><button class="btn btn--primary" type="submit">Save</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="card" th:if="${i.status == 'OPEN' or i.status == 'IN_PROGRESS'}">
+    <div class="card__header"><h2>Resolution plan</h2></div>
+    <div class="card__body">
+      <form th:action="@{/incidents/{id}/actions(id=${i.id})}" method="post">
+        <div class="form-grid">
+          <div class="field"><label class="field__label" for="action">Action</label>
+            <select class="select" id="action" name="action"><option th:each="x : ${actions}" th:value="${x}" th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(x,'_',' ')))}"></option></select></div>
+          <div class="field"><label class="field__label" for="note">Note</label>
+          <input class="input" id="note" name="note" required maxlength="255"></div>
+        </div>
+        <div class="form-actions"><button class="btn btn--secondary" type="submit">Add to history</button>
+          <a class="btn btn--ghost" th:href="@{/trips}">Go to trips</a></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card__header"><h2>History</h2></div>
+    <div class="card__body">
+      <p th:if="${#lists.isEmpty(history)}">Nothing recorded yet.</p>
+      <p th:each="h : ${history}" th:text="|${h.at} - ${h.full_name} - ${#strings.capitalize(#strings.toLowerCase(#strings.replace(h.action_type,'_',' ')))}: ${h.note}|"></p>
+    </div>
+  </div>
+
+  <div class="card" th:if="${i.status == 'OPEN' or i.status == 'IN_PROGRESS'}">
+    <div class="card__header"><h2>Close incident</h2></div>
+    <div class="card__body">
+      <form th:action="@{/incidents/{id}/close(id=${i.id})}" method="post">
+        <div class="form-grid">
+          <div class="field"><label class="field__label" for="rootCause">Root cause</label>
+          <input class="input" id="rootCause" name="rootCause" required maxlength="255"></div>
+          <div class="field"><label class="field__label" for="remedy">Remedy taken</label>
+          <input class="input" id="remedy" name="remedy" required maxlength="255"></div>
+          <div class="field"><label class="field__label" for="faultKind">Fault</label>
+            <select class="select" id="faultKind" name="faultKind" required>
+              <option value="">Choose</option>
+              <option th:each="x : ${faults}" th:value="${x}" th:text="|${x} (${x == 'STAFF' ? 'staff fault' : 'objective'})|"></option>
+            </select></div>
+        </div>
+        <p><label><input type="checkbox" name="damage" value="true"> Caused damage, notify Admin</label></p>
+        <div class="form-actions"><button class="btn btn--primary" type="submit">Close incident</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="card" th:if="${i.status == 'CLOSED'}">
+    <div class="card__header"><h2>Result</h2></div>
+    <div class="card__body"><p th:text="|Root cause: ${i.root_cause}. Fault: ${i.fault_kind}|"></p></div>
+  </div>
+</section>
+</body>
+</html>
